@@ -1,6 +1,8 @@
 config.py
+config.js
 .env
 __pycache__/
 *.pyc
 backups/*
 !backups/.gitkeep
+node_modules/
