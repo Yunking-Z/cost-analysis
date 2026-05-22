@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成本分析 · 汇报大屏</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        body {
+            background: linear-gradient(135deg, #0a0f1e 0%, #111827 40%, #0d1525 100%);
+            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', sans-serif;
+        }
+        .screen {
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+            padding: 0.8vh 1.5vw;
+        }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.6vh 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+        }
+        .header h1 {
+            font-size: clamp(18px, 2.2vh, 28px);
+            font-weight: 700;
+            background: linear-gradient(90deg, #64b5f6, #42a5f5);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .header .meta { font-size: clamp(12px, 1.4vh, 16px); color: #78909c; }
+        .header .btn-out { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #90a4ae; font-size: clamp(11px, 1.3vh, 14px); padding: 4px 14px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+        .header .btn-out:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+        .kpi-row {
+            display: flex; gap: 1vw; flex-shrink: 0;
+            padding: 1vh 0;
+        }
+        .kpi-card {
+            flex: 1;
+            background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px; padding: 1.5vh 1.2vw;
+            text-align: center;
+        }
+        .kpi-value { font-size: clamp(24px, 4vh, 48px); font-weight: 800; line-height: 1.2; }
+        .kpi-value.primary { color: #64b5f6; }
+        .kpi-value.green { color: #66bb6a; }
+        .kpi-value.orange { color: #ffa726; }
+        .kpi-value.purple { color: #ab47bc; }
+        .kpi-value.teal { color: #26c6da; }
+        .kpi-label { font-size: clamp(11px, 1.4vh, 15px); color: #78909c; margin-top: 3px; }
+        .kpi-sub { font-size: clamp(10px, 1.2vh, 13px); color: #546e7a; margin-top: 2px; }
+
+        .charts-area {
+            flex: 1; display: flex; gap: 1vw;
+            min-height: 0; /* flex child overflow fix */
+            padding: 0.5vh 0;
+        }
+        .chart-panel {
+            flex: 1;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px;
+            display: flex; flex-direction: column;
+        }
+        .chart-panel.wide { flex: 1.2; }
+        .chart-panel .panel-title {
+            font-size: clamp(12px, 1.5vh, 16px);
+            color: #90a4ae; padding: 1vh 1vw;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            flex-shrink: 0;
+        }
+        .chart-panel .chart-body { flex: 1; min-height: 0; }
+
+        .insight-row {
+            flex-shrink: 0;
+            padding: 0.8vh 0 0.5vh;
+            font-size: clamp(11px, 1.3vh, 14px);
+            color: #78909c;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            line-height: 1.5;
+        }
+        .insight-row .highlight { color: #ffa726; font-weight: 600; }
+        .insight-row .highlight-blue { color: #64b5f6; font-weight: 600; }
+
+        /* 加载动画 */
+        .loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            background: #0a0f1e; z-index: 999;
+            font-size: 18px; color: #64b5f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div><i class="bi bi-hourglass-split"></i> 正在加载数据...</div>
+    </div>
+
+    <div class="screen">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1><i class="bi bi-bar-chart-fill"></i> 成本分析 · 汇报大屏</h1>
+            </div>
+            <div class="meta">
+                <i class="bi bi-calendar3"></i> 数据截止 2026年4月 &nbsp;|&nbsp;
+                <span id="reportVersion">V0.04</span>
+                <a href="/" class="btn-out ms-2"><i class="bi bi-arrow-left"></i> 退出汇报模式</a>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-row" id="kpiRow"></div>
+
+        <!-- Charts Grid -->
+        <div class="charts-area">
+            <div class="chart-panel wide">
+                <div class="panel-title"><i class="bi bi-trophy"></i> Top 10 物料成本排名（累计）</div>
+                <div class="chart-body" id="chartTop10"></div>
+            </div>
+            <div class="chart-panel">
+                <div class="panel-title"><i class="bi bi-pie-chart"></i> 成本结构占比（累计）</div>
+                <div class="chart-body" id="chartDonut"></div>
+            </div>
+            <div class="chart-panel">
+                <div class="panel-title"><i class="bi bi-bar-chart-steps"></i> 各期成本趋势</div>
+                <div class="chart-body" id="chartPeriodCompare"></div>
+            </div>
+        </div>
+
+        <!-- Insights -->
+        <div class="insight-row" id="insightRow"></div>
+    </div>
+
+    <script>
+    function fmtYi(v) {
+        return (v / 1e8).toFixed(2);
+    }
+    function fmtWan(v) {
+        return (v / 1e4).toFixed(0);
+    }
+
+    async function init() {
+        const [statsRes, topRes] = await Promise.all([
+            axios.get('/api/stats'),
+            axios.get('/api/summary?period=累计')
+        ]);
+
+        // 版本
+        fetch('/info').then(r => r.json()).then(i => {
+            document.getElementById('reportVersion').textContent = i.version;
+        });
+
+        const s = statsRes.data;
+        const qc = s['期初'];
+        const bq = s['本期'];
+        const lj = s['累计'];
+
+        // --- KPI Cards ---
+        const bqChange = lj.total - qc.total;
+        const internalPct = (lj.internal / lj.total * 100).toFixed(1);
+        const externalPct = (lj.external / lj.total * 100).toFixed(1);
+
+        document.getElementById('kpiRow').innerHTML = `
+            <div class="kpi-card">
+                <div class="kpi-value primary">${fmtYi(lj.total)}<small style="font-size:50%">亿</small></div>
+                <div class="kpi-label">累计总成本</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value ${bq.material > 0 ? 'green' : 'orange'}">+${fmtYi(bq.total)}<small style="font-size:50%">亿</small></div>
+                <div class="kpi-label">本期(4月)新增</div>
+                <div class="kpi-sub">环比 +${(bq.total/qc.total*100).toFixed(2)}%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value purple">${lj.count}</div>
+                <div class="kpi-label">物料总数</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value teal">${internalPct}%</div>
+                <div class="kpi-label">厂内成本占比</div>
+                <div class="kpi-sub">¥${fmtYi(lj.internal)}亿</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value orange">${externalPct}%</div>
+                <div class="kpi-label">厂外成本占比</div>
+                <div class="kpi-sub">¥${fmtYi(lj.external)}亿</div>
+            </div>
+        `;
+
+        // --- Top 10 Chart ---
+        const top10 = topRes.data.slice(0, 10);
+        const top10Names = top10.map(r => (r.material_code || '').substring(0, 10));
+        const top10Values = top10.map(r => r.total_cost);
+        const chartTop10 = echarts.init(document.getElementById('chartTop10'));
+        chartTop10.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+                valueFormatter: v => '¥' + (v / 1e4).toFixed(1) + '万' },
+            grid: { left: '3%', right: '8%', top: '5%', bottom: '5%', containLabel: true },
+            xAxis: { type: 'value', axisLabel: { color: '#546e7a', formatter: v => (v/1e4).toFixed(0) + '万' },
+                splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+            yAxis: { type: 'category', data: top10Names.reverse(), axisLabel: { color: '#90a4ae', fontSize: 12 },
+                axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } } },
+            series: [{
+                type: 'bar', data: top10Values.reverse(),
+                barWidth: '60%',
+                itemStyle: {
+                    borderRadius: [0, 4, 4, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: '#1565c0' },
+                        { offset: 1, color: '#42a5f5' }
+                    ])
+                },
+                label: { show: true, position: 'right', color: '#90a4ae',
+                    formatter: p => (p.value/1e4).toFixed(0) + '万', fontSize: 11 }
+            }]
+        });
+
+        // --- Donut Chart ---
+        const chartDonut = echarts.init(document.getElementById('chartDonut'));
+        chartDonut.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: ¥{c} ({d}%)' },
+            series: [{
+                type: 'pie', radius: ['50%', '78%'], center: ['50%', '52%'],
+                label: { color: '#90a4ae', fontSize: 13, formatter: '{b}\n{d}%' },
+                labelLine: { lineStyle: { color: 'rgba(255,255,255,0.2)' } },
+                emphasis: { label: { fontSize: 18, fontWeight: 'bold' } },
+                data: [
+                    { value: lj.material, name: '材料成本', itemStyle: { color: '#1565c0' } },
+                    { value: lj.labor, name: '人工成本', itemStyle: { color: '#2e7d32' } },
+                    { value: lj.overhead, name: '制造费用', itemStyle: { color: '#ef6c00' } },
+                ]
+            }]
+        });
+
+        // --- Period Compare Chart ---
+        const chartPC = echarts.init(document.getElementById('chartPeriodCompare'));
+        chartPC.setOption({
+            tooltip: { trigger: 'axis', valueFormatter: v => '¥' + (v/1e8).toFixed(2) + '亿' },
+            legend: { data: ['材料成本','人工成本','制造费用'], bottom: 0,
+                textStyle: { color: '#78909c', fontSize: 12 } },
+            grid: { left: '8%', right: '5%', top: '8%', bottom: '14%' },
+            xAxis: { type: 'category', data: ['期初', '本期(4月)', '累计'],
+                axisLabel: { color: '#78909c', fontSize: 13 } },
+            yAxis: { type: 'value', axisLabel: { color: '#546e7a', formatter: v => (v/1e8).toFixed(1) + '亿' },
+                splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+            series: [
+                { name: '材料成本', type: 'bar', barGap: '15%',
+                  data: [qc.material, bq.material, lj.material],
+                  itemStyle: { color: '#1565c0', borderRadius: [4,4,0,0] } },
+                { name: '人工成本', type: 'bar',
+                  data: [qc.labor, bq.labor, lj.labor],
+                  itemStyle: { color: '#2e7d32', borderRadius: [4,4,0,0] } },
+                { name: '制造费用', type: 'bar',
+                  data: [qc.overhead, bq.overhead, lj.overhead],
+                  itemStyle: { color: '#ef6c00', borderRadius: [4,4,0,0] } },
+            ]
+        });
+
+        // --- Insights ---
+        document.getElementById('insightRow').innerHTML = `
+            <i class="bi bi-lightbulb"></i>
+            <span class="highlight">关键发现：</span>
+            累计总成本 <span class="highlight-blue">¥${fmtYi(lj.total)}亿</span>，
+            本期（4月）新增 <span class="highlight">¥${fmtYi(bq.total)}亿</span>，
+            其中<span class="highlight-blue">材料成本</span>占比最高（${(lj.material/lj.total*100).toFixed(1)}%），
+            <span class="highlight-blue">厂内成本</span>占 ${internalPct}%，为主要成本来源。
+            Top 10 物料占总成本的 <span class="highlight">${(top10.reduce((s,r)=>s+r.total_cost,0)/lj.total*100).toFixed(1)}%</span>。
+        `;
+
+        document.getElementById('loadingScreen').style.display = 'none';
+    }
+
+    window.addEventListener('resize', () => {
+        ['chartTop10','chartDonut','chartPeriodCompare'].forEach(id => {
+            const dom = document.getElementById(id);
+            if (dom) { const inst = echarts.getInstanceByDom(dom); if (inst) inst.resize(); }
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

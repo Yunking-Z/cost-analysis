@@ -41,6 +41,10 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'templates', 'index.html'));
 });
 
+app.get('/report', (req, res) => {
+    res.sendFile(path.join(__dirname, 'templates', 'report.html'));
+});
+
 app.get('/info', (req, res) => {
     res.json({
         name: cfg.app.name,
