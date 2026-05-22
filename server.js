@@ -51,6 +51,81 @@ app.get('/info', (req, res) => {
 });
 
 // ---- API ----
+
+// CSV 导出：支持 period=期初/本期/累计/all，可选 search 关键字
+app.get('/api/export', async (req, res) => {
+    try {
+        const p = await getPool();
+        const yearMonth = parseInt(req.query.year_month) || 202604;
+        const period = req.query.period || '累计';
+        const search = (req.query.search || '').trim();
+
+        // 构建查询条件
+        let whereClause = 'WHERE cs.year_month = @ym';
+        if (period !== 'all') {
+            whereClause += ' AND cs.period_type = @period';
+        }
+        const querySQL = `
+            SELECT m.material_code, m.material_name, m.order_amount,
+                   cs.period_type,
+                   cs.material_cost_total, cs.labor_cost_total, cs.overhead_cost_total,
+                   cs.internal_cost, cs.external_cost, cs.total_cost
+            FROM cost_summary cs
+            JOIN materials m ON cs.material_code = m.material_code
+            ${whereClause}
+            ORDER BY cs.period_type, cs.total_cost DESC
+        `;
+
+        const request = p.request().input('ym', sql.Int, yearMonth);
+        if (period !== 'all') request.input('period', sql.NVarChar, period);
+        const result = await request.query(querySQL);
+
+        // 前端搜索过滤
+        let rows = result.recordset;
+        if (search) {
+            const kw = search.toUpperCase();
+            rows = rows.filter(r => (r.material_code || '').toUpperCase().includes(kw));
+        }
+
+        // 生成 CSV（UTF-8 BOM，Excel 友好）
+        const headers = ['物料编码', '物料名称', '订单金额', '期间',
+            '材料成本', '人工成本', '制造费用', '厂内成本', '厂外成本', '成本总计'];
+        // 如果单期导出，去掉"期间"列
+        const cols = period === 'all'
+            ? ['material_code', 'material_name', 'order_amount', 'period_type',
+               'material_cost_total', 'labor_cost_total', 'overhead_cost_total',
+               'internal_cost', 'external_cost', 'total_cost']
+            : ['material_code', 'material_name', 'order_amount',
+               'material_cost_total', 'labor_cost_total', 'overhead_cost_total',
+               'internal_cost', 'external_cost', 'total_cost'];
+        const headLabels = period === 'all' ? headers : headers.filter(h => h !== '期间');
+
+        // CSV 转义
+        function csvEscape(val) {
+            if (val === null || val === undefined) return '';
+            const s = String(val);
+            if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+
+        const csvRows = [headLabels.join(',')];
+        rows.forEach(r => {
+            csvRows.push(cols.map(c => csvEscape(r[c])).join(','));
+        });
+
+        const csvContent = '\uFEFF' + csvRows.join('\r\n');
+        const filename = `成本分析_${period === 'all' ? '全部三期' : period}_${new Date().toISOString().slice(0,10)}.csv`;
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        res.send(csvContent);
+    } catch (e) {
+        console.error('/api/export 错误:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/api/summary', async (req, res) => {
     try {
         const p = await getPool();
