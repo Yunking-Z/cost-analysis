@@ -1,0 +1,642 @@
+{
+  "groups": [
+    {
+      "id": "material",
+      "name": "材料成本",
+      "cost_centers": [
+        "生产中心",
+        "研发中心",
+        "售后中心"
+      ],
+      "columns": [
+        {
+          "field": "mat_prod_issue",
+          "label": "生产工单领料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_residual_issue",
+          "label": "生产残项工单领料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_supply_issue",
+          "label": "生产补料工单",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_other_residual",
+          "label": "其他出库-残项领料单",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_cs_task",
+          "label": "客服任务单",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_cs_supply",
+          "label": "客服补料工单",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_as_issue",
+          "label": "其他出库-售后领料",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_rd_dept_issue",
+          "label": "研发部门领料",
+          "cost_center": "研发中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_as_dept_issue",
+          "label": "售后部门领料",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_return",
+          "label": "生产工单退料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_residual_return",
+          "label": "生产残项工单退料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_prod_supply_return",
+          "label": "生产补料工单退料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_cs_task_return",
+          "label": "客服任务单退料",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_cs_supply_return",
+          "label": "客服补料工单退料",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_cs_dept_return",
+          "label": "客服部门退料-售后",
+          "cost_center": "售后中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_rd_return",
+          "label": "研发部门退料",
+          "cost_center": "研发中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_mfg_dept_return",
+          "label": "厂内部门退料",
+          "cost_center": "生产中心",
+          "category": "material"
+        },
+        {
+          "field": "mat_subtotal",
+          "label": "材料小计",
+          "cost_center": null,
+          "category": "material",
+          "is_subtotal": true
+        }
+      ]
+    },
+    {
+      "id": "labor",
+      "name": "人工成本",
+      "cost_centers": [
+        "生产中心",
+        "研发中心",
+        "售后中心"
+      ],
+      "columns": [
+        {
+          "field": "lab_rd_mech_hours",
+          "label": "机械工时",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_hours",
+          "label": "电气工时",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_mech_labor",
+          "label": "机械人工",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_labor",
+          "label": "电气人工",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_mech_outsource",
+          "label": "研发外协机械",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_mech_outsource_alloc",
+          "label": "研发外协机械分摊",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_mech_outsource_pick",
+          "label": "研发外协机械领料",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_mech_outsource_pick_alloc",
+          "label": "研发外协机械领料分摊",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_outsource",
+          "label": "研发外协电气",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_outsource_alloc",
+          "label": "研发外协电气分摊",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_outsource_pick",
+          "label": "研发外协电气领料",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_rd_elec_outsource_pick_alloc",
+          "label": "研发外协电气领料分摊",
+          "cost_center": "研发中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_hours",
+          "label": "厂内生产工时",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_direct",
+          "label": "厂内生产直接人工",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_indirect",
+          "label": "厂内生产间接人工",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_other_indirect",
+          "label": "厂内其他部门间接人工",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_outsource_direct",
+          "label": "厂内生产外协/直接归集",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_outsource_alloc",
+          "label": "厂内生产外协-分摊",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_outsource_pick",
+          "label": "厂内生产外协领料",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_prod_outsource_pick_alloc",
+          "label": "厂内生产外协领料分摊",
+          "cost_center": "生产中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_hours",
+          "label": "售后工时",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_labor",
+          "label": "售后人工",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_outsource_direct",
+          "label": "售后外协-直接归集",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_outsource_alloc",
+          "label": "售后外协-分摊",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_outsource_pick",
+          "label": "售后外协领料",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_as_outsource_pick_alloc",
+          "label": "售后外协领料分摊",
+          "cost_center": "售后中心",
+          "category": "labor"
+        },
+        {
+          "field": "lab_subtotal",
+          "label": "人工小计",
+          "cost_center": null,
+          "category": "labor",
+          "is_subtotal": true
+        }
+      ]
+    },
+    {
+      "id": "overhead",
+      "name": "制造费用",
+      "cost_centers": [
+        "生产中心",
+        "研发中心",
+        "售后中心"
+      ],
+      "columns": [
+        {
+          "field": "oh_prod_packaging",
+          "label": "包装",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_packaging_alloc",
+          "label": "包装-分摊",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_depreciation",
+          "label": "折旧",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_power",
+          "label": "动力",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_welfare",
+          "label": "机械福利费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_welfare",
+          "label": "电气福利费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_welfare",
+          "label": "厂内福利费",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_travel_direct",
+          "label": "机械差旅费直接归集",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_travel_direct",
+          "label": "电气差旅费直接归集",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_travel_alloc",
+          "label": "机械差旅费分摊",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_travel_alloc",
+          "label": "电气差旅费分摊",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_travel_direct",
+          "label": "厂内差旅-直接归集",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_travel_alloc",
+          "label": "厂内差旅费分摊",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_repair_direct",
+          "label": "厂内修理-直接归集",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_repair",
+          "label": "厂内修理费",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_material_consumption",
+          "label": "厂内物料消耗",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_rental",
+          "label": "机械租赁费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_rental",
+          "label": "电气租赁费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_tech_service_direct",
+          "label": "机械技术服务费直接归集",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_mech_tech_service",
+          "label": "机械技术服务费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_tech_service_direct",
+          "label": "电气技术服务费直接归集",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_rd_elec_tech_service",
+          "label": "电气技术服务费",
+          "cost_center": "研发中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_rental",
+          "label": "厂内租赁费",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_office",
+          "label": "厂内办公费",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_labor_protection",
+          "label": "厂内劳保费",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_other",
+          "label": "厂内-其他",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_transport_direct",
+          "label": "运输费直接归集",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_prod_transport_alloc",
+          "label": "运输费-分摊",
+          "cost_center": "生产中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_welfare",
+          "label": "售后福利",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_travel_direct",
+          "label": "售后差旅直接归集",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_travel_alloc",
+          "label": "售后差旅-分摊",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_repair_direct",
+          "label": "售后修理费直接归集",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_repair_alloc",
+          "label": "售后修理费分摊",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_rental",
+          "label": "售后租赁",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_office",
+          "label": "售后办公费",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_express",
+          "label": "售后快递费",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_labor_protection",
+          "label": "售后劳保",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_tech_service",
+          "label": "售后技术服务",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_as_other",
+          "label": "售后其他",
+          "cost_center": "售后中心",
+          "category": "overhead"
+        },
+        {
+          "field": "oh_subtotal",
+          "label": "制费小计",
+          "cost_center": null,
+          "category": "overhead",
+          "is_subtotal": true
+        }
+      ]
+    }
+  ],
+  "summaries": [
+    {
+      "field": "prod_material_total",
+      "label": "生产中心材料",
+      "section": "center"
+    },
+    {
+      "field": "prod_labor_total",
+      "label": "生产中心人工",
+      "section": "center"
+    },
+    {
+      "field": "prod_oh_total",
+      "label": "生产中心制费",
+      "section": "center"
+    },
+    {
+      "field": "rd_material_total",
+      "label": "研发材料",
+      "section": "center"
+    },
+    {
+      "field": "rd_labor_total",
+      "label": "研发人工",
+      "section": "center"
+    },
+    {
+      "field": "rd_oh_total",
+      "label": "研发制费",
+      "section": "center"
+    },
+    {
+      "field": "internal_material",
+      "label": "厂内材料",
+      "section": "scope"
+    },
+    {
+      "field": "internal_labor",
+      "label": "厂内人工",
+      "section": "scope"
+    },
+    {
+      "field": "internal_oh",
+      "label": "厂内制费",
+      "section": "scope"
+    },
+    {
+      "field": "internal_total",
+      "label": "厂内成本合计",
+      "section": "scope"
+    },
+    {
+      "field": "sale_material",
+      "label": "售后材料",
+      "section": "scope"
+    },
+    {
+      "field": "sale_labor",
+      "label": "售后人工",
+      "section": "scope"
+    },
+    {
+      "field": "sale_oh",
+      "label": "售后制费",
+      "section": "scope"
+    },
+    {
+      "field": "sale_total",
+      "label": "售后成本合计",
+      "section": "scope"
+    },
+    {
+      "field": "material_grand_total",
+      "label": "材料成本总额",
+      "section": "grand"
+    },
+    {
+      "field": "labor_grand_total",
+      "label": "人工成本总额",
+      "section": "grand"
+    },
+    {
+      "field": "oh_grand_total",
+      "label": "制造费用总额",
+      "section": "grand"
+    },
+    {
+      "field": "cost_total",
+      "label": "成本总计",
+      "section": "grand"
+    }
+  ]
+}

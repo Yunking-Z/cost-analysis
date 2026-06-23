@@ -1,3 +1,14 @@
+### 修复：中间表页面缺失外协领料8列（2026-06-23）
+
+**问题**：V0.196 新增的8列仅在 DB DDL、intermediate_column_groups.json、column_meta.json 中添加，遗漏了 server.js 中 INTERMEDIATE_COLUMNS 硬编码对象，导致中间表页面（/intermediate）不显示外协领料列。
+
+**修复**：
+- **server.js INTERMEDIATE_COLUMNS**：mfg.lab 新增 lab_prod_outsource_pick/pick_alloc，sales.lab 新增 lab_as_outsource_pick/pick_alloc，rd.lab 新增 lab_rd_mech/elec_outsource_pick/pick_alloc
+- **双文件同步**：server.js 同步到桌面备份
+- **重启服务**后中间表三个中心均正常显示
+
+**教训（坑20）**：新增列必须同步更新三处——DB DDL + column_groups.json + column_meta.json + server.js INTERMEDIATE_COLUMNS，任何一处遗漏都会导致对应页面不显示。
+
 ## V0.196 (2026-06-16)
 
 ### 新增：人工成本—外协领料4列（机械/电气/生产/售后）

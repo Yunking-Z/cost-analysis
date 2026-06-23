@@ -1363,6 +1363,8 @@ const INTERMEDIATE_COLUMNS = {
                 { key: 'lab_prod_other_indirect', label: '厂内其他部门间接人工' },
                 { key: 'lab_prod_outsource_direct', label: '厂内生产外协/直接归集' },
                 { key: 'lab_prod_outsource_alloc', label: '厂内生产外协-分摊' },
+                { key: 'lab_prod_outsource_pick', label: '厂内生产外协领料' },
+                { key: 'lab_prod_outsource_pick_alloc', label: '厂内生产外协领料分摊' },
             ]},
             { id: 'oh', label: '制造费用', columns: [
                 { key: 'oh_prod_packaging', label: '包装' },
@@ -1402,6 +1404,8 @@ const INTERMEDIATE_COLUMNS = {
                 { key: 'lab_as_labor', label: '售后人工' },
                 { key: 'lab_as_outsource_direct', label: '售后外协-直接归集' },
                 { key: 'lab_as_outsource_alloc', label: '售后外协-分摊' },
+                { key: 'lab_as_outsource_pick', label: '售后外协领料' },
+                { key: 'lab_as_outsource_pick_alloc', label: '售后外协领料分摊' },
             ]},
             { id: 'oh', label: '制造费用', columns: [
                 { key: 'oh_as_welfare', label: '售后福利' },
@@ -1433,8 +1437,12 @@ const INTERMEDIATE_COLUMNS = {
                 { key: 'lab_rd_elec_labor', label: '电气人工' },
                 { key: 'lab_rd_mech_outsource', label: '研发外协机械' },
                 { key: 'lab_rd_mech_outsource_alloc', label: '研发外协机械分摊' },
+                { key: 'lab_rd_mech_outsource_pick', label: '研发外协机械领料' },
+                { key: 'lab_rd_mech_outsource_pick_alloc', label: '研发外协机械领料分摊' },
                 { key: 'lab_rd_elec_outsource', label: '研发外协电气' },
                 { key: 'lab_rd_elec_outsource_alloc', label: '研发外协电气分摊' },
+                { key: 'lab_rd_elec_outsource_pick', label: '研发外协电气领料' },
+                { key: 'lab_rd_elec_outsource_pick_alloc', label: '研发外协电气领料分摊' },
             ]},
             { id: 'oh', label: '制造费用', columns: [
                 { key: 'oh_rd_mech_welfare', label: '机械福利费' },
