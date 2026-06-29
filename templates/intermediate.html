@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中间表工作区 — 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root, [data-theme="dark"] {
+  --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #c9d1d9; --text-dim: #6e7681;
+  --accent: #58a6ff; --green: #3fb950; --orange: #d2991d; --red: #f85149;
+  --header-bg: #161b22; --sticky-top: 0;
+}
+
+[data-theme="light"] {
+  --bg: #f5f7fa; --card: #ffffff; --border: #dee2e6; --text: #212529; --text-dim: #6c757d;
+  --accent: #0969da; --green: #2da44e; --orange: #bf8700; --red: #cf222e;
+  --header-bg: #ffffff; --sticky-top: 0;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; }
+/* ---- Navbar (Bootstrap unified) ---- */
+.navbar { background: var(--navbar-bg); }
+.nav-link-custom { color: rgba(255,255,255,0.7); text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 14px; transition: all 0.2s; }
+.nav-link-custom:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.nav-link-custom.active { color: #fff; background: rgba(255,255,255,0.15); font-weight: 600; }
+.nav-link-custom.disabled-link { color: rgba(255,255,255,0.3) !important; cursor: not-allowed; pointer-events: none; background: none !important; }
+.theme-toggle { background: none; border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.8); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+.theme-toggle:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.navbar-brand { color: #fff; font-weight: 700; text-decoration: none; font-size: 15px; }
+
+.page-header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.page-title { font-size: 16px; font-weight: 600; margin: 0; }
+.period-select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font-size: 13px; }
+
+.center-tabs { display: flex; border-bottom: 2px solid var(--border); padding: 0 20px; }
+.center-tab { padding: 8px 16px; font-size: 13px; color: var(--text-dim); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.center-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+.table-area { overflow: auto; max-height: calc(100vh - 160px); position: relative; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.main-table { width: max-content; min-width: 100%; }
+/* ---- JS 克隆 sticky 表头方案（解决 Chrome 多行 thead sticky 重叠问题） ---- */
+.sticky-clone-wrapper {
+  position: sticky; top: 0; left: 0; z-index: 200;
+  background: var(--bg);
+  max-width: calc(100% - 1px);
+  pointer-events: none;  /* 鼠标滚轮穿透到 tableArea，不挡滚动 */
+}
+.clone-scroll-sync {
+  overflow: hidden;  /* 程序化控制 scrollLeft，用户不可见滚动条 */
+}
+.clone-table {
+  width: max-content; min-width: 100%;
+  border-collapse: separate; border-spacing: 0;
+  font-size: 12px; margin: 0;
+}
+.clone-table thead th {
+  background: var(--header-bg); color: var(--text-dim);
+  font-weight: 600; padding: 6px 8px; text-align: left;
+  white-space: nowrap; border-bottom: 2px solid var(--border);
+}
+.clone-table thead th.group-header {
+  background: #1c2128; color: var(--accent);
+  font-size: 12px; text-align: center;
+}
+.clone-table thead th.col-fixed {
+  position: sticky; left: 0; z-index: 10;
+  background: var(--header-bg) !important; min-width: 100px;
+}
+.clone-table thead th.col-fixed.group-header { z-index: 20; }
+.clone-table thead th.col-fixed-1 {
+  position: sticky; left: 100px; z-index: 9;
+}
+.clone-table thead th.col-fixed-1.group-header { z-index: 19; }
+/* ---- 原表头保留结构（用于列宽计算），但视觉被克隆层覆盖 ---- */
+.main-table thead { visibility: collapse; }
+/* ---- 固定列（原表 tbody） ---- */
+td { padding: 5px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td.col-fixed { position: sticky; left: 0; z-index: 5; background: var(--bg) !important; min-width: 100px; font-family: 'Consolas', monospace; font-size: 11px; }
+td.col-fixed-1 { left: 100px; z-index: 4; }
+td.num { text-align: right; font-family: 'Consolas', monospace; }
+td.null-val { color: var(--text-dim); font-style: italic; font-size: 11px; }
+
+/* 分组颜色 */
+.th-mat, .bg-mat { background: rgba(88,166,255,.08) !important; }
+.th-lab, .bg-lab { background: rgba(63,185,80,.08) !important; }
+.th-oh,  .bg-oh  { background: rgba(210,153,29,.08) !important; }
+
+.loading { text-align: center; padding: 40px; color: var(--text-dim); }
+.error-msg { color: var(--red); padding: 20px; }
+
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+
+.btn-export { background: var(--card); color: var(--accent); border: 1px solid var(--border); border-radius: 4px; padding: 4px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.btn-export:hover { background: rgba(88,166,255,.15); border-color: var(--accent); }
+.btn-export-mat { color: #58a6ff; border-color: rgba(88,166,255,.3); }
+.btn-export-mat:hover { background: rgba(88,166,255,.12); border-color: #58a6ff; }
+.btn-export-lab { color: #3fb950; border-color: rgba(63,185,80,.3); }
+.btn-export-lab:hover { background: rgba(63,185,80,.12); border-color: #3fb950; }
+.btn-export-oh { color: #d2991d; border-color: rgba(210,153,29,.3); }
+.btn-export-oh:hover { background: rgba(210,153,29,.12); border-color: #d2991d; }
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom active"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="toolbar">
+  <h1 class="page-title">🔬 中间表工作区</h1>
+  <select class="period-select" id="periodSelect" onchange="loadData()">
+    <option value="">加载中...</option>
+  </select>
+  <input type="text" id="searchInput" class="search-input" placeholder="搜索项目编码..." oninput="applySearch()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-size:13px;width:220px">
+  <span style="color:var(--text-dim);font-size:12px" id="rowCount"></span>
+  <div class="ms-auto d-flex gap-2">
+    <button class="btn-export" onclick="exportData('all')" title="三个中心全部列">&#x1f4e5; 全部导出</button>
+    <button class="btn-export btn-export-mat" onclick="exportData('material')" title="仅材料成本列">&#x1f9f1; 材料成本</button>
+    <button class="btn-export btn-export-lab" onclick="exportData('labor')" title="仅人工成本列">&#x1f477; 人工成本</button>
+    <button class="btn-export btn-export-oh" onclick="exportData('overhead')" title="仅制造费用列">&#x2699;&#xfe0f; 制造费用</button>
+  </div>
+</div>
+
+<div class="center-tabs">
+  <div class="center-tab active" data-center="mfg" onclick="switchCenter('mfg')">🏭 生产中心 <span id="badge-mfg"></span></div>
+  <div class="center-tab" data-center="sales" onclick="switchCenter('sales')">🏪 售后中心 <span id="badge-sales"></span></div>
+  <div class="center-tab" data-center="rd" onclick="switchCenter('rd')">🔬 研发中心 <span id="badge-rd"></span></div>
+</div>
+
+<div class="table-area" id="tableArea">
+  <div class="loading" id="loading">加载中...</div>
+</div>
+
+<script>
+let currentCenter = 'mfg';
+let columnsMeta = null;  // { label, groups: [{id,label,columns}] }
+let rowsData = null;   // { center, period, rows }
+let allRows = [];       // original rows (for search/sort)
+let sortField = null;
+let sortDir = null;     // 'asc' | 'desc' | null
+
+async function init() {
+  await loadPeriods();
+  await loadColumns();
+  await loadData();
+}
+
+// V0.165: 动态加载可用期间
+async function loadPeriods() {
+  try {
+    var resp = await fetch('/api/periods');
+    var data = await resp.json();
+    var sel = document.getElementById('periodSelect');
+    sel.innerHTML = '';
+    
+    // 先检测哪些期间有中间表数据
+    var periodsWithData = new Set();
+    try {
+      // 快速检测：取任一中间表（mfg）的可用期间
+      var checkResp = await fetch('/api/intermediate/periods');
+      if (checkResp.ok) {
+        var checkData = await checkResp.json();
+        (checkData.periods || []).forEach(function(p) { periodsWithData.add(p); });
+      }
+    } catch(e) { console.warn('Failed to check intermediate periods', e); }
+    
+    if (data.periods && data.periods.length > 0) {
+      var latestWithData = null;
+      for (var j = 0; j < data.periods.length; j++) {
+        var p = data.periods[j];
+        var hasData = periodsWithData.has(p.year_month);
+        var label = p.period_label || (p.year_month.substring(0,4) + '年' + p.year_month.substring(4,6) + '期');
+        if (!hasData) label += ' (无数据)';
+        else label += (p.status === 'CLOSED' ? ' (已关账)' : ' (进行中)');
+        var opt = document.createElement('option');
+        opt.value = p.year_month;
+        opt.textContent = label;
+        // 选择最新有数据的期间
+        if (hasData && !latestWithData) {
+          latestWithData = p.year_month;
+          opt.selected = true;
+        }
+        sel.appendChild(opt);
+      }
+      // 如果没有任何期间有数据，选最新期间
+      if (!latestWithData && sel.options.length > 0) {
+        sel.options[0].selected = true;
+      }
+    }
+    // fallback
+    if (sel.options.length === 0) {
+      sel.innerHTML = '<option value="202604">202604</option>';
+    }
+  } catch(e) {
+    console.error('加载期间失败:', e);
+  }
+}
+
+async function loadColumns() {
+  const r = await fetch(`/api/intermediate/columns?center=${currentCenter}`);
+  columnsMeta = await r.json();
+  console.log('列元数据:', columnsMeta);
+}
+
+async function loadData() {
+  const period = document.getElementById('periodSelect').value;
+  // 清除旧内容（防止残留）
+  document.querySelector('.sticky-clone-wrapper')?.remove();
+  var oldTable = document.getElementById('tableArea').querySelector('.main-table');
+  if (oldTable) oldTable.remove();
+  document.getElementById('loading').style.display = '';
+  document.getElementById('rowCount').textContent = '加载中...';
+  try {
+    const r = await fetch(`/api/intermediate?center=${currentCenter}&period=${period}`);
+    rowsData = await r.json();
+    allRows = rowsData.rows || [];
+    sortField = null; sortDir = null;
+    document.getElementById('searchInput').value = '';
+    if (allRows.length === 0) {
+      document.getElementById('loading').innerHTML = '<div class="loading" style="padding:60px;color:var(--text-dim)">📋 该期间暂无数据</div>';
+      document.getElementById('rowCount').textContent = '共 0 条';
+      document.getElementById('loading').style.display = '';
+      return;
+    }
+    renderTable(allRows);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('rowCount').textContent = `共 ${allRows.length} 条`;
+  } catch(e) {
+    document.getElementById('loading').style.display = '';
+    document.getElementById('loading').innerHTML = `<div class="error-msg">加载失败: ${e.message}</div>`;
+    document.getElementById('rowCount').textContent = '加载失败';
+  }
+}
+
+function renderTable(rows) {
+  const meta = columnsMeta;
+  if (!meta || !rows) return;
+
+  // 移除旧克隆
+  document.querySelector('.sticky-clone-wrapper')?.remove();
+
+  const table = document.createElement('table');
+  table.className = 'main-table';
+
+  // thead: 两行 — 第一行分组 header，第二行列名
+  const thead = document.createElement('thead');
+  const tr1 = document.createElement('tr');  // 分组 header
+  const tr2 = document.createElement('tr');  // 列名
+
+  // 第一列：项目编码（固定）
+  tr1.innerHTML += `<th class="col-fixed" style="min-width:100px"></th>`;
+  tr2.innerHTML += `<th class="col-fixed" style="min-width:100px">项目编码</th>`;
+
+  // 每个分组
+  meta.groups.forEach(g => {
+    const span = g.columns.length + (g.id === 'mat' ? 1 : g.id === 'lab' ? 1 : 1); // +1 for subtotal
+    const colorClass = g.id === 'mat' ? 'th-mat' : g.id === 'lab' ? 'th-lab' : 'th-oh';
+    tr1.innerHTML += `<th colspan="${span}" class="group-header ${colorClass}">${g.label}</th>`;
+    g.columns.forEach(c => {
+      const isSortCol = sortField === c.key;
+      const arrow = isSortCol ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      tr2.innerHTML += `<th class="${colorClass}" style="cursor:pointer" onclick="handleSort('${c.key}')">${c.label}${arrow}</th>`;
+    });
+    // subtotal column
+    tr2.innerHTML += `<th class="${colorClass}" style="font-weight:700">小计</th>`;
+  });
+
+  thead.appendChild(tr1);
+  thead.appendChild(tr2);
+  table.appendChild(thead);
+
+  // tbody
+  const tbody = document.createElement('tbody');
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+    // 项目编码（固定列）
+    tr.innerHTML += `<td class="col-fixed">${row.material_code}</td>`;
+
+    meta.groups.forEach(g => {
+      const colorClass = g.id === 'mat' ? 'bg-mat' : g.id === 'lab' ? 'bg-lab' : 'bg-oh';
+      g.columns.forEach(c => {
+        const val = row[c.key];
+        const isNull = val === null || val === undefined;
+        const isZero = val === 0 || val === null;
+        const cls = isNull ? 'null-val' : (isZero ? 'num null-val' : 'num');
+        const isHours = c.type === 'hours';
+        let display;
+        if (isNull) display = '待导入';
+        else if (isZero) display = isHours ? '0h' : '¥0';
+        else display = isHours
+          ? Number(val).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1}) + 'h'
+          : '¥' + Number(val).toLocaleString('zh-CN',{minimumFractionDigits:2});
+        tr.innerHTML += `<td class="${colorClass} ${cls}">${display}</td>`;
+      });
+      // subtotal
+      const stVal = g.id === 'mat' ? row.mat_subtotal : g.id === 'lab' ? row.lab_subtotal : row.oh_subtotal;
+      const stIsNull = stVal === null || stVal === undefined;
+      tr.innerHTML += `<td class="${colorClass}" style="font-weight:700"><span class="${stIsNull?'null-val':'num'}">${stIsNull?'待导入':'¥'+Number(stVal).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span></td>`;
+    });
+
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  document.getElementById('tableArea').appendChild(table);
+
+  // 建立 JS 克隆 sticky 表头
+  setupStickyHeader();
+}
+
+function setupStickyHeader() {
+  const tableArea = document.getElementById('tableArea');
+  const mainTable = tableArea.querySelector('.main-table');
+  if (!mainTable) return;
+  const thead = mainTable.querySelector('thead');
+  if (!thead) return;
+
+  // 克隆 thead
+  const cloneThead = thead.cloneNode(true);
+
+  // 构建克隆表
+  const cloneTable = document.createElement('table');
+  cloneTable.className = 'clone-table';
+  cloneTable.style.tableLayout = 'fixed'; // fixed + colgroup 精确锁定列宽
+  cloneTable.appendChild(cloneThead);
+
+  // 滚动同步容器
+  const scrollSync = document.createElement('div');
+  scrollSync.className = 'clone-scroll-sync';
+  scrollSync.appendChild(cloneTable);
+
+  // 外层 sticky 容器
+  const wrapper = document.createElement('div');
+  wrapper.className = 'sticky-clone-wrapper';
+  wrapper.appendChild(scrollSync);
+
+  tableArea.insertBefore(wrapper, tableArea.firstChild);
+
+  // ====== 列宽同步：从 tbody 数据行取宽 → 创建 colgroup ======
+  const buildColgroup = () => {
+    const firstRow = mainTable.querySelector('tbody tr:first-child');
+    if (!firstRow) { requestAnimationFrame(buildColgroup); return; }
+    const cells = firstRow.querySelectorAll('td');
+    if (!cells.length) return;
+
+    // 移除旧 colgroup
+    cloneTable.querySelector('colgroup')?.remove();
+    const colgroup = document.createElement('colgroup');
+    cells.forEach(td => {
+      const col = document.createElement('col');
+      col.style.width = td.offsetWidth + 'px';
+      colgroup.appendChild(col);
+    });
+    cloneTable.insertBefore(colgroup, cloneThead);
+
+    // 克隆表总宽
+    const totalW = mainTable.offsetWidth;
+    cloneTable.style.width = totalW + 'px';
+    cloneTable.style.minWidth = totalW + 'px';
+    scrollSync.scrollLeft = tableArea.scrollLeft;
+    return true;
+  };
+
+  // 等待数据行就绪后构建 colgroup
+  let retries = 0;
+  const tryBuild = () => {
+    if (buildColgroup()) return;
+    if (++retries < 15) requestAnimationFrame(tryBuild);
+  };
+  requestAnimationFrame(() => {
+    requestAnimationFrame(tryBuild);
+  });
+
+  // 实时滚动同步
+  const syncScroll = () => { scrollSync.scrollLeft = tableArea.scrollLeft; };
+  tableArea.addEventListener('scroll', syncScroll);
+}
+
+async function switchCenter(center) {
+  currentCenter = center;
+  document.querySelectorAll('.center-tab').forEach(t => t.classList.toggle('active', t.dataset.center === center));
+  // 清除旧表头和旧表体，防止残留
+  document.querySelector('.sticky-clone-wrapper')?.remove();
+  document.querySelector('.main-table')?.remove();
+  document.getElementById('loading').style.display = '';
+  try {
+    await loadColumns();
+    await loadData();
+  } catch(e) {
+    console.error('switchCenter error:', e);
+    document.getElementById('loading').innerHTML = `<div class="error-msg">切换失败: ${e.message}</div>`;
+  }
+}
+
+// ===== 搜索 & 排序 =====
+function applySearch() {
+  const q = document.getElementById('searchInput').value.trim().toUpperCase();
+  let filtered = allRows;
+  if (q) {
+    filtered = allRows.filter(row => (row.material_code || '').toUpperCase().includes(q));
+  }
+  if (sortField && sortDir) {
+    filtered = sortRows(filtered, sortField, sortDir);
+  }
+  renderTable(filtered);
+  document.getElementById('rowCount').textContent = `共 ${filtered.length} 条` + (q ? ` / 全部${allRows.length}条` : '');
+}
+
+function handleSort(field) {
+  if (sortField === field) {
+    if (sortDir === 'asc') sortDir = 'desc';
+    else if (sortDir === 'desc') { sortDir = null; sortField = null; }
+  } else {
+    sortField = field;
+    sortDir = 'asc';
+  }
+  applySearch();  // re-render with current search + new sort
+}
+
+function sortRows(rows, field, dir) {
+  const sample = rows.slice(0, 10).map(r => r[field]).filter(v => v !== null && v !== undefined);
+  const isNumeric = sample.length > 0 && sample.every(v => typeof v === 'number');
+  const multiplier = dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    let va = a[field], vb = b[field];
+    if (va === null || va === undefined) va = isNumeric ? -Infinity : '';
+    if (vb === null || vb === undefined) vb = isNumeric ? -Infinity : '';
+    if (isNumeric) return ((Number(va) || 0) - (Number(vb) || 0)) * multiplier;
+    return String(va).localeCompare(String(vb), 'zh-CN') * multiplier;
+  });
+}
+
+// init
+init();
+
+// 导出中间表数据
+function exportData(exportType) {
+    var period = document.getElementById('periodSelect').value;
+    var url = '/api/intermediate/export?exportType=' + exportType + '&period=' + period;
+    window.open(url, '_blank');
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

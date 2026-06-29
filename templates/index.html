@@ -6,31 +6,23 @@
     <title>成本分析看板</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="/static/js/echarts.min.js"></script>
+    <script src="/static/js/axios.min.js"></script>
     <link rel="stylesheet" href="/static/common-nav.css">
     <style>
         :root, [data-theme="dark"] {
             --body-bg: #0d1117; --card-bg: #161b22; --border-color: #30363d;
-            --text-color: #e6edf3; --text-secondary: #8b949e; --text-tertiary: #484f58;
+            --text-color: #c9d1d9; --text-secondary: #8b949e;
             --accent: #58a6ff; --stat-card-bg: linear-gradient(135deg, #161b22, #21262d);
             --stat-card-border: #30363d;
             --sidebar-bg: #161b22; --sidebar-hover: #21262d; --sidebar-section-bg: #1c2128;
-            --table-header-bg: #1c2128; --table-header-color: #e6edf3;
-            --table-row-even: #161b22; --table-row-odd: #1a2030;
-            --table-hover: #1f2937; --table-border: #30363d;
-            --card-title-color: #e6edf3; --bs-table-color: #e6edf3;
         }
         [data-theme="light"] {
             --body-bg: #f0f2f5; --card-bg: #ffffff; --border-color: #dee2e6;
-            --text-color: #212529; --text-secondary: #6c757d; --text-tertiary: #adb5bd;
+            --text-color: #212529; --text-secondary: #6c757d;
             --accent: #0969da; --stat-card-bg: linear-gradient(135deg, #fff, #fafbfc);
             --stat-card-border: #e8e8e8;
             --sidebar-bg: #f8f9fa; --sidebar-hover: #e9ecef; --sidebar-section-bg: #fff;
-            --table-header-bg: #e8eaf6; --table-header-color: #212529;
-            --table-row-even: #ffffff; --table-row-odd: #f8f9fa;
-            --table-hover: #e3f2fd; --table-border: #dee2e6;
-            --card-title-color: #212529; --bs-table-color: #212529;
         }
 
         /* ===== 整体布局 ===== */
@@ -152,8 +144,6 @@
         /* ===== 统计卡片 ===== */
         .card { background: var(--card-bg); border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-radius: 10px; margin-bottom: 12px; }
         .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); transition: box-shadow 0.3s; }
-        .card-title { color: var(--card-title-color) !important; }
-        .card .card-body h6 { color: var(--card-title-color) !important; }
         .stat-card {
             text-align: center; padding: 12px 8px;
             background: var(--stat-card-bg);
@@ -162,60 +152,50 @@
         }
         .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         .stat-value { font-size: 22px; font-weight: 700; line-height: 1.2; }
-        .stat-value.s-blue { color: #42a5f5; }
-        .stat-value.s-green { color: #66bb6a; }
-        .stat-value.s-orange { color: #ffa726; }
-        .stat-value.s-purple { color: #ce93d8; }
-        .stat-value.s-teal { color: #26c6da; }
-        .stat-value.s-red { color: #ef5350; }
+        .stat-value.s-blue { color: #1565c0; }
+        .stat-value.s-green { color: #2e7d32; }
+        .stat-value.s-orange { color: #ef6c00; }
+        .stat-value.s-purple { color: #6a1b9a; }
+        .stat-value.s-teal { color: #00838f; }
+        .stat-value.s-red { color: #c62828; }
         .stat-label { color: var(--text-secondary); font-size: 12px; margin-top: 3px; }
         .stat-sub { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
 
-        .num-positive { color: #ef5350; }
-        .num-negative { color: #66bb6a; }
-        .num-zero { color: var(--text-tertiary); }
-        .table { color: var(--bs-table-color) !important; font-size: 13px; }
-        .table th { background: var(--table-header-bg) !important; color: var(--table-header-color) !important; font-weight: 600; white-space: nowrap; position: sticky; top: 0; z-index: 1; border-bottom: 2px solid var(--table-border); }
-        .table tbody tr:nth-child(even) { background: var(--table-row-even); }
-        .table tbody tr:nth-child(odd) { background: var(--table-row-odd); }
-        .table tbody tr:hover { background: var(--table-hover) !important; }
-        .table td, .table th { border-color: var(--table-border); }
+        .num-positive { color: #d32f2f; }
+        .num-negative { color: #2e7d32; }
+        .num-zero { color: #999; }
+        .table { color: var(--text-color); font-size: 13px; }
+        .table th { background: #e8eaf6; color: #212529; font-weight: 600; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
         .clickable { cursor: pointer; }
+        .clickable:hover { background: #e3f2fd !important; }
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); }
 
-        /* Sortable column headers */
-        .sort-th { cursor: pointer; user-select: none; position: relative; padding-right: 20px !important; }
-        .sort-th:hover { opacity: 0.85; }
-        .sort-th .sort-icon { font-size: 10px; margin-left: 4px; opacity: 0.4; }
-        .sort-th.sort-asc .sort-icon, .sort-th.sort-desc .sort-icon { opacity: 1; color: var(--accent); }
-        .sort-th.sort-active { color: var(--accent) !important; }
+        .trend-up { color: #d32f2f; font-weight: 700; }
+        .trend-down { color: #2e7d32; font-weight: 700; }
+        .trend-flat { color: #999; }
 
-        /* Table toolbar with inline search */
-        .table-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
-        .table-toolbar .search-inline { position: relative; }
-        .table-toolbar .search-inline input {
-            width: 200px; padding: 5px 10px 5px 28px; font-size: 12px;
-            border: 1px solid var(--border-color); border-radius: 6px;
-            background: var(--card-bg); color: var(--text-color); outline: none; transition: border-color 0.15s;
-        }
-        .table-toolbar .search-inline input:focus { border-color: var(--accent); }
-        .table-toolbar .search-inline i {
-            position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
-            color: var(--text-secondary); font-size: 12px; pointer-events: none;
-        }
-
-        /* Amount tooltip */
-        .amt-cell { position: relative; }
-        .amt-cell .amt-tip {
-            display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
-            background: #333; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px;
-            white-space: nowrap; z-index: 100; pointer-events: none;
-        }
-        .amt-cell:hover .amt-tip { display: block; }
-
-        .trend-up { color: #ef5350; font-weight: 600; }
-        .trend-down { color: #66bb6a; font-weight: 600; }
-        .trend-flat { color: var(--text-tertiary); }
+        /* ===== 暗色主题适配 ===== */
+        [data-theme="dark"] .table th { background: #21262d; color: #e6edf3; }
+        [data-theme="dark"] .table { --bs-table-bg: transparent; --bs-table-color: var(--text-color); --bs-table-hover-bg: rgba(88,166,255,0.05); --bs-table-border-color: #30363d; }
+        [data-theme="dark"] .table tbody tr { border-color: #30363d; }
+        [data-theme="dark"] .clickable:hover { background: rgba(88,166,255,0.08) !important; }
+        [data-theme="dark"] .num-positive { color: #ff7b72; }
+        [data-theme="dark"] .num-negative { color: #56d364; }
+        [data-theme="dark"] .num-zero { color: #6e7681; }
+        [data-theme="dark"] .trend-up { color: #ff7b72; }
+        [data-theme="dark"] .trend-down { color: #56d364; }
+        [data-theme="dark"] .trend-flat { color: #6e7681; }
+        [data-theme="dark"] .stat-value.s-blue { color: #79c0ff; }
+        [data-theme="dark"] .stat-value.s-green { color: #56d364; }
+        [data-theme="dark"] .stat-value.s-orange { color: #ffa657; }
+        [data-theme="dark"] .stat-value.s-purple { color: #d2a8ff; }
+        [data-theme="dark"] .stat-value.s-teal { color: #7ee8d0; }
+        [data-theme="dark"] .stat-value.s-red { color: #ff7b72; }
+        [data-theme="dark"] .stat-label { color: #b0b8c4; }
+        [data-theme="dark"] .stat-sub { color: #8b949e; }
+        [data-theme="dark"] .text-muted { color: #a0aab4 !important; }
+        [data-theme="dark"] .card-title { color: #e6edf3; }
+        [data-theme="dark"] .section-title { color: #c9d1d9; }
 
         /* 工具栏 */
         .content-toolbar {
@@ -223,6 +203,34 @@
             padding: 8px 0; margin-bottom: 10px;
         }
         .form-select { background: var(--card-bg); color: var(--text-color); border-color: var(--border-color); font-size: 13px; }
+
+        [data-theme="dark"] .modal-content { background: #161b22; border-color: #30363d; }
+        [data-theme="dark"] .modal-header { background: #21262d !important; border-color: #30363d; }
+        [data-theme="dark"] .modal-header .btn-close { filter: invert(1); }
+        [data-theme="dark"] .form-select { background: #21262d; color: #e6edf3; border-color: #30363d; }
+        [data-theme="dark"] .search-input { background: #21262d; color: #e6edf3; border-color: #30363d; }
+        [data-theme="dark"] .search-input::placeholder { color: #8b949e; }
+        [data-theme="dark"] .dropdown-menu { background: #1c2128; border-color: #30363d; }
+        [data-theme="dark"] .dropdown-menu .dropdown-item { color: #e6edf3; }
+        [data-theme="dark"] .dropdown-menu .dropdown-item:hover { background: rgba(88,166,255,0.1); color: #79c0ff; }
+        [data-theme="dark"] .btn-outline-primary { color: #58a6ff; border-color: #30363d; }
+        [data-theme="dark"] .btn-outline-primary:hover { background: rgba(88,166,255,0.1); border-color: #58a6ff; color: #79c0ff; }
+        [data-theme="dark"] .btn-sm { --bs-btn-color: #c9d1d9; }
+
+        /* Modal & table dark mode */
+        [data-theme="dark"] .modal-header { background: #21262d !important; border-color: #30363d; }
+        [data-theme="dark"] .table-light { background: #21262d !important; color: #e6edf3 !important; }
+        [data-theme="dark"] .table-secondary { --bs-table-bg: #1c2128; color: #e6edf3; }
+        [data-theme="dark"] .table-bordered { --bs-table-border-color: #30363d; }
+        [data-theme="dark"] .nav-pills .nav-link { color: #8b949e; }
+        [data-theme="dark"] .nav-pills .nav-link.active { background: var(--accent); color: #fff; }
+
+        /* 表头排序 */
+        .sort-arrow { font-size: 10px; margin-left: 2px; color: #adb5bd; display: inline-block; width: 10px; }
+        .sort-arrow.asc::after { content: '▲'; color: var(--accent); }
+        .sort-arrow.desc::after { content: '▼'; color: var(--accent); }
+        [data-theme="dark"] .sort-arrow { color: #6e7681; }
+        th[data-sort]:hover { background: rgba(88,166,255,0.08) !important; }
 
         @media (max-width: 768px) {
             .sidebar { width: 200px; min-width: 200px; }
@@ -237,7 +245,8 @@
             <a href="/" class="nav-link-custom active"><i class="bi bi-speedometer2"></i> 管理看板</a>
             <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
             <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
-            <div class="dropdown">
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                    <div class="dropdown">
                 <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-gear-wide-connected"></i> 信息维护
                 </a>
@@ -250,7 +259,15 @@
             <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
             <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
             <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
-            <a href="/report" class="nav-link-custom"><i class="bi bi-bar-chart"></i> 汇报大屏</a>
+                        <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
             <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
         </div>
         <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
@@ -265,24 +282,6 @@
             <div class="sidebar-header">
                 <span class="title">管理看板</span>
                 <button class="collapse-btn" onclick="toggleSidebar()" title="折叠侧边栏">&lt;</button>
-            </div>
-
-            <!-- 数据概览 -->
-            <div class="sidebar-section">
-                <div class="section-title" onclick="toggleSection(this)">
-                    数据概览 <span class="section-icon">▼</span>
-                </div>
-                <div class="section-body">
-                    <button class="btn-sidebar" onclick="expandAllOverview()">
-                        <i class="bi bi-arrows-expand"></i> 展开全部概览
-                    </button>
-                    <button class="btn-sidebar" onclick="collapseAllOverview()">
-                        <i class="bi bi-arrows-collapse"></i> 折叠全部概览
-                    </button>
-                    <button class="btn-sidebar" onclick="window.location.href='/rules'">
-                        <i class="bi bi-shield-check"></i> 校验规则概览
-                    </button>
-                </div>
             </div>
 
             <!-- 数据明细 -->
@@ -320,6 +319,13 @@
                     快捷操作 <span class="section-icon">▼</span>
                 </div>
                 <div class="section-body">
+                    <div class="sidebar-search">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="sidebarSearchInput" placeholder="搜索项目..." oninput="filterTable()">
+                    </div>
+                    <a href="/dashboard" class="btn-sidebar" style="text-decoration:none;display:block;margin-top:8px;">
+                        <i class="bi bi-graph-up"></i> 监控平台
+                    </a>
                     <button class="btn-sidebar" onclick="exportCSV('current')">
                         <i class="bi bi-download"></i> 导出数据
                     </button>
@@ -336,14 +342,12 @@
             <div class="content-toolbar">
                 <div>
                     <select class="form-select form-select-sm d-inline-block" id="periodSelect" onchange="loadAll()" style="width:140px;">
-                        <option value="202605">2026年5月</option>
-                        <option value="202604">2026年4月</option>
+                        <option value="">加载中...</option>
                     </select>
                     <span style="color:var(--text-secondary);font-size:12px;margin-left:8px">
-                        版本 <span id="appVersion" style="color:var(--accent)">V0.01</span>
+                        版本 <span id="appVersion" style="color:var(--accent)">--</span>
                     </span>
                 </div>
-
             </div>
 
             <!-- Stats Row 1 -->
@@ -374,37 +378,35 @@
             <!-- Main Table -->
             <div class="card" id="dataTableCard">
                 <div class="card-body">
-                    <div class="table-toolbar">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
                         <h6 class="card-title mb-0"><i class="bi bi-table"></i> 项目成本列表 <small class="text-muted" id="tableRowCount"></small></h6>
-                        <div class="d-flex gap-2 align-items-center flex-wrap">
-                            <div class="search-inline">
-                                <i class="bi bi-search"></i>
-                                <input type="text" id="inlineSearch" placeholder="搜索项目编码..." oninput="filterTable()">
+                        <div class="d-flex gap-2 align-items-center">
+                            <div class="search-input-wrapper" style="position:relative;">
+                                <i class="bi bi-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-secondary);font-size:13px;pointer-events:none;"></i>
+                                <input type="text" id="mainSearchInput" class="search-input" placeholder="搜索项目编码..." oninput="filterTable()" style="width:200px;padding-left:32px;">
                             </div>
                             <button class="btn btn-sm btn-outline-primary" onclick="exportCSV('current')"><i class="bi bi-download"></i> 导出</button>
-                            <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="#" onclick="exportCSV('all')">导出全部三期</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="exportCSV('累计')">仅导出累计</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="exportCSV('期初')">仅导出期初</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="exportCSV('本期')">仅导出本期</a></li>
-                                </ul>
-                            </div>
+                            <button class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#" onclick="exportCSV('all')">导出全部三期</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="exportCSV('累计')">仅导出累计</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="exportCSV('期初')">仅导出期初</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="exportCSV('本期')">仅导出本期</a></li>
+                            </ul>
                         </div>
                     </div>
                     <div class="table-responsive" style="max-height: 50vh; overflow-y: auto;">
                         <table class="table table-hover table-sm" id="mainTable">
                             <thead>
                                 <tr>
-                                    <th class="sort-th" onclick="sortByColumn('material_code')" data-col="material_code" style="min-width:110px;">项目编码 <span class="sort-icon">⇅</span></th>
-                                    <th style="min-width:70px;">名称</th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('material_cost')" data-col="material_cost">材料成本 <span class="sort-icon">⇅</span></th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('labor_cost')" data-col="labor_cost">人工成本 <span class="sort-icon">⇅</span></th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('overhead_cost')" data-col="overhead_cost">制造费用 <span class="sort-icon">⇅</span></th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('total_cost')" data-col="total_cost">成本总计 <span class="sort-icon">⇅</span></th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('internal_cost')" data-col="internal_cost">厂内成本 <span class="sort-icon">⇅</span></th>
-                                    <th class="sort-th text-end" onclick="sortByColumn('external_cost')" data-col="external_cost">厂外成本 <span class="sort-icon">⇅</span></th>
+                                    <th style="min-width:110px;cursor:pointer;" onclick="sortTable('material_code')" data-sort="material_code">项目编码 <span class="sort-arrow"></span></th>
+                                    <th style="min-width:70px;cursor:pointer;" onclick="sortTable('material_name')" data-sort="material_name">名称 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('material_cost')" data-sort="material_cost">材料成本 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('labor_cost')" data-sort="labor_cost">人工成本 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('overhead_cost')" data-sort="overhead_cost">制造费用 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('total_cost')" data-sort="total_cost">成本总计 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('internal_cost')" data-sort="internal_cost">厂内成本 <span class="sort-arrow"></span></th>
+                                    <th class="text-end" style="cursor:pointer;" onclick="sortTable('external_cost')" data-sort="external_cost">厂外成本 <span class="sort-arrow"></span></th>
                                     <th class="text-center" style="width:60px;">趋势</th>
                                 </tr>
                             </thead>
@@ -422,7 +424,7 @@
     <div class="modal fade" id="detailModal" tabindex="-1">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
-                <div class="modal-header bg-light">
+                <div class="modal-header">
                     <h5 class="modal-title" id="detailTitle"></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
@@ -431,10 +433,10 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script>
     var allData = [], summaryAll = [], statsData = null, centerData = null;
-    var currentSortCol = 'total_cost', currentSortDir = 'desc', prevCostMap = {};
+    var sortState = { col: 'total_cost', asc: false };  // 当前排序列和方向
     var charts = {};
 
     function disposeC(id) {
@@ -444,21 +446,14 @@
 
     function fmt(n) {
         if (n === 0 || n === undefined || n === null) return '<span class="num-zero">0</span>';
-        var absN = Math.abs(n);
-        var fullVal = absN.toLocaleString('zh-CN', {minimumFractionDigits:2,maximumFractionDigits:2});
-        var displayVal, suffix = '';
-        if (absN >= 10000) {
-            displayVal = (absN / 10000).toFixed(2);
-            suffix = '万';
-        } else {
-            displayVal = absN.toFixed(2);
-        }
         var cls = n > 0 ? 'num-positive' : 'num-negative';
-        return '<span class="' + cls + ' amt-cell">' + displayVal + suffix + '<span class="amt-tip">¥' + fullVal + '</span></span>';
+        return '<span class="' + cls + '">' + Math.abs(n).toLocaleString('zh-CN', {minimumFractionDigits:2,maximumFractionDigits:2}) + '</span>';
     }
     function fmtRaw(n) { return Number(n||0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
     function fmtYi(v) { return (v/1e8).toFixed(2); }
     function fmtW(v) { return (v/1e4).toFixed(0); }
+    function getChartTextColor() { return document.documentElement.getAttribute('data-theme') === 'dark' ? '#8b949e' : '#666'; }
+    function getChartGridColor() { return document.documentElement.getAttribute('data-theme') === 'dark' ? '#30363d' : '#e0e0e0'; }
 
     // ===== 侧边栏功能 =====
     function toggleSidebar() {
@@ -468,24 +463,6 @@
 
     function toggleSection(el) {
         el.classList.toggle('collapsed');
-    }
-
-    function expandAllOverview() {
-        var card = document.getElementById('dataTableCard');
-        if (card) {
-            var resp = card.querySelector('.table-responsive');
-            if (resp) resp.style.maxHeight = 'none';
-        }
-        showToast('已展开全部概览');
-    }
-
-    function collapseAllOverview() {
-        var card = document.getElementById('dataTableCard');
-        if (card) {
-            var resp = card.querySelector('.table-responsive');
-            if (resp) resp.style.maxHeight = '50vh';
-        }
-        showToast('已折叠概览');
     }
 
     function showToast(msg) {
@@ -561,10 +538,10 @@
         var s = statsData, qc = s['期初']||{}, bq = s['本期']||{}, lj = s['累计']||{};
         chart.setOption({
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function(v){ return '¥'+fmtYi(v)+'亿'; } },
-            legend: { data: ['材料成本','人工成本','制造费用'], bottom: 0 },
+            legend: { data: ['材料成本','人工成本','制造费用'], bottom: 0, textStyle: { color: getChartTextColor() } },
             grid: { left: '5%', right: '3%', top: '5%', bottom: '12%' },
-            xAxis: { type: 'category', data: ['期初', '本期', '累计'] },
-            yAxis: { type: 'value', axisLabel: { formatter: function(v){ return fmtYi(v)+'亿'; } } },
+            xAxis: { type: 'category', data: ['期初', '本期', '累计'], axisLabel: { color: getChartTextColor() }, axisLine: { lineStyle: { color: getChartGridColor() } } },
+            yAxis: { type: 'value', axisLabel: { formatter: function(v){ return fmtYi(v)+'亿'; }, color: getChartTextColor() }, splitLine: { lineStyle: { color: getChartGridColor() } } },
             series: [
                 { name: '材料成本', type: 'bar', stack: 'total', data: [qc.material||0,bq.material||0,lj.material||0], itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#42a5f5'},{offset:1,color:'#1565c0'}]) }, barWidth: '40%' },
                 { name: '人工成本', type: 'bar', stack: 'total', data: [qc.labor||0,bq.labor||0,lj.labor||0], itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#66bb6a'},{offset:1,color:'#2e7d32'}]) } },
@@ -589,8 +566,8 @@
                 { type: 'value', gridIndex: 1, show: false },
             ],
             yAxis: [
-                { type: 'category', gridIndex: 0, data: ['生产中心','研发中心','售后中心'], axisLabel: { fontSize: 13 }, axisLine: { show: false }, axisTick: { show: false } },
-                { type: 'category', gridIndex: 1, data: ['厂内成本','厂外成本'], axisLabel: { fontSize: 13 }, axisLine: { show: false }, axisTick: { show: false } },
+                { type: 'category', gridIndex: 0, data: ['生产中心','研发中心','售后中心'], axisLabel: { fontSize: 13, color: getChartTextColor() }, axisLine: { show: false }, axisTick: { show: false } },
+                { type: 'category', gridIndex: 1, data: ['厂内成本','厂外成本'], axisLabel: { fontSize: 13, color: getChartTextColor() }, axisLine: { show: false }, axisTick: { show: false } },
             ],
             series: [
                 { type: 'bar', xAxisIndex: 0, yAxisIndex: 0, barWidth: '50%',
@@ -612,68 +589,55 @@
         });
     }
 
-    function sortByColumn(col) {
-        if (currentSortCol === col) {
-            currentSortDir = currentSortDir === 'desc' ? 'asc' : 'desc';
-        } else {
-            currentSortCol = col;
-            currentSortDir = 'desc';
-        }
-        updateSortHeaders();
-        filterTable();
-    }
-
-    function updateSortHeaders() {
-        document.querySelectorAll('.sort-th').forEach(function(th) {
-            var col = th.getAttribute('data-col');
-            th.classList.remove('sort-active', 'sort-asc', 'sort-desc');
-            var icon = th.querySelector('.sort-icon');
-            if (icon) icon.textContent = '⇅';
-            if (col === currentSortCol) {
-                th.classList.add('sort-active');
-                th.classList.add(currentSortDir === 'asc' ? 'sort-asc' : 'sort-desc');
-                if (icon) icon.textContent = currentSortDir === 'asc' ? '▲' : '▼';
-            }
-        });
-    }
-
     function filterTable() {
-        var inlineSearch = document.getElementById('inlineSearch');
+        var mainSearch = document.getElementById('mainSearchInput');
         var sidebarSearch = document.getElementById('sidebarSearchInput');
-        var kw = '';
-        if (inlineSearch && inlineSearch.value) kw = inlineSearch.value.toUpperCase();
-        else if (sidebarSearch && sidebarSearch.value) kw = sidebarSearch.value.toUpperCase();
+        var kw = (mainSearch && mainSearch.value) || (sidebarSearch && sidebarSearch.value) || '';
+        kw = kw.toUpperCase();
+        // Sync both search boxes
+        if (mainSearch && sidebarSearch) {
+            if (document.activeElement === mainSearch) sidebarSearch.value = mainSearch.value;
+            else if (document.activeElement === sidebarSearch) mainSearch.value = sidebarSearch.value;
+        }
         var filtered = summaryAll.filter(function(r){ return (r.material_code||'').toUpperCase().indexOf(kw) >= 0; });
-        var col = currentSortCol;
-        var dir = currentSortDir;
-        filtered.sort(function(a, b) {
+        // Apply current sort
+        var col = sortState.col;
+        var asc = sortState.asc;
+        filtered.sort(function(a,b){
             var va = a[col], vb = b[col];
-            if (col === 'material_code') {
-                var sa = (va || '').toString(), sb = (vb || '').toString();
-                return dir === 'asc' ? sa.localeCompare(sb, 'zh-CN') : sb.localeCompare(sa, 'zh-CN');
-            }
-            return dir === 'asc' ? ((va||0) - (vb||0)) : ((vb||0) - (va||0));
+            if (typeof va === 'string') return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+            return asc ? (va||0) - (vb||0) : (vb||0) - (va||0);
         });
         renderTable(filtered);
+        // Update sort arrows
+        var headers = document.querySelectorAll('th[data-sort]');
+        headers.forEach(function(th){
+            var arrow = th.querySelector('.sort-arrow');
+            if (arrow) {
+                arrow.className = 'sort-arrow';
+                if (th.getAttribute('data-sort') === sortState.col) {
+                    arrow.className = 'sort-arrow ' + (sortState.asc ? 'asc' : 'desc');
+                }
+            }
+        });
     }
 
-    function buildTrendHtml(code) {
-        var prev = prevCostMap[code] || 0;
-        var cur = 0;
-        for (var i = 0; i < summaryAll.length; i++) {
-            if (summaryAll[i].material_code === code) { cur = summaryAll[i].total_cost || 0; break; }
+    function sortTable(col) {
+        // Toggle direction if same column, else default descending (数字列) or ascending (文本列)
+        if (sortState.col === col) {
+            sortState.asc = !sortState.asc;
+        } else {
+            var textCols = ['material_code', 'material_name'];
+            sortState.asc = textCols.indexOf(col) >= 0;
         }
-        if (prev === 0) return '<span class="trend-flat">--</span>';
-        var pct = ((cur - prev) / prev * 100).toFixed(1);
-        if (pct > 0) return '<span class="trend-up" title="环比+' + pct + '%">↑' + pct + '%</span>';
-        if (pct < 0) return '<span class="trend-down" title="环比' + pct + '%">↓' + Math.abs(pct) + '%</span>';
-        return '<span class="trend-flat">→</span>';
+        sortState.col = col;
+        filterTable();
     }
 
     function renderTable(data) {
         var tbody = document.getElementById('tableBody');
         tbody.innerHTML = data.map(function(row){
-            var trendHtml = buildTrendHtml(row.material_code);
+            var trendHtml = '<span class="trend-flat">--</span>';
             return '<tr class="clickable" onclick="showDetail(\'' + row.material_code + '\')">' +
                 '<td><strong>' + row.material_code + '</strong></td>' +
                 '<td>' + (row.material_name||'-') + '</td>' +
@@ -689,8 +653,9 @@
     }
 
     function exportCSV(mode) {
-        var el = document.getElementById('inlineSearch') || document.getElementById('sidebarSearchInput');
-        var search = el ? el.value.trim() : '';
+        var mainSearch = document.getElementById('mainSearchInput');
+        var sidebarSearch = document.getElementById('sidebarSearchInput');
+        var search = (mainSearch && mainSearch.value && mainSearch.value.trim()) || (sidebarSearch && sidebarSearch.value.trim()) || '';
         var period = mode === 'current' ? '累计' : mode;
         var params = new URLSearchParams({ period: period, search: search });
         var a = document.createElement('a');
@@ -720,10 +685,10 @@
         var chart = echarts.init(dom);
         chart.setOption({
             tooltip: { trigger: 'axis', valueFormatter: function(v){ return '¥'+(v/10000).toFixed(2)+'万'; } },
-            legend: { data: ['材料成本','人工成本','制造费用'], bottom: 0 },
+            legend: { data: ['材料成本','人工成本','制造费用'], bottom: 0, textStyle: { color: getChartTextColor() } },
             grid: { left: 60, right: 20, top: 20, bottom: 40 },
-            xAxis: { type: 'category', data: ['期初','本期','累计'] },
-            yAxis: { type: 'value', axisLabel: { formatter: function(v){ return (v/10000).toFixed(0)+'万'; } } },
+            xAxis: { type: 'category', data: ['期初','本期','累计'], axisLabel: { color: getChartTextColor() }, axisLine: { lineStyle: { color: getChartGridColor() } } },
+            yAxis: { type: 'value', axisLabel: { formatter: function(v){ return (v/10000).toFixed(0)+'万'; }, color: getChartTextColor() }, splitLine: { lineStyle: { color: getChartGridColor() } } },
             series: [
                 { name: '材料成本', type: 'bar', barGap: '10%', data: [qc.material_cost||0,bq.material_cost||0,lj.material_cost||0], itemStyle: { color: '#1976d2', borderRadius: [4,4,0,0] } },
                 { name: '人工成本', type: 'bar', data: [qc.labor_cost||0,bq.labor_cost||0,lj.labor_cost||0], itemStyle: { color: '#388e3c', borderRadius: [4,4,0,0] } },
@@ -739,9 +704,9 @@
         document.getElementById('detailTitle').innerHTML = '<i class="bi bi-zoom-in"></i> ' + d.code + ' <span class="text-muted">' + d.name + '</span>';
         var html = '<div class="row mb-3">';
         html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value s-blue">'+fmtRaw(lj.total_cost)+'</div><div class="stat-label">累计总成本</div></div></div>';
-        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value">'+fmtRaw(lj.material_cost)+'</div><div class="stat-label">材料成本</div></div></div>';
-        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value">'+fmtRaw(lj.labor_cost)+'</div><div class="stat-label">人工成本</div></div></div>';
-        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value">'+fmtRaw(lj.overhead_cost)+'</div><div class="stat-label">制造费用</div></div></div></div>';
+        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value s-blue">'+fmtRaw(lj.material_cost)+'</div><div class="stat-label">材料成本</div></div></div>';
+        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value s-green">'+fmtRaw(lj.labor_cost)+'</div><div class="stat-label">人工成本</div></div></div>';
+        html += '<div class="col-md-3"><div class="stat-card"><div class="stat-value s-orange">'+fmtRaw(lj.overhead_cost)+'</div><div class="stat-label">制造费用</div></div></div></div>';
         html += '<div class="card mb-3"><div class="card-body p-2"><div id="detailMiniChart" style="height:250px;"></div></div></div>';
         html += '<table class="table table-sm table-bordered"><thead class="table-light"><tr><th>指标</th><th class="text-end">期初</th><th class="text-end">本期</th><th class="text-end">累计</th></tr></thead><tbody>';
         [['材料成本','material_cost'],['人工成本','labor_cost'],['制造费用','overhead_cost'],['厂内成本','internal_cost'],['厂外成本','external_cost'],['成本总计','total_cost']].forEach(function(a){
@@ -765,43 +730,59 @@
         if (dom) { var inst = echarts.getInstanceByDom(dom); if (inst) inst.dispose(); }
     });
 
+    // V0.209: 动态加载期间列表
+    async function loadPeriods() {
+        try {
+            var resp = await axios.get('/api/periods');
+            var sel = document.getElementById('periodSelect');
+            var data = resp.data;
+            var periods = data.periods || data;
+            if (!periods || periods.length === 0) {
+                sel.innerHTML = '<option value="">无可用期间</option>';
+                return null;
+            }
+            sel.innerHTML = periods.map(function(p) {
+                var ym = p.year_month || p.period || p;
+                var label = p.period_label || (ym.slice(0,4) + '年' + parseInt(ym.slice(4)) + '月');
+                var closed = p.status === 'CLOSED' ? ' ✓' : '';
+                return '<option value="' + ym + '">' + label + closed + '</option>';
+            }).join('');
+            // Select current period
+            var current = data.current_period;
+            if (current) sel.value = current;
+            return sel.value;
+        } catch(e) {
+            console.error('Failed to load periods:', e);
+            var sel = document.getElementById('periodSelect');
+            sel.innerHTML = '<option value="">加载失败</option>';
+            return null;
+        }
+    }
+
     async function loadAll() {
+        // V0.191: 支持期间切换，将选中期间传给 API
         try {
             var period = document.getElementById('periodSelect').value || '';
             var ymParam = period ? '?year_month=' + period : '';
-            var prevPeriod = '';
-            if (period && period.length === 6) {
-                var y = parseInt(period.slice(0,4)), m = parseInt(period.slice(4,6));
-                m--; if (m === 0) { m = 12; y--; }
-                prevPeriod = y.toString() + (m < 10 ? '0' + m : m.toString());
-            }
-            var promises = [
+            var results = await Promise.all([
                 axios.get('/api/stats' + ymParam),
                 axios.get('/api/center-stats' + ymParam),
                 axios.get('/api/summary?period=累计' + (period ? '&year_month=' + period : '')),
-            ];
-            if (prevPeriod) {
-                promises.push(axios.get('/api/summary?period=累计&year_month=' + prevPeriod).catch(function(){ return {data:[]}; }));
-            }
-            var results = await Promise.all(promises);
+            ]);
             statsData = results[0].data;
             centerData = results[1].data;
             summaryAll = results[2].data;
             allData = summaryAll;
-            prevCostMap = {};
-            if (results.length > 3 && results[3].data) {
-                (results[3].data || []).forEach(function(r) {
-                    if (r.material_code) prevCostMap[r.material_code] = r.total_cost || 0;
-                });
-            }
+
+            // V0.191: 空数据检测
             if (!statsData || Object.keys(statsData).length === 0) {
                 showEmptyState(period);
                 return;
             }
+
             renderStats();
             renderStackedChart();
             renderCenterChart();
-            updateSortHeaders();
             filterTable();
         } catch(e) {
             console.error('Load error:', e);
@@ -812,20 +793,36 @@
     // V0.191: 空数据提示（所选期间无汇总数据时显示）
     function showEmptyState(period) {
         var label = period ? '2026年' + period.slice(4) + '月' : '当前';
-        document.getElementById('statRow1').innerHTML = '<div class="col-12"><div style="padding:30px;text-align:center;color:var(--text-secondary);border:2px dashed var(--border);border-radius:12px;margin-bottom:16px;"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:8px;"></i>' + label + '暂无汇总数据</div></div>';
-        var chartArea = document.getElementById('chartArea');
-        if (chartArea) chartArea.innerHTML = '';
-        var centerChartArea = document.getElementById('centerChartArea');
-        if (centerChartArea) centerChartArea.innerHTML = '';
-        var tbody = document.getElementById('dataTableBody');
-        if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary);padding:20px;">暂无数据</td></tr>';
+        var emptyHtml = '<div class="col-12"><div style="padding:30px;text-align:center;color:var(--text-secondary);border:2px dashed var(--border-color);border-radius:12px;margin-bottom:16px;"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:8px;"></i>' + label + '暂无汇总数据<br><small style="font-size:13px;margin-top:6px;display:inline-block;">请先在引擎中执行该期间的核算流程</small></div></div>';
+        document.getElementById('statRow1').innerHTML = emptyHtml;
+        document.getElementById('statRow2').innerHTML = '';
+        // Dispose charts
+        disposeC('chartStacked');
+        disposeC('chartCenter');
+        // Clear table
+        var tbody = document.getElementById('tableBody');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:20px;">暂无数据</td></tr>';
+        // Reset sidebar
+        document.getElementById('sidebarProjectCount').textContent = '0';
+        document.getElementById('sidebarTotalCost').textContent = '0.00';
     }
 
     window.addEventListener('resize', function(){
         Object.values(charts).forEach(function(inst){ try { inst.resize(); } catch(e){} });
     });
 
-    document.addEventListener('DOMContentLoaded', loadAll);
+    document.addEventListener('DOMContentLoaded', async function() {
+        await loadPeriods();
+        loadAll();
+    });
+
+    // V0.209: 主题切换时重绘图表
+    window.onThemeChanged = function(theme) {
+        if (statsData && Object.keys(statsData).length > 0) {
+            renderStackedChart();
+            renderCenterChart();
+        }
+    };
     </script>
     <script src="/static/theme.js"></script>
     <script src="/static/auth-check.js"></script>

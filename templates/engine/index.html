@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成本分析引擎 — 晶洲装备</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root, [data-theme="dark"] {
+  --bg: #1a1d23;
+  --bg-card: #21252b;
+  --bg-hover: #2c313a;
+  --border: #3a3f4b;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --accent: #5a9fd4;
+  --accent2: #73c990;
+  --warn: #e5b567;
+  --danger: #e06c75;
+  --radius: 8px;
+}
+
+[data-theme="light"] {
+  --bg: #f5f7fa;
+  --bg-card: #ffffff;
+  --bg-hover: rgba(0,0,0,0.04);
+  --border: #dee2e6;
+  --text: #212529;
+  --text-dim: #6c757d;
+  --accent: #0969da;
+  --accent2: #1a7f37;
+  --warn: #bf8700;
+  --danger: #cf222e;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; margin: 0; min-height: 100vh; }
+a { color: var(--accent); text-decoration: none; }
+
+/* Navbar */
+.navbar { background: linear-gradient(135deg, #1a237e, #283593); }
+.nav-link-custom { color: rgba(255,255,255,0.7); text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 14px; transition: all .2s; }
+.nav-link-custom:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.nav-link-custom.active { color: #fff; background: rgba(255,255,255,0.15); font-weight: 600; }
+        .nav-link-custom.disabled-link { color: rgba(255,255,255,0.3) !important; cursor: not-allowed; pointer-events: none; background: none !important; }
+
+/* Container */
+.container-fluid { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* Engine Header */
+.engine-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.engine-header h2 { font-size: 1.4rem; font-weight: 600; margin: 0; }
+.period-control { display: flex; align-items: center; gap: 8px; }
+.period-control select,
+.period-control input {
+  padding: 6px 12px; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-size: 13px;
+}
+.period-control select:focus,
+.period-control input:focus { border-color: var(--accent); outline: none; }
+
+/* Status Bar */
+.status-bar {
+  display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  margin-bottom: 20px; flex-wrap: wrap;
+}
+.status-label { font-size: 13px; font-weight: 600; }
+.status-pill {
+  padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+}
+.status-pill.idle { background: rgba(136,136,136,.15); color: var(--text-dim); }
+.status-pill.ingested { background: rgba(90,159,212,.15); color: var(--accent); }
+.status-pill.validated { background: rgba(115,201,144,.15); color: var(--accent2); }
+.status-pill.related { background: rgba(229,181,103,.15); color: var(--warn); }
+.status-pill.intermed { background: rgba(229,181,103,.15); color: var(--warn); }
+.status-pill.summarized { background: rgba(115,201,144,.15); color: var(--accent2); }
+.status-pill.closed { background: rgba(115,201,144,.2); color: var(--accent2); }
+.status-info { font-size: 12px; color: var(--text-dim); margin-left: auto; }
+
+/* Steps */
+.steps-container {
+  display: flex; gap: 0; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px;
+}
+.step-card {
+  flex: 1; min-width: 110px; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 12px; text-align: center; cursor: pointer;
+  transition: all .2s; user-select: none;
+}
+.step-card:hover { border-color: var(--accent); }
+.step-card.active { border-color: var(--accent); box-shadow: 0 0 16px rgba(90,159,212,.15); }
+.step-card.done { border-color: var(--accent2); opacity: 0.85; }
+.step-card.current { border-color: var(--warn); box-shadow: 0 0 20px rgba(229,181,103,.2); }
+.step-card .step-num { font-size: 11px; color: var(--text-dim); margin-bottom: 6px; }
+.step-card .step-icon { font-size: 1.6rem; margin-bottom: 6px; }
+.step-card .step-label { font-size: 12px; font-weight: 600; }
+.step-card .step-badge {
+  display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 10px;
+  font-size: 10px; font-weight: 600;
+}
+.step-card .step-badge.complete { background: rgba(115,201,144,.15); color: var(--accent2); }
+.step-card .step-badge.progress { background: rgba(229,181,103,.15); color: var(--warn); }
+.step-card .step-badge.pending { background: rgba(136,136,136,.1); color: var(--text-dim); }
+
+.step-arrow {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 28px; color: var(--border); font-size: 1.1rem; flex-shrink: 0;
+}
+.step-arrow.passed { color: var(--accent2); }
+
+/* Step Detail Panel */
+.detail-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+.detail-panel h5 { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.detail-empty { text-align: center; padding: 40px; color: var(--text-dim); }
+.detail-empty .big-icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+/* Info grid */
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.info-card {
+  background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px;
+}
+.info-card .info-value { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+.info-card .info-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+/* Table list */
+.table-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.table-item {
+  background: var(--bg-hover); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; display: flex; align-items: center; gap: 12px; transition: all .2s;
+}
+.table-item:hover { border-color: var(--accent); }
+.table-item .ti-icon { font-size: 1.3rem; flex-shrink: 0; }
+.table-item .ti-info { flex: 1; min-width: 0; }
+.table-item .ti-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table-item .ti-meta { font-size: 11px; color: var(--text-dim); }
+.table-item .ti-status { flex-shrink: 0; }
+
+/* Import history */
+.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.history-table th { text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--border); color: var(--text-dim); font-size: 11px; }
+.history-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.history-table tr:hover td { background: var(--bg-hover); }
+
+/* Buttons */
+.btn-accent { background: var(--accent); color: #fff; border: none; }
+.btn-accent:hover { background: #4a8fc4; color: #fff; }
+.btn-outline-accent { border: 1px solid var(--accent); color: var(--accent); background: transparent; }
+.btn-outline-accent:hover { background: var(--accent); color: #fff; }
+.btn-success { background: var(--accent2); color: #111; border: none; }
+.btn-success:hover { background: #65b882; color: #111; }
+
+/* Badges */
+.badge-ok { background: rgba(115,201,144,.15); color: var(--accent2); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+.badge-warn { background: rgba(229,181,103,.15); color: var(--warn); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+.badge-dim { background: rgba(136,136,136,.1); color: var(--text-dim); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+
+/* Progress bar */
+.progress-bar-wrap {
+  height: 6px; background: var(--bg-hover); border-radius: 3px; margin-top: 8px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; background: var(--accent); border-radius: 3px; transition: width .5s ease;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* toast */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+.toast-msg {
+  color: #fff; padding: 10px 20px; border-radius: 8px; margin-top: 8px;
+  font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.3); max-width: 400px;
+}
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+/* V0.160: Engine progress modal */
+.engine-progress-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center;
+}
+.engine-progress-overlay.active { display: flex; }
+.engine-progress-modal {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 30px 40px; min-width: 380px; max-width: 480px; text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.engine-progress-modal h4 { font-size: 16px; font-weight: 600; margin: 0 0 6px 0; }
+.engine-progress-modal .sub { font-size: 12px; color: var(--text-dim); margin-bottom: 20px; }
+.engine-progress-bar {
+  height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 12px;
+}
+.engine-progress-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px; transition: width 0.5s ease;
+  animation: enginePulse 1.5s ease-in-out infinite;
+}
+@keyframes enginePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.engine-progress-msg { font-size: 13px; color: var(--text-dim); min-height: 20px; }
+.engine-progress-spinner {
+  display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+  vertical-align: middle; margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* execute button */
+.btn-execute {
+  background: linear-gradient(135deg, var(--accent), #7c4dff);
+  color: #fff; border: none; padding: 8px 18px; border-radius: 8px;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-execute:hover:not(:disabled) {
+  transform: translateY(-1px); box-shadow: 0 4px 16px rgba(99,102,241,.4);
+}
+.btn-execute:disabled {
+  opacity: .4; cursor: not-allowed; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border);
+}
+
+/* badge-ok / badge-dim */
+.badge-ok { font-size: 11px; color: var(--accent2); font-weight: 600; }
+.badge-dim { font-size: 11px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom active"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="container-fluid">
+
+  <!-- Engine Header -->
+  <div class="engine-header">
+    <h2>⚙️ 成本核算引擎</h2>
+    <div class="period-control">
+      <label style="font-size:12px;color:var(--text-dim);" for="periodSelect">核算期间：</label>
+      <select id="periodSelect" style="width:110px;" onchange="onPeriodChange()">
+        <option value="">加载中...</option>
+      </select>
+    </div>
+    <div class="period-actions" style="display:flex;gap:8px;margin-left:auto;">
+      <button class="btn btn-outline-warning btn-sm" onclick="showInitModal()" id="btnInit" title="系统初始化开账（管理员）">
+        <i class="bi bi-arrow-counterclockwise"></i> 初始化开账
+      </button>
+      <button class="btn btn-outline-success btn-sm" onclick="showOpenModal()" id="btnOpen" title="新建期间/开账（财务）">
+        <i class="bi bi-plus-circle"></i> 新建期间
+      </button>
+      <button class="btn btn-outline-danger btn-sm" onclick="showClearPeriodModal()" id="btnClearPeriod" title="清除当月数据（导入错误后重新导入）" style="display:none;">
+        <i class="bi bi-trash"></i> 清除当月数据
+      </button>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar" id="statusBar">
+    <span class="status-label">引擎状态：</span>
+    <span class="status-pill idle" id="statusPill">IDLE</span>
+    <span style="font-size:12px;color:var(--text-dim);" id="statusDesc">就绪，等待开始</span>
+    <span class="status-info" id="statusExtra"></span>
+  </div>
+
+  <!-- Six Steps -->
+  <div class="steps-container" id="stepsContainer"></div>
+
+  <!-- Step Detail Panel -->
+  <div class="detail-panel" id="stepDetail"></div>
+
+  <!-- Bottom: Table list + Import history -->
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="detail-panel" style="margin-bottom:0;">
+        <h5>📋 标准表清单</h5>
+        <div class="table-list" id="tableList">加载中...</div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="detail-panel" style="margin-bottom:0;">
+        <h5>📜 最近导入</h5>
+        <div id="importHistory">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- V0.160: Engine progress modal -->
+<div class="engine-progress-overlay" id="engineProgress">
+  <div class="engine-progress-modal">
+    <h4 id="engProgressTitle">引擎执行中...</h4>
+    <div class="sub" id="engProgressStep"></div>
+    <div class="engine-progress-bar"><div class="engine-progress-fill" id="engProgressBar"></div></div>
+    <div class="engine-progress-msg"><span class="engine-progress-spinner"></span><span id="engProgressMsg">正在启动...</span></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  period: '',
+  status: { current_step: 0, status: 'IDLE' },
+  imports: [], schema_tables: [], table_meta: [],
+  rule_count: 0, rule_coverage: 0,
+  intermediate_status: { mfg: 0, sales: 0, rd: 0 },
+  summary_count: 0,
+  step1_summary: null,
+  step2_summary: null
+};
+
+// Step definitions
+const stepDefs = [
+  { num: 1, name: '数据准备', icon: '📥', desc: '上传标准表、自动校验、清洗锁定', route: '/engine/import' },
+  { num: 2, name: '关系规则', icon: '🔗', desc: '配置标准表到中间表的映射规则', route: '/relationship-rules' },
+  { num: 3, name: '中间表生成', icon: '⚙️', desc: '按规则聚合生成三大中心 70 项明细', route: '/intermediate' },
+  { num: 4, name: '汇总表生成', icon: '📊', desc: '三中心明细汇总为 cost_summary_v2', route: '/workspace' },
+  { num: 5, name: '关账 & 报表', icon: '🔒', desc: '用户确认后锁定期间，输出管理报表', route: '/report' }
+];
+
+// Status order for progress
+const statusOrder = ['IDLE','PREPARED','RELATED','INTERMED','SUMMARIZED','CLOSED'];
+
+// ===== Init =====
+// DOMContentLoaded 监听器已移至文件末尾新脚本中
+async function refreshAll() {
+  const period = document.getElementById('periodSelect').value || '';
+  state.period = period;
+  try {
+    const r = await fetch(`/api/engine/progress?period=${period}`);
+    const data = await r.json();
+    Object.assign(state, data);
+    renderAll();
+  } catch (e) {
+    console.error('加载失败:', e);
+  }
+}
+
+function renderAll() {
+  renderStatusBar();
+  renderSteps();
+  renderStepDetail();
+  renderTableList();
+  renderImportHistory();
+}
+
+// ===== Status Bar =====
+function renderStatusBar() {
+  const s = state.status.status || 'IDLE';
+  const pill = document.getElementById('statusPill');
+  pill.textContent = s;
+  pill.className = 'status-pill ' + s.toLowerCase();
+
+  const descMap = {
+    IDLE: '就绪，等待开始',
+    PREPARED: '数据已准备完毕，可配置映射规则',
+    RELATED: '映射规则已配置，可生成中间表',
+    INTERMED: '中间表已生成，可生成汇总表',
+    SUMMARIZED: '汇总表已生成，可关账',
+    CLOSED: '本期已关账'
+  };
+  document.getElementById('statusDesc').textContent = descMap[s] || '';
+
+  // Progress text
+  const idx = statusOrder.indexOf(s);
+  document.getElementById('statusExtra').textContent =
+    `进度：${idx + 1}/6 阶段 · 期间 ${state.period}`;
+}
+
+// ===== Steps =====
+function renderSteps() {
+  const container = document.getElementById('stepsContainer');
+  const s = state.status.status || 'IDLE';
+  const currentStep = state.status.current_step || 0;
+  const statusIdx = statusOrder.indexOf(s);
+
+  let html = '';
+  for (let i = 0; i < stepDefs.length; i++) {
+    const def = stepDefs[i];
+    const stepNum = i + 1;
+
+    // Determine step state
+    let cls = '';
+    let badge = '';
+    if (stepNum < currentStep) {
+      cls = 'done';
+      badge = '<span class="step-badge complete">已完成</span>';
+    } else if (stepNum === currentStep && s !== 'IDLE') {
+      cls = 'done';
+      badge = '<span class="step-badge complete">已完成</span>';
+    } else if (stepNum === 1 && s === 'IDLE') {
+      cls = 'active';
+      badge = '<span class="step-badge progress">待开始</span>';
+    } else {
+      badge = '<span class="step-badge pending">待执行</span>';
+    }
+
+    html += `<div class="step-card ${cls}" onclick="selectStep(${stepNum})" title="${def.desc}">
+      <div class="step-num">Step ${stepNum}</div>
+      <div class="step-icon">${def.icon}</div>
+      <div class="step-label">${def.name}</div>
+      ${badge}
+    </div>`;
+
+    if (i < 5) {
+      const arrowPassed = stepNum < currentStep;
+      html += `<div class="step-arrow ${arrowPassed ? 'passed' : ''}">→</div>`;
+    }
+  }
+  container.innerHTML = html;
+}
+
+function selectStep(stepNum) {
+  // Highlight the selected step
+  document.querySelectorAll('.step-card').forEach(el => el.classList.remove('active'));
+  const target = document.querySelectorAll('.step-card')[stepNum - 1];
+  if (target) target.classList.add('active');
+
+  renderStepDetail(stepNum);
+}
+
+// ===== Step Detail =====
+function renderStepDetail(focusStep) {
+  const el = document.getElementById('stepDetail');
+  const step = focusStep || (state.status.current_step || 1);
+  const def = stepDefs[step - 1];
+
+  el.innerHTML = `<h5>${def.icon} Step ${step}：${def.name}</h5>` + getStepContent(step);
+
+  // Scroll highlight
+  document.querySelectorAll('.step-card').forEach(el2 => el2.classList.remove('active'));
+  const target = document.querySelectorAll('.step-card')[step - 1];
+  if (target) target.classList.add('active');
+}
+
+function getStepContent(step) {
+  switch (step) {
+    case 1: return renderStep1();
+    case 2: return renderStep2();
+    case 3: return renderStep3();
+    case 4: return renderStep4();
+    case 5: return renderStep5();
+    default: return '<div class="detail-empty"><div class="big-icon">⚙️</div><p>选择上方步骤查看详情</p></div>';
+  }
+}
+
+function renderStep1() {
+  const allTables = state.table_meta || [];
+  const total = allTables.length;
+  const locked = allTables.filter(t => (t.table_status || '').toUpperCase() === 'LOCKED').length;
+  const cleaned = allTables.filter(t => (t.table_status || '').toUpperCase() === 'CLEANED').length;
+  const imported = allTables.filter(t => (t.table_status || '').toUpperCase() !== 'NOT_IMPORTED');
+  const failed = allTables.filter(t => (t.table_status || '').toUpperCase() === 'FAILED').length;
+  const s = state.status.status || 'IDLE';
+  const canExecute = (s === 'IDLE' || s === 'PREPARED') && imported.length > 0 && failed === 0;
+
+  return `<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+    上传标准表 Excel → 自动逐列校验 → 生成纠错报告 → 修正后重新上传 → 清洗锁定。
+  </p>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-value">${total}</div>
+      <div class="info-label">已定义标准表</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value">${imported.length}</div>
+      <div class="info-label">本期已导入</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value" style="color:var(--accent2);">${locked}</div>
+      <div class="info-label">🔒 已锁定</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value" style="color:${failed > 0 ? 'var(--red)' : 'var(--text-dim)'};">${failed}</div>
+      <div class="info-label">❌ 有错误待修正</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <a href="/engine/import?period=${state.period}" class="btn btn-accent">
+      <i class="bi bi-upload"></i> 进入数据准备
+    </a>
+    <button class="btn-execute" onclick="executeStep(1)" ${!canExecute ? 'disabled' : ''}>
+      <i class="bi bi-play-fill"></i> ${s === 'PREPARED' ? '重新执行 Step 1' : '执行 Step 1'}
+    </button>
+    ${s === 'IDLE' ? '<span style="font-size:12px;color:var(--text-dim);">← 先准备数据再执行</span>' : ''}
+    ${failed > 0 ? '<span style="font-size:12px;color:var(--red);">⚠️ 有 ' + failed + ' 张表校验未通过</span>' : ''}
+  </div>
+  ` + renderImportSummary() + `
+  `;
+}
+
+function renderStep2() {
+  const s = state.status.status || 'IDLE';
+  const canExecute = s === 'PREPARED';
+
+  return `<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+    配置标准表字段到三大中心 70 项明细列的映射规则（直接映射/聚合SUM/分摊/公式）。
+  </p>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-value">${state.rule_count}</div>
+      <div class="info-label">已配置规则</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value" style="color:${state.rule_coverage >= 80 ? 'var(--accent2)' : 'var(--warn)'};">
+        ${state.rule_coverage}%
+      </div>
+      <div class="info-label">70项目标列覆盖率</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <a href="/relationship-rules" class="btn btn-accent">
+      <i class="bi bi-diagram-3"></i> 打开关系编辑器
+    </a>
+    <button class="btn-execute" onclick="executeStep(2)" ${!canExecute ? 'disabled' : ''}>
+      <i class="bi bi-play-fill"></i> ${s === 'RELATED' ? '重新执行 Step 2' : '执行 Step 2'}
+    </button>
+    ${!canExecute && s !== 'RELATED' ? '<span style="font-size:12px;color:var(--text-dim);">\u2190 \u5148\u5b8c\u6210 Step 1</span>' : ''}
+  </div>
+  <div id="valReportContainer" style="margin-top:12px;">
+    <button class="btn btn-outline-warning btn-sm" onclick="runColumnValidation()" style="font-size:12px;">
+      <i class="bi bi-shield-check"></i> 列名一致性校验
+    </button>
+    <span style="font-size:11px;color:var(--text-dim);margin-left:8px;">检查规则列名与导入数据表头是否一致</span>
+  </div>
+  `;
+}
+
+function renderStep3() {
+  const is = state.intermediate_status;
+  const mfgOk = is.mfg > 0, salesOk = is.sales > 0, rdOk = is.rd > 0;
+  const allOk = mfgOk && salesOk && rdOk;
+  const s = state.status.status || 'IDLE';
+  const canExecute = s === 'RELATED' || s === 'INTERMED'; // V0.96: 允许INTERMED状态下重新执行
+
+  return `<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+    按 Step 2 配置的映射规则，聚合生成三大中心中间表（70 项明细列）。
+  </p>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-value">${is.mfg}</div>
+      <div class="info-label">🏭 生产中心${mfgOk ? ' <span class="badge-ok">已有数据</span>' : ' <span class="badge-dim">暂无</span>'}</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value">${is.sales}</div>
+      <div class="info-label">🏪 售后中心${salesOk ? ' <span class="badge-ok">已有数据</span>' : ' <span class="badge-dim">暂无</span>'}</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value">${is.rd}</div>
+      <div class="info-label">🔬 研发中心${rdOk ? ' <span class="badge-ok">已有数据</span>' : ' <span class="badge-dim">暂无</span>'}</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <a href="/intermediate" class="btn btn-accent">
+      <i class="bi bi-diagram-2"></i> 查看中间表
+    </a>
+    <button class="btn-execute" onclick="executeStep(3)" ${!canExecute ? 'disabled' : ''}>
+      <i class="bi bi-play-fill"></i> ${s === 'INTERMED' ? '重新执行 Step 3' : '执行 Step 3'}
+    </button>
+    ${!canExecute && s !== 'INTERMED' ? '<span style="font-size:12px;color:var(--text-dim);">← 先完成 Step 2</span>' : ''}
+  </div>`;
+}
+
+function renderStep4() {
+  const s = state.status.status || 'IDLE';
+  const canExecute = s === 'INTERMED';
+
+  return `<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+    三大中心中间表汇总为 cost_summary_v2 的汇总列，生成管理报表。
+  </p>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-value">${state.summary_count}</div>
+      <div class="info-label">汇总表记录数</div>
+    </div>
+    <div class="info-card">
+      <div class="info-value">18</div>
+      <div class="info-label">汇总列数</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <a href="/workspace" class="btn btn-accent">
+      <i class="bi bi-table"></i> 查看汇总表
+    </a>
+    <button class="btn-execute" onclick="executeStep(4)" ${!canExecute ? 'disabled' : ''}>
+      <i class="bi bi-play-fill"></i> ${s === 'SUMMARIZED' ? '重新执行 Step 4' : '执行 Step 4'}
+    </button>
+    ${!canExecute && s !== 'SUMMARIZED' ? '<span style="font-size:12px;color:var(--text-dim);">← 先完成 Step 3</span>' : ''}
+  </div>`;
+}
+
+function renderStep5() {
+  const s = state.status.status || 'IDLE';
+  const canExecute = s === 'SUMMARIZED';
+  const isClosed = s === 'CLOSED';
+
+  return `<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+    确认本期数据无误后，锁定核算期间，输出管理报表和控制大屏。
+  </p>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-value">${isClosed ? '已关账' : '未关账'}</div>
+      <div class="info-label">关账状态</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <a href="/report" class="btn btn-success">
+      <i class="bi bi-bar-chart-fill"></i> 查看汇报大屏
+    </a>
+    ${isClosed ? `
+    <div class="dropdown" style="position:relative;display:inline-block;vertical-align:middle;">
+      <button class="btn btn-primary" onclick="toggleReportMenu(event)" style="font-size:13px;">
+        <i class="bi bi-download"></i> 导出报表 <i class="bi bi-chevron-down ms-1"></i>
+      </button>
+      <div id="reportDropdown" class="dropdown-menu show" style="display:none;position:absolute;top:100%;left:0;z-index:1050;min-width:240px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+        <div class="text-muted px-2 py-1" style="font-size:12px;">加载中...</div>
+      </div>
+    </div>
+    ` : ''}
+    <button class="btn-execute" onclick="executeStep(5)" ${!canExecute ? 'disabled' : ''}>
+    ${isClosed ? `
+    <button id="reopenPeriodBtn" class="btn btn-warning btn-sm" onclick="reopenPeriod(event)" style="font-size:12px;margin-right:8px;vertical-align:middle;">
+      <i class="bi bi-unlock-fill"></i> 反关账
+    </button>
+    ` : ''}
+      <i class="bi bi-lock-fill"></i> ${isClosed ? '已关账' : (canExecute ? '关账确认' : '执行 Step 5')}
+    </button>
+    ${!canExecute && !isClosed ? '<span style="font-size:12px;color:var(--text-dim);">← 先完成 Step 4</span>' : ''}
+  </div>`;
+}
+
+// ===== Report Export (V0.200) =====
+async function toggleReportMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('reportDropdown');
+  const isVisible = dd.style.display === 'block';
+  // 关闭所有其他 dropdown
+  dd.style.display = isVisible ? 'none' : 'block';
+  if (!isVisible) {
+    dd.innerHTML = '<div class="text-muted px-2 py-1" style="font-size:12px;">加载中...</div>';
+    try {
+      const res = await fetch('/api/reports/list?period=' + state.period);
+      const data = await res.json();
+      if (data.success && data.reports && data.reports.length > 0) {
+        dd.innerHTML = data.reports.map(function(r) {
+          var name = r.file.replace(/.xlsx/, '').replace(/_/g, ' / ');
+          var szKB = Math.round(r.size / 1024);
+          var szStr = szKB > 1024 ? (szKB/1024).toFixed(1) + 'MB' : szKB + 'KB';
+          return '<a href="/api/reports/download/' + r.file + '" target="_blank" class="report-download-item d-flex align-items-center gap-2">' +
+          '<i class="bi bi-file-earmark-spreadsheet text-success"></i>' +
+          '<span>' + name + '</span>' +
+          '<span class="ms-auto text-muted" style="font-size:11px;">' + szStr + '</span>' +
+          '</a>';
+        }).join('');
+      } else {
+        dd.innerHTML = '<div class="text-muted px-2 py-2" style="font-size:12px;">暂无报表数据</div>';
+      }
+    } catch(err) {
+      dd.innerHTML = '<div class="text-danger px-2 py-2" style="font-size:12px;">加载失败：' + err.message + '</div>';
+    }
+  }
+}
+// 点击页面其他区域关闭 dropdown
+document.addEventListener('click', function() {
+  const dd = document.getElementById('reportDropdown');
+  if (dd) dd.style.display = 'none';
+});
+
+// ===== Engine Execution =====
+async function executeStep(stepNum) {
+  const btn = event.target.closest('.btn-execute');
+  if (!btn) return;
+  const origText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> 执行中...';
+  showToast('正在执行 Step ' + stepNum + '...', 'info');
+
+  // V0.194: Pre-check column validation before Step 3
+  if (stepNum === 3) {
+    try {
+      const vr = await fetch('/api/engine/validate-columns?period=' + state.period);
+      const vd = await vr.json();
+      if (vd.success && !vd.can_proceed) {
+        btn.disabled = false; btn.innerHTML = origText;
+        showToast('❌ 列名一致性校验失败，发现 ' + vd.summary.blocked + ' 个阻断问题。请先修复后再执行。', 'error');
+        selectStep(2);
+        // Auto-show validation report
+        valReportData = vd;
+        const container = document.getElementById('valReportContainer');
+        if (container) renderValReport(vd, container);
+        return;
+      }
+    } catch (e) {
+      console.warn('Pre-validation check failed (non-blocking):', e);
+    }
+  }
+
+  // V0.160: Steps 3/4 use async + progress polling
+  const useAsync = (stepNum === 3 || stepNum === 4);
+
+  try {
+    const r = await fetch('/api/engine/execute-step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period: state.period, step: stepNum, async: useAsync })
+    });
+    const data = await r.json();
+
+    if (data.async) {
+      btn.innerHTML = origText; btn.disabled = false;
+      showEngineProgress(data.taskId, stepNum);
+      return;
+    }
+
+    if (data.success) {
+      showToast(data.message || ('Step ' + stepNum + ' 执行成功'), 'success');
+      await refreshAll();
+      selectStep(data.next_step || stepNum);
+    } else if (data.blocked && data.reason === 'column_mismatch') {
+      // V0.194: Column mismatch from Step 1
+      btn.disabled = false; btn.innerHTML = origText;
+      showToast('❌ ' + (data.error || '列名校验失败'), 'error');
+      selectStep(2);
+      // Show validation detail
+      const container = document.getElementById('valReportContainer');
+      if (container && data.column_validation) {
+        const mockData = {
+          can_proceed: false, errors: [],
+          warnings: (data.column_validation.errors || []).map(e => ({level:'block', rule_id:0, rule_name:'', message: e, table_name:'', display_name:''})),
+          summary: { total_rules: 0, passed: 0, blocked: data.column_validation.error_count || 0, warning: 0 }
+        };
+        valReportData = mockData;
+        renderValReport(mockData, container);
+      }
+    } else {
+      showToast(data.error || '执行失败', 'error');
+    }
+  } catch (e) {
+    showToast('网络错误：' + e.message, 'error');
+  } finally {
+    if (!useAsync) { btn.disabled = false; btn.innerHTML = origText; }
+  }
+}
+
+// V0.160: Async engine progress polling
+let enginePollTimer = null;
+async function showEngineProgress(taskId, stepNum) {
+  const overlay = document.getElementById('engineProgress');
+  const bar = document.getElementById('engProgressBar');
+  const msg = document.getElementById('engProgressMsg');
+  const title = document.getElementById('engProgressTitle');
+  const stepLabel = document.getElementById('engProgressStep');
+  const stepNames = { 3: '中间表生成（74条规则）', 4: '汇总表生成' };
+
+  overlay.classList.add('active');
+  title.textContent = `Step ${stepNum} 执行中`;
+  stepLabel.textContent = stepNames[stepNum] || '';
+  bar.style.width = '5%';
+  msg.innerHTML = '<span class="engine-progress-spinner"></span>正在启动异步任务...';
+
+  let width = 5;
+  enginePollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/engine/progress/' + taskId);
+      const d = await r.json();
+      if (d.status === 'not_found') return;
+      
+      msg.innerHTML = '<span class="engine-progress-spinner"></span>' + (d.message || '执行中...');
+      
+      // Simulate progress (real progress is hard without server events)
+      if (d.status === 'running') {
+        width = Math.min(width + 2, 92);
+        bar.style.width = width + '%';
+      } else if (d.status === 'completed') {
+        bar.style.width = '100%';
+        clearInterval(enginePollTimer);
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          showToast(d.result ? (d.result.step_name + ' 执行完成') : '执行完成', 'success');
+          refreshAll().then(() => selectStep(stepNum + 1));
+        }, 800);
+      } else if (d.status === 'blocked') {
+        bar.style.width = '100%';
+        bar.style.background = 'linear-gradient(90deg, var(--danger), #ff9800)';
+        clearInterval(enginePollTimer);
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          showToast(d.error || '存在未匹配的项目编码', 'error');
+        }, 1500);
+      } else if (d.status === 'error') {
+        bar.style.width = '100%';
+        bar.style.background = 'var(--danger)';
+        clearInterval(enginePollTimer);
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          showToast('执行失败：' + (d.error || '未知错误'), 'error');
+        }, 1500);
+      }
+    } catch(e) {
+      // network error during polling - keep trying
+    }
+  }, 800);
+}
+
+// ===== Toast =====
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const id = 't' + Date.now();
+  const colors = { success: '#00c853', error: '#ff1744', info: '#448aff', warn: '#ff9800' };
+  const icons = { success: 'check-circle', error: 'x-circle', info: 'info-circle', warn: 'exclamation-triangle' };
+  container.innerHTML += `<div id="${id}" class="toast-msg" style="background:${colors[type]||colors.info};animation:slideIn .3s ease;">
+    <i class="bi bi-${icons[type]||'info-circle'} me-2"></i>${msg}
+  </div>`;
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) { el.style.animation = 'slideOut .3s ease forwards'; setTimeout(() => el.remove(), 300); }
+  }, 3500);
+}
+
+// ===== Step Summary Renderers =====
+function renderImportSummary() {
+  if (!state.prep_summary || !state.prep_summary.tables) return '';
+  const s = state.prep_summary;
+  let html = '<div style="margin-top:16px;padding:12px;background:var(--bg-main);border-radius:8px;">';
+  html += '<h6 style="font-size:13px;font-weight:600;margin-bottom:10px;"><i class="bi bi-clipboard-check me-1"></i>数据准备摘要</h6>';
+  html += `<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">`;
+  html += `<span><b>已定义表:</b> ${s.total_tables_defined}</span>`;
+  html += `<span style="color:var(--accent2);"><b>已导入:</b> ${s.total_imported}</span>`;
+  html += `<span><b>总行数:</b> ${(s.total_rows||0).toLocaleString()}</span>`;
+  if (s.LOCKED > 0) html += `<span style="color:var(--accent2);"><b>🔒 已锁定:</b> ${s.LOCKED}</span>`;
+  if (s.PASSED > 0) html += `<span style="color:var(--accent2);"><b>✅ 通过:</b> ${s.PASSED}</span>`;
+  if (s.FAILED > 0) html += `<span style="color:var(--danger);"><b>❌ 错误:</b> ${s.FAILED}</span>`;
+  if (s.WARNING > 0) html += `<span style="color:var(--warn);"><b>⚠️ 警告:</b> ${s.WARNING}</span>`;
+  if (s.missing_tables && s.missing_tables.length > 0) {
+    html += `<span style="color:var(--danger);"><b>缺失:</b> ${s.missing_tables.length}</span>`;
+  }
+  html += '</div>';
+  html += '<table class="history-table"><thead><tr><th>表名</th><th>模块</th><th>行数</th><th>状态</th></tr></thead><tbody>';
+  s.tables.forEach(t => {
+    const stMap = {
+      'LOCKED': '<span class="badge-ok">🔒 已锁定</span>',
+      'CLEANED': '<span class="badge-ok">🧹 已清洗</span>',
+      'PASSED': '<span class="badge-ok">✅ 校验通过</span>',
+      'WARNING': '<span class="badge-warn">⚠️ 有警告</span>',
+      'FAILED': '<span style="color:var(--red);">❌ 有错误</span>',
+      'UPLOADED': '<span class="badge-warn">📤 已上传</span>',
+    };
+    const st = stMap[t.status] || ('<span class="badge-dim">' + (t.status || '--') + '</span>');
+    html += `<tr><td><code style="font-size:11px;">${t.name}</code></td><td style="font-size:11px;">${t.module||'--'}</td><td>${t.rows||0}</td><td>${st}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  if (s.missing_tables && s.missing_tables.length > 0) {
+    html += `<div style="margin-top:8px;font-size:11px;color:var(--warn);"><i class="bi bi-exclamation-triangle me-1"></i>缺失: ${s.missing_tables.join(', ')}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderValidationReport() {
+  // Validation is now merged into Step 1 (数据准备), use prep_summary
+  return '';
+}
+
+
+
+// ===== V0.194: Column Validation =====
+let valReportData = null;
+
+async function runColumnValidation() {
+  const container = document.getElementById('valReportContainer');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="val-report">
+      <div class="val-report-header loading"><i class="bi bi-arrow-repeat spin-icon"></i> 正在检查列名一致性...</div>
+    </div>`;
+
+  try {
+    const r = await fetch('/api/engine/validate-columns?period=' + state.period);
+    const data = await r.json();
+
+    if (!data.success) {
+      container.innerHTML = `<div class="val-report"><div class="val-report-header fail"><i class="bi bi-x-circle"></i> 校验失败: ${data.error || '未知错误'}</div></div>`;
+      return;
+    }
+
+    valReportData = data;
+    renderValReport(data, container);
+  } catch (e) {
+    container.innerHTML = `<div class="val-report"><div class="val-report-header fail"><i class="bi bi-x-circle"></i> 网络错误: ${e.message}</div></div>`;
+  }
+}
+
+function renderValReport(data, container) {
+  const { can_proceed, errors, warnings, summary } = data;
+  const headerClass = can_proceed ? 'pass' : 'fail';
+  const headerIcon = can_proceed ? 'check-circle' : 'x-circle';
+  const headerText = can_proceed
+    ? '✅ 校验通过，可以执行引擎'
+    : '❌ 校验失败，请修复后再执行';
+
+  // Collect fixable items
+  const fixableItems = (warnings || []).filter(w => w.fixable && w.fix_action);
+
+  let html = `
+    <div class="val-report">
+      <div class="val-report-header ${headerClass}">
+        <i class="bi bi-${headerIcon}"></i> ${headerText}
+        ${fixableItems.length > 0 ? `<button class="val-fix-btn" onclick="autoFixColumns()" style="margin-left:auto;"><i class="bi bi-wrench"></i> 一键修复 (${fixableItems.length})</button>` : ''}
+      </div>
+      <div class="val-report-body">`;
+
+  // Summary
+  html += `<div class="val-summary-row">
+    <div class="val-summary-item"><span class="num">${summary.total_rules}</span> 总规则</div>
+    <div class="val-summary-item"><span class="num ok">${summary.passed}</span> 通过</div>`;
+  if (summary.blocked > 0) html += `<div class="val-summary-item"><span class="num bad">${summary.blocked}</span> 阻断</div>`;
+  if (summary.warning > 0) html += `<div class="val-summary-item"><span class="num w">${summary.warning}</span> 警告</div>`;
+  html += `</div>`;
+
+  // Errors (blocking)
+  if (errors && errors.length > 0) {
+    html += `<div style="font-size:12px;font-weight:600;color:var(--danger);margin:10px 0 6px;"><i class="bi bi-exclamation-diamond"></i> 阻断项 (${errors.length})</div>`;
+    for (const e of errors) {
+      html += `<div class="val-item">
+        <div class="val-icon block"><i class="bi bi-x-circle"></i></div>
+        <div class="val-info">
+          <span class="val-rule-id">#${e.rule_id}</span> ${e.rule_name || ''}<br>
+          ${e.message}
+          ${e.suggestion ? `<br><span style="color:var(--warn);">建议: ${e.suggestion}</span>` : ''}
+          <div class="val-table">${e.table_name || ''} ${e.display_name || ''}</div>
+        </div>
+      </div>`;
+    }
+  }
+
+  // Warnings
+  if (warnings && warnings.length > 0) {
+    html += `<div style="font-size:12px;font-weight:600;color:var(--warn);margin:10px 0 6px;"><i class="bi bi-exclamation-triangle"></i> 警告 (${warnings.length})</div>`;
+    for (const w of warnings) {
+      html += `<div class="val-item">
+        <div class="val-icon warn"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="val-info">
+          <span class="val-rule-id">#${w.rule_id || ''}</span> ${w.rule_name || w.display_name || ''}<br>
+          ${w.message}
+          ${w.match_reason ? `<span style="color:var(--text-dim);"> [${w.match_reason}]</span>` : ''}
+        </div>
+        ${w.fixable ? `<button class="val-fix-btn" onclick="fixSingleItem(this, ${JSON.stringify(w.fix_action).replace(/"/g, '&quot;')})">修复</button>` : ''}
+      </div>`;
+    }
+  }
+
+  html += `</div></div>`;
+
+  // Re-run button
+  html += `<div style="margin-top:8px;">
+    <button class="btn btn-outline-secondary btn-sm" onclick="runColumnValidation()" style="font-size:11px;">
+      <i class="bi bi-arrow-clockwise"></i> 重新校验
+    </button>
+  </div>`;
+
+  container.innerHTML = html;
+
+  // Also store in state for reference
+  state.column_validation = data;
+}
+
+async function autoFixColumns() {
+  if (!valReportData || !valReportData.warnings) return;
+  const fixes = valReportData.warnings
+    .filter(w => w.fixable && w.fix_action)
+    .map(w => w.fix_action);
+
+  if (fixes.length === 0) {
+    showToast('没有可自动修复的项', 'warn');
+    return;
+  }
+
+  if (!confirm('将自动修复 ' + fixes.length + ' 个列名不一致问题（去除空格等），是否继续？')) return;
+
+  try {
+    const r = await fetch('/api/engine/validate-columns/fix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fixes })
+    });
+    const data = await r.json();
+    if (data.success) {
+      showToast('✅ 已修复 ' + data.fixed_count + ' 项，正在重新校验...', 'success');
+      setTimeout(() => runColumnValidation(), 1000);
+    } else {
+      showToast('修复失败: ' + (data.error || ''), 'error');
+    }
+  } catch (e) {
+    showToast('网络错误: ' + e.message, 'error');
+  }
+}
+
+async function fixSingleItem(btnEl, fixAction) {
+  btnEl.disabled = true;
+  btnEl.textContent = '修复中...';
+  try {
+    const r = await fetch('/api/engine/validate-columns/fix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fixes: [fixAction] })
+    });
+    const data = await r.json();
+    if (data.success) {
+      showToast('✅ 已修复', 'success');
+      setTimeout(() => runColumnValidation(), 800);
+    } else {
+      showToast('修复失败: ' + (data.error || ''), 'error');
+      btnEl.disabled = false;
+      btnEl.textContent = '修复';
+    }
+  } catch (e) {
+    showToast('网络错误', 'error');
+    btnEl.disabled = false;
+    btnEl.textContent = '修复';
+  }
+}
+
+// ===== Table List =====
+function renderTableList() {
+  const el = document.getElementById('tableList');
+  const tables = state.schema_tables;
+  if (!tables.length) {
+    el.innerHTML = '<div class="text-dim text-center py-3">暂无标准表定义，请先在引擎中注册</div>';
+    return;
+  }
+
+  el.innerHTML = tables.map(t => {
+    const imp = state.imports.find(i => i.table_name === t.table_name);
+    let statusHtml = '';
+    if (imp) {
+      statusHtml = imp.status === 'VALIDATED'
+        ? '<span class="badge-ok">✅ 已校验</span>'
+        : imp.status === 'IMPORTED'
+        ? '<span class="badge-warn">📥 已导入</span>'
+        : '<span class="badge-warn">⚠️ ' + imp.status + '</span>';
+    } else {
+      statusHtml = '<span class="badge-dim">⏳ 待导入</span>';
+    }
+
+    return `<div class="table-item" onclick="window.location='/engine/import?table=${t.table_name}&period=${state.period}'" style="cursor:pointer;">
+      <div class="ti-icon">📄</div>
+      <div class="ti-info">
+        <div class="ti-name">${t.table_name}</div>
+        <div class="ti-meta">${t.column_count} 列 · ${t.required_count} 必填</div>
+      </div>
+      <div class="ti-status">${statusHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== Import History =====
+function renderImportHistory() {
+  const el = document.getElementById('importHistory');
+  const imports = state.imports;
+  if (!imports.length) {
+    el.innerHTML = '<div class="text-dim text-center py-3">本期暂无导入记录</div>';
+    return;
+  }
+
+  el.innerHTML = `<table class="history-table">
+    <thead><tr><th>表名</th><th>状态</th><th>行数</th><th>时间</th></tr></thead>
+    <tbody>${imports.slice(0, 10).map(imp => {
+      const statusIcon = imp.status === 'VALIDATED' ? '✅' : imp.status === 'IMPORTED' ? '📥' : '⚠️';
+      const time = imp.imported_at ? new Date(imp.imported_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+      return `<tr>
+        <td><code style="font-size:11px;">${imp.table_name}</code> <small style="color:var(--text-dim)">V${imp.import_version || 1}</small></td>
+        <td>${statusIcon} ${imp.status}</td>
+        <td>${imp.row_count}</td>
+        <td style="font-size:11px;color:var(--text-dim);">${time}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ===== Toast =====
+function toast(msg, type) {
+  const colors = { success: 'var(--accent2)', error: 'var(--danger)', warn: 'var(--warn)', info: 'var(--accent)' };
+  const icons = { success: 'check-circle', error: 'x-circle', warn: 'exclamation-triangle', info: 'info-circle' };
+  const container = document.getElementById('toastContainer');
+  const div = document.createElement('div');
+  div.style.cssText = `background:var(--bg-card);border:1px solid var(--border);border-left:3px solid ${colors[type]};padding:10px 16px;border-radius:6px;margin-top:8px;font-size:13px;animation:fadeIn .3s;display:flex;align-items:center;gap:8px;`;
+  div.innerHTML = `<i class="bi bi-${icons[type]}" style="color:${colors[type]}"></i> ${msg}`;
+  container.appendChild(div);
+  setTimeout(() => { div.style.opacity = '0'; div.style.transition = 'opacity .3s'; setTimeout(() => div.remove(), 300); }, 3000);
+}
+
+
+async function reopenPeriod(event) {
+  if(event) event.preventDefault();
+  const yearMonth = document.getElementById('periodSelect')?.value;
+  if(!yearMonth) { showToast('请先选择期间','warning'); return; }
+  if(!confirm('确定要反关账吗？\n\n反关账后将恢复当期为【已汇总】状态，允许重新导入和调整数据。\n确定要继续吗？')) return;
+  var btn = document.getElementById('reopenPeriodBtn');
+  if(btn) btn.disabled = true;
+  try {
+    var resp = await fetch('/api/engine/reopen-period', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({year_month: yearMonth})
+    });
+    var data = await resp.json();
+    if(data.success) {
+      showToast('反关账成功，状态已恢复为【已汇总】','success');
+      setTimeout(function(){ location.reload(); }, 1200);
+    } else {
+      showToast('反关账失败：' + (data.error||'未知错误'),'error');
+      if(btn) btn.disabled = false;
+    }
+  } catch(e) {
+    showToast('请求失败：' + e.message, 'error');
+    if(btn) btn.disabled = false;
+  }
+}</script>
+<style>@keyframes fadeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- 系统初始化开账 Modal -->
+<div class="modal fade" id="initModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);">
+      <div class="modal-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="modal-title" style="color:var(--warn);">⚠️ 系统初始化开账</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger" style="background:rgba(224,108,117,.1);border:1px solid var(--danger);color:var(--danger);">
+          <strong>⚠️ 危险操作！</strong> 系统初始化将清空所有业务数据（材料明细、中间表、汇总表、导入记录）。配置数据（项目信息、部门对应、科目对应、关系规则）将被保留。
+        </div>
+        <div class="mb-3">
+          <label style="font-size:13px;color:var(--text-dim);" for="initYearMonth">核算期间（YYYYMM）</label>
+          <input type="text" id="initYearMonth" class="form-control" style="background:var(--bg);border:1px solid var(--border);color:var(--text);" placeholder="如202605" maxlength="6">
+        </div>
+        <div class="mb-3">
+          <label style="font-size:13px;color:var(--text-dim);">开账模式</label>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="initType" id="initTypeEmpty" value="empty" checked onchange="onInitTypeChange()">
+            <label class="form-check-label" for="initTypeEmpty" style="color:var(--text);cursor:pointer;">
+              <strong>无期初数据，直接开账</strong> — 从零开始，所有期初余额为0
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="initType" id="initTypeImport" value="import" onchange="onInitTypeChange()">
+            <label class="form-check-label" for="initTypeImport" style="color:var(--text);cursor:pointer;">
+              <strong>导入初始化期初数据</strong> — 上传上期期末余额作为本期期初
+            </label>
+          </div>
+        </div>
+        <div class="mb-3" id="initImportArea" style="display:none;">
+          <label style="font-size:13px;color:var(--text-dim);">期初数据文件（Excel/JSON）</label>
+          <input type="file" id="initFile" class="form-control" style="background:var(--bg);border:1px solid var(--border);color:var(--text);" accept=".xlsx,.json">
+          <small style="color:var(--text-dim);font-size:11px;">格式：Excel含列 material_code, opening_balance_material, opening_balance_labor, opening_balance_oh</small>
+        </div>
+        <div class="mb-3">
+          <label style="font-size:13px;color:var(--text-dim);" for="initConfirm">输入「确认初始化」以继续</label>
+          <input type="text" id="initConfirm" class="form-control" style="background:var(--bg);border:1px solid var(--border);color:var(--text);" placeholder="确认初始化">
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-danger" onclick="doInit()">⚠️ 确认初始化开账</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新建期间/开账 Modal -->
+<div class="modal fade" id="openModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);">
+      <div class="modal-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="modal-title" style="color:var(--accent2);">📅 新建期间/开账</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info" style="background:rgba(90,159,212,.1);border:1px solid var(--accent);color:var(--accent);">
+          将基于最新期间（<span id="openFromPeriod">--</span>）创建新期间。上期数据将作为新期的期初余额。
+        </div>
+        <div class="mb-3">
+          <label style="font-size:13px;color:var(--text-dim);" for="openYearMonth">新期间（YYYYMM）</label>
+          <input type="text" id="openYearMonth" class="form-control" style="background:var(--bg);border:1px solid var(--border);color:var(--text);" placeholder="如202605" maxlength="6">
+        </div>
+        <div id="openWarnMsg" style="color:var(--warn);font-size:13px;"></div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-success" onclick="doOpen()">✅ 确认开账</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 清除当月数据 Modal -->
+<div class="modal fade" id="clearPeriodModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);">
+      <div class="modal-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="modal-title" style="color:var(--danger);">🗑️ 清除当月数据</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger" style="background:rgba(224,108,117,.1);border:1px solid var(--danger);color:var(--danger);">
+          <strong>⚠️ 警告：此操作将清除当前期间「<span id="clearPeriodLabel" style="font-weight:700;">--</span>」的所有业务数据！</strong><br>
+          包括：导入数据、中间表、汇总表、执行日志。<br>
+          保留：项目信息、部门对应、科目对应、关系规则等配置数据。
+        </div>
+        <p style="color:var(--text-dim);font-size:13px;">
+          📌 仅限<b>当月期间</b>且<b>未关账</b>状态下可操作。<br>
+          📌 适用于导入数据有误，需要清空后重新导入的场景。
+        </p>
+        <div class="mb-3">
+          <label style="font-size:13px;color:var(--text-dim);" for="clearPeriodConfirm">输入「确认清除当月数据」以继续</label>
+          <input type="text" id="clearPeriodConfirm" class="form-control" style="background:var(--bg);border:1px solid var(--border);color:var(--text);" placeholder="确认清除当月数据">
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-danger" id="btnClearConfirm" onclick="doClearPeriod()">🗑️ 确认清除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 期间管理新增逻辑 =====
+
+// 1. 加载期间列表
+async function loadPeriods() {
+  try {
+    const r = await fetch('/api/periods');
+    const data = await r.json();
+    if (!data.success) return;
+    const sel = document.getElementById('periodSelect');
+    sel.innerHTML = '';
+    (data.periods || []).forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.year_month;
+      opt.textContent = p.period_label + ' [' + p.status + ']';
+      if (p.is_current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    // 更新状态
+    state.period = sel.value;
+    updateButtons(data.periods);
+  } catch (e) {
+    console.error('加载期间失败:', e);
+  }
+}
+
+// 2. 更新按钮状态
+function updateButtons(periods) {
+  const latest = (periods || []).find(p => p.is_current) || periods[0];
+  const btnOpen = document.getElementById('btnOpen');
+  if (latest && latest.status === 'CLOSED') {
+    btnOpen.disabled = false;
+    btnOpen.title = '新建期间/开账（上期已关账）';
+  } else {
+    btnOpen.disabled = true;
+    btnOpen.title = '上期必须关账才能新建期间';
+  }
+  // 清除当期数据按钮：以引擎真实状态（period_status）为准，仅当期+引擎未真正关闭时可操作
+  const btnClear = document.getElementById('btnClearPeriod');
+  if (latest && latest.is_current && (latest.engine_status || latest.status) !== 'CLOSED') {
+    btnClear.style.display = '';
+    btnClear.disabled = false;
+  } else {
+    btnClear.style.display = 'none';
+  }
+}
+
+// 3. 期间切换
+function onPeriodChange() {
+  const sel = document.getElementById('periodSelect');
+  state.period = sel.value;
+  refreshAll();
+}
+
+// 4. 显示初始化开账弹窗
+function showInitModal() {
+  document.getElementById('initYearMonth').value = '';
+  document.getElementById('initConfirm').value = '';
+  document.getElementById('initTypeEmpty').checked = true;
+  document.getElementById('initImportArea').style.display = 'none';
+  new bootstrap.Modal(document.getElementById('initModal')).show();
+}
+
+// 5. 初始化类型切换
+function onInitTypeChange() {
+  const isImport = document.getElementById('initTypeImport').checked;
+  document.getElementById('initImportArea').style.display = isImport ? 'block' : 'none';
+}
+
+// 6. 执行初始化开账
+async function doInit() {
+  const yearMonth = document.getElementById('initYearMonth').value.trim();
+  const confirmText = document.getElementById('initConfirm').value.trim();
+  const initType = document.getElementById('initTypeImport').checked ? 'import' : 'empty';
+
+  if (!/^\d{6}$/.test(yearMonth)) return alert('期间格式错误（应为6位数字）');
+  if (confirmText !== '确认初始化') return alert('请输入「确认初始化」以继续');
+
+  const body = { year_month: yearMonth, operator: 'admin', init_type: initType };
+  
+  if (initType === 'import') {
+    const fileInput = document.getElementById('initFile');
+    if (!fileInput.files.length) return alert('请选择期初数据文件');
+    // TODO: 解析文件并添加到 body.opening_data
+    alert('导入模式暂未实现，请先使用空模式');
+    return;
+  }
+
+  if (!confirm('⚠️ 确认要清空所有业务数据并初始化开账吗？\n此操作不可撤销！')) return;
+
+  try {
+    const r = await fetch('/api/periods/init', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await r.json();
+    if (data.success) {
+      alert('✅ ' + data.message);
+      bootstrap.Modal.getInstance(document.getElementById('initModal')).hide();
+      await loadPeriods();
+      await refreshAll();
+    } else {
+      alert('❌ ' + data.error);
+    }
+  } catch (e) {
+    alert('网络错误：' + e.message);
+  }
+}
+
+// 7. 显示新建期间弹窗
+async function showOpenModal() {
+  try {
+    const r = await fetch('/api/periods');
+    const data = await r.json();
+    const latest = (data.periods || []).find(p => p.is_current) || data.periods[0];
+    if (!latest || latest.status !== 'CLOSED') {
+      return alert('⚠️ 最新期间 ' + (latest ? latest.year_month : '--') + ' 状态为 ' + (latest ? latest.status : '--') + '，必须关账后才能新建期间');
+    }
+    document.getElementById('openFromPeriod').textContent = latest.year_month;
+    document.getElementById('openYearMonth').value = '';
+    document.getElementById('openWarnMsg').textContent = '';
+    new bootstrap.Modal(document.getElementById('openModal')).show();
+  } catch (e) {
+    alert('加载期间失败：' + e.message);
+  }
+}
+
+// 8. 执行新建期间开账
+async function doOpen() {
+  const yearMonth = document.getElementById('openYearMonth').value.trim();
+  if (!/^\d{6}$/.test(yearMonth)) return alert('期间格式错误（应为6位数字）');
+
+  if (!confirm('确认创建新期间 ' + yearMonth + ' 并开账吗？')) return;
+
+  try {
+    const r = await fetch('/api/periods/open', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year_month: yearMonth, operator: 'finance' })
+    });
+    const data = await r.json();
+    if (data.success) {
+      alert('✅ ' + data.message);
+      bootstrap.Modal.getInstance(document.getElementById('openModal')).hide();
+      await loadPeriods();
+      await refreshAll();
+    } else {
+      alert('❌ ' + data.error);
+    }
+  } catch (e) {
+    alert('网络错误：' + e.message);
+  }
+}
+
+// 9. 显示清除当月数据弹窗
+function showClearPeriodModal() {
+  try {
+    document.getElementById('clearPeriodLabel').textContent = state.period;
+    document.getElementById('clearPeriodConfirm').value = '';
+    new bootstrap.Modal(document.getElementById('clearPeriodModal')).show();
+  } catch(e) {
+    alert('打开弹窗失败：' + e.message);
+  }
+}
+
+// 10. 执行清除当月数据
+async function doClearPeriod() {
+  const confirmText = document.getElementById('clearPeriodConfirm').value.trim();
+  if (confirmText !== '确认清除当月数据') {
+    return alert('请输入「确认清除当月数据」以继续');
+  }
+
+  if (!confirm('⚠️ 最终确认：将清除期间「' + state.period + '」的所有业务数据！\n此操作不可撤销！')) return;
+
+  const btn = document.getElementById('btnClearConfirm');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> 清除中...';
+
+  try {
+    const r = await fetch('/api/engine/clear-period/' + state.period, {
+      method: 'DELETE'
+    });
+    const data = await r.json();
+    if (data.success) {
+      showToast('✅ ' + data.message, 'success');
+      bootstrap.Modal.getInstance(document.getElementById('clearPeriodModal')).hide();
+      await loadPeriods();
+      await refreshAll();
+    } else {
+      alert('❌ ' + (data.error || '清除失败'));
+    }
+  } catch (e) {
+    alert('网络错误：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🗑️ 确认清除';
+  }
+}
+
+// 页面加载时执行
+document.addEventListener('DOMContentLoaded', async () => { await loadPeriods(); await refreshAll(); });
+</script>
+<script src="/static/theme.js"></script>
+
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

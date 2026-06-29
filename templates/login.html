@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 成本分析系统</title>
+    <link rel="icon" href="/static/favicon.ico">
+    <link rel="stylesheet" href="/static/common-nav.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        /* Dark mode adjustments */
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+
+        .login-card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 420px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        body.dark-mode .login-card {
+            background: #1e1e2e;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .system-info {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .system-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a2e;
+            letter-spacing: 2px;
+        }
+
+        body.dark-mode .system-name {
+            color: #e0e0e0;
+        }
+
+        .system-version {
+            font-size: 13px;
+            color: #999;
+            margin-top: 6px;
+        }
+
+        body.dark-mode .system-version {
+            color: #888;
+        }
+
+        .error-alert {
+            display: none;
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        body.dark-mode .error-alert {
+            background: #3b1c1c;
+            border-color: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        .error-alert.visible {
+            display: block;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        body.dark-mode .form-group label {
+            color: #c0c0c0;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 15px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #f9fafb;
+            color: #1a1a2e;
+        }
+
+        body.dark-mode .form-group input {
+            background: #2a2a3e;
+            border-color: #3a3a5c;
+            color: #e0e0e0;
+        }
+
+        .form-group input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+
+        body.dark-mode .form-group input:focus {
+            border-color: #7c8cf8;
+            box-shadow: 0 0 0 3px rgba(124, 140, 248, 0.2);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 13px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            letter-spacing: 2px;
+        }
+
+        .login-btn:hover {
+            opacity: 0.92;
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="system-info">
+            <div class="system-name">成本分析系统</div>
+            <div class="system-version">V0.192</div>
+        </div>
+
+        <div id="errorAlert" class="error-alert"></div>
+
+        <form id="loginForm" autocomplete="on">
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input type="text" id="username" name="username" autocomplete="on" placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" id="password" name="password" autocomplete="on" placeholder="请输入密码" required>
+            </div>
+            <button type="submit" class="login-btn">登 录</button>
+        </form>
+    </div>
+
+    <script src="/static/theme.js"></script>
+    <script>
+        (function () {
+            const form = document.getElementById('loginForm');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const errorAlert = document.getElementById('errorAlert');
+            const loginBtn = form.querySelector('.login-btn');
+
+            function showError(msg) {
+                errorAlert.textContent = msg;
+                errorAlert.classList.add('visible');
+            }
+
+            function hideError() {
+                errorAlert.classList.remove('visible');
+            }
+
+            function setSubmitting(flag) {
+                loginBtn.disabled = flag;
+                loginBtn.textContent = flag ? '登录中...' : '登 录';
+            }
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                hideError();
+
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+
+                if (!username || !password) {
+                    showError('请输入用户名和密码');
+                    return;
+                }
+
+                setSubmitting(true);
+
+                try {
+                    const resp = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+
+                    const data = await resp.json();
+
+                    if (data.success && data.user) {
+                        if (data.user.must_change_pwd) {
+                            window.location = '/change-password';
+                        } else {
+                            window.location = '/';
+                        }
+                    } else {
+                        showError(data.error || '登录失败，请重试');
+                        setSubmitting(false);
+                    }
+                } catch (err) {
+                    showError('网络错误，请稍后重试');
+                    setSubmitting(false);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

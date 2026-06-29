@@ -1,0 +1,42 @@
+{
+  "col_85": {
+    "center": "intermediate_rd",
+    "column": "lab_rd_mech_hours",
+    "label": "CH 机械工时"
+  },
+  "col_86": {
+    "center": "intermediate_rd",
+    "column": "lab_rd_elec_hours",
+    "label": "CI 电气工时"
+  },
+  "col_93": {
+    "center": "intermediate_mfg",
+    "column": "lab_prod_hours",
+    "label": "CP 生产工时"
+  },
+  "col_99": {
+    "center": "intermediate_sales",
+    "column": "lab_as_hours",
+    "label": "CS 售后工时"
+  },
+  "lab_rd_mech_hours": {
+    "center": "intermediate_rd",
+    "column": "lab_rd_mech_hours",
+    "label": "CH 机械工时"
+  },
+  "lab_rd_elec_hours": {
+    "center": "intermediate_rd",
+    "column": "lab_rd_elec_hours",
+    "label": "CI 电气工时"
+  },
+  "lab_prod_hours": {
+    "center": "intermediate_mfg",
+    "column": "lab_prod_hours",
+    "label": "CP 生产工时"
+  },
+  "lab_as_hours": {
+    "center": "intermediate_sales",
+    "column": "lab_as_hours",
+    "label": "CS 售后工时"
+  }
+}

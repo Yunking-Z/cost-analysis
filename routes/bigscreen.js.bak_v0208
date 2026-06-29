@@ -1,0 +1,161 @@
+// Auto-generated from server.js modularization
+// Bigscreen APIs
+
+const path = require("path");
+const fs = require("fs");
+const sql = require("mssql");
+
+module.exports = function(app, shared) {
+    const { getPool, resetPool, logger, cfg, requireAuth, requireApiAuth, importTasks, engineTasks, annotatedCache, readImportRows, writeImportRows, upload, columnLabelMap, columnLabelReverse, INTERMEDIATE_COLUMNS, INTERMEDIATE_TABLE } = shared;
+
+    // ============================================================
+    // 大屏展示 API
+    // ============================================================
+    
+    // GET /api/bigscreen/summary - 整体KPI汇总
+    app.get('/api/bigscreen/summary', requireAuth, async (req, res) => {
+        try {
+            const yearMonth = req.query.year_month || '';
+            const pool = await getPool();
+    
+            const periodsResult = await pool.request().query(
+                "SELECT period, status FROM period_status ORDER BY period DESC"
+            );
+    
+            let summary = null;
+            if (yearMonth) {
+                const currResult = await pool.request()
+                    .input('ym', sql.VarChar, yearMonth)
+                    .query("SELECT SUM(cost_total) as total_cost, SUM(material_grand_total) as material_total, SUM(labor_grand_total) as labor_total, SUM(oh_grand_total) as oh_total, SUM(prod_material_total) as prod_material, SUM(prod_labor_total) as prod_labor, SUM(prod_oh_total) as prod_oh, SUM(rd_material_total) as rd_material, SUM(rd_labor_total) as rd_labor, SUM(rd_oh_total) as rd_oh, SUM(sale_material) as sale_material, SUM(sale_labor) as sale_labor, SUM(sale_oh) as sale_oh, COUNT(DISTINCT material_code) as project_count FROM cost_summary_v2 WHERE year_month = @ym AND period_type = N'本期'");
+                summary = currResult.recordset[0];
+    
+                if (summary && summary.total_cost > 0) {
+                    summary.material_ratio = ((summary.material_total / summary.total_cost) * 100).toFixed(1);
+                    summary.labor_ratio = ((summary.labor_total / summary.total_cost) * 100).toFixed(1);
+                    summary.oh_ratio = ((summary.oh_total / summary.total_cost) * 100).toFixed(1);
+                }
+    
+                const prevItem = periodsResult.recordset.find(p => p.period < yearMonth && p.status === 'CLOSED');
+                if (prevItem) {
+                    const prevResult = await pool.request()
+                        .input('ym', sql.VarChar, prevItem.period)
+                        .query("SELECT SUM(cost_total) as total_cost, SUM(material_grand_total) as material_total, SUM(labor_grand_total) as labor_total, SUM(oh_grand_total) as oh_total FROM cost_summary_v2 WHERE year_month = @ym AND period_type = N'本期'");
+                    const prev = prevResult.recordset[0];
+                    if (prev && summary && summary.total_cost > 0 && prev.total_cost > 0) {
+                        summary.mom_change = (((summary.total_cost - prev.total_cost) / prev.total_cost) * 100).toFixed(1);
+                        summary.mom_material_change = (((summary.material_total - prev.material_total) / prev.material_total) * 100).toFixed(1);
+                        summary.mom_labor_change = (((summary.labor_total - prev.labor_total) / prev.labor_total) * 100).toFixed(1);
+                        summary.mom_oh_change = (((summary.oh_total - prev.oh_total) / prev.oh_total) * 100).toFixed(1);
+                    }
+                }
+            }
+    
+            res.json({ periods: periodsResult.recordset, summary, year_month: yearMonth });
+        } catch (e) {
+            console.error('/api/bigscreen/summary', e);
+            res.status(500).json({ error: '获取汇总数据失败' });
+        }
+    });
+    
+    // GET /api/bigscreen/projects - 项目成本列表（分页+搜索）
+    app.get('/api/bigscreen/projects', requireAuth, async (req, res) => {
+        try {
+            const { year_month, search, keyword, page = 1, pageSize = 50 } = req.query;
+            const pool = await getPool();
+            const pageNum = Math.max(1, parseInt(page));
+            const size = Math.min(200, Math.max(10, parseInt(pageSize)));
+            const offset = (pageNum - 1) * size;
+            const searchTerm = search || keyword || '';
+    
+            let wherePart = "WHERE cs.year_month = @ym AND cs.period_type = N'本期'";
+            const reqObj = pool.request().input('ym', sql.VarChar, year_month);
+            const reqCount = pool.request().input('ym', sql.VarChar, year_month);
+    
+            if (searchTerm) {
+                const term = '%' + searchTerm + '%';
+                wherePart += ' AND (cs.material_code LIKE @s1 OR m.material_name LIKE @s2 OR ISNULL(m.fixed_code,\'\') LIKE @s3)';
+                reqObj.input('s1', sql.VarChar, term).input('s2', sql.NVarChar, term).input('s3', sql.VarChar, term);
+                reqCount.input('s1', sql.VarChar, term).input('s2', sql.NVarChar, term).input('s3', sql.VarChar, term);
+            }
+    
+            const countResult = await reqCount.query(
+                "SELECT COUNT(DISTINCT cs.material_code) as total FROM cost_summary_v2 cs LEFT JOIN materials m ON cs.material_code = m.material_code " + wherePart
+            );
+            const total = countResult.recordset[0].total;
+    
+            const listResult = await reqObj.query(
+                "SELECT cs.material_code, ISNULL(m.material_name, cs.material_code) as material_name, ISNULL(m.fixed_code, '') as fixed_code, SUM(cs.cost_total) as cost_total, SUM(cs.material_grand_total) as material_total, SUM(cs.labor_grand_total) as labor_total, SUM(cs.oh_grand_total) as oh_total FROM cost_summary_v2 cs LEFT JOIN materials m ON cs.material_code = m.material_code " + wherePart + " GROUP BY cs.material_code, m.material_name, m.fixed_code ORDER BY SUM(cs.cost_total) DESC OFFSET " + offset + " ROWS FETCH NEXT " + size + " ROWS ONLY"
+            );
+    
+            let grandTotal = 0;
+            const gtResult = await pool.request()
+                .input('ym', sql.VarChar, year_month)
+                .query("SELECT SUM(cost_total) as gt FROM cost_summary_v2 WHERE year_month = @ym AND period_type = N'本期' AND cost_total > 0");
+            if (gtResult.recordset[0]) grandTotal = gtResult.recordset[0].gt || 0;
+    
+            const projects = listResult.recordset.map((p, i) => ({
+                material_code: p.material_code,
+                material_name: p.material_name,
+                fixed_code: p.fixed_code,
+                cost_total: p.cost_total,
+                material_total: p.material_total,
+                labor_total: p.labor_total,
+                oh_total: p.oh_total,
+                ratio: grandTotal > 0 ? ((p.cost_total / grandTotal) * 100).toFixed(1) : '0.0',
+                rank: offset + i + 1
+            }));
+    
+            res.json({ projects, total, page: pageNum, pageSize: size, totalPages: Math.ceil(total / size) });
+        } catch (e) {
+            console.error('/api/bigscreen/projects', e);
+            res.status(500).json({ error: '获取项目列表失败' });
+        }
+    });
+    
+    // GET /api/bigscreen/project-detail - 单个项目明细
+    app.get('/api/bigscreen/project-detail', requireAuth, async (req, res) => {
+        try {
+            const { material_code, year_month } = req.query;
+            if (!material_code || !year_month) return res.status(400).json({ error: '缺少参数' });
+    
+            const pool = await getPool();
+    
+            const infoResult = await pool.request()
+                .input('code', sql.VarChar, material_code)
+                .input('ym', sql.VarChar, year_month)
+                .query("SELECT cs.material_code, ISNULL(m.material_name, cs.material_code) as material_name, ISNULL(m.fixed_code, '') as fixed_code, ISNULL(m.department, '') as department, ISNULL(m.project_status, '') as project_status, SUM(cs.cost_total) as cost_total, SUM(cs.material_grand_total) as material_total, SUM(cs.labor_grand_total) as labor_total, SUM(cs.oh_grand_total) as oh_total, SUM(cs.prod_material_total + cs.prod_labor_total + cs.prod_oh_total) as prod_total, SUM(cs.rd_material_total + cs.rd_labor_total + cs.rd_oh_total) as rd_total, SUM(cs.sale_material + cs.sale_labor + cs.sale_oh) as sale_total FROM cost_summary_v2 cs LEFT JOIN materials m ON cs.material_code = m.material_code WHERE cs.material_code = @code AND cs.year_month = @ym AND cs.period_type = N'本期' GROUP BY cs.material_code, m.material_name, m.fixed_code, m.department, m.project_status");
+    
+            if (infoResult.recordset.length === 0) return res.status(404).json({ error: '未找到该项目' });
+    
+            const detail = infoResult.recordset[0];
+            if (detail.cost_total > 0) {
+                detail.material_ratio = ((detail.material_total / detail.cost_total) * 100).toFixed(1);
+                detail.labor_ratio = ((detail.labor_total / detail.cost_total) * 100).toFixed(1);
+                detail.oh_ratio = ((detail.oh_total / detail.cost_total) * 100).toFixed(1);
+            }
+    
+            const historyResult = await pool.request()
+                .input('code', sql.VarChar, material_code)
+                .query("SELECT year_month, SUM(cost_total) as cost_total FROM cost_summary_v2 WHERE material_code = @code AND period_type = N'本期' GROUP BY year_month ORDER BY year_month DESC");
+    
+            res.json({ detail, history: historyResult.recordset });
+        } catch (e) {
+            console.error('/api/bigscreen/project-detail', e);
+            res.status(500).json({ error: '获取项目明细失败' });
+        }
+    });
+    
+    // GET /api/bigscreen/trend - 月度趋势数据
+    app.get('/api/bigscreen/trend', requireAuth, async (req, res) => {
+        try {
+            const pool = await getPool();
+            const result = await pool.request().query(
+                "SELECT year_month, SUM(cost_total) as total_cost, SUM(material_grand_total) as material_total, SUM(labor_grand_total) as labor_total, SUM(oh_grand_total) as oh_total, COUNT(DISTINCT material_code) as project_count FROM cost_summary_v2 WHERE period_type = N'本期' GROUP BY year_month ORDER BY year_month ASC"
+            );
+            res.json({ trend: result.recordset });
+        } catch (e) {
+            console.error('/api/bigscreen/trend', e);
+            res.status(500).json({ error: '获取趋势数据失败' });
+        }
+    });
+};

@@ -47,7 +47,8 @@
       "mat_as_dept_issue",
       "mat_cs_task_return",
       "mat_cs_supply_return",
-      "mat_cs_dept_return"
+      "mat_cs_dept_return",
+      "mat_mfg_dept_return"
     ],
     "lab": [
       "lab_as_hours",
@@ -73,8 +74,9 @@
   },
   "rd": {
     "mat": [
+      "mat_rd_dept_issue",
       "mat_rd_return",
-      "mat_rd_dept_issue"
+      "mat_mfg_dept_return"
     ],
     "lab": [
       "lab_rd_mech_hours",

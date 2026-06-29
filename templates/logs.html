@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统日志 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+    .navbar { --bs-navbar-padding-y: 0; }
+    .navbar-dark { background: var(--surface) !important; }
+    .nav-link-custom {
+        color: var(--text-secondary);
+        text-decoration: none;
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        transition: all 0.2s;
+    }
+    .nav-link-custom:hover { color: var(--text); background: var(--entry-hover); }
+    .nav-link-custom.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    :root, [data-theme="dark"] {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #c9d1d9;
+        --text-secondary: #8b949e;
+        --text-dim: #6e7681;
+        --green: #3fb950;
+        --red: #f85149;
+        --amber: #d2991d;
+        --blue: #58a6ff;
+        --purple: #bc8cff;
+        --cyan: #39d353;
+        --tab-active: #1f6feb;
+        --entry-hover: #1c2129;
+    }
+
+    [data-theme="light"] {
+        --bg: #f5f7fa;
+        --surface: #ffffff;
+        --border: #dee2e6;
+        --text: #212529;
+        --text-secondary: #495057;
+        --text-dim: #6c757d;
+        --green: #2da44e;
+        --red: #cf222e;
+        --amber: #bf8700;
+        --blue: #0969da;
+        --purple: #8250df;
+        --cyan: #1a7f37;
+        --tab-active: #0969da;
+        --entry-hover: rgba(0,0,0,0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', 'Microsoft YaHei', monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        min-height: 100vh;
+    }
+    .header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    .header h1 {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+    }
+    .header h1 .dot { color: var(--green); }
+    .tabs {
+        display: flex;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 2px;
+        border: 1px solid var(--border);
+    }
+    .tab {
+        padding: 4px 14px;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 12px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all .15s;
+        white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--tab-active); color: #fff; }
+    .tab.error-tab.active { background: var(--red); }
+    .toolbar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-left: auto;
+        flex-wrap: wrap;
+    }
+    .toolbar input, .toolbar select {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-family: inherit;
+    }
+    .toolbar input:focus, .toolbar select:focus {
+        outline: none;
+        border-color: var(--tab-active);
+    }
+    .toolbar input { width: 160px; }
+    .btn-icon {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .btn-icon:hover { color: var(--text); border-color: var(--text-secondary); }
+    .btn-icon.active { background: var(--tab-active); border-color: var(--tab-active); color: #fff; }
+    .stats-bar {
+        display: flex;
+        gap: 20px;
+        padding: 10px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--text-secondary);
+        flex-wrap: wrap;
+    }
+    .stat-item { display: flex; gap: 4px; align-items: center; }
+    .stat-val { color: var(--text); font-weight: 500; }
+    .stat-err { color: var(--red); }
+    .log-container {
+        padding: 8px 20px;
+        height: calc(100vh - 140px);
+        overflow-y: auto;
+        font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+        font-size: 12px;
+    }
+    .log-entry {
+        padding: 5px 12px;
+        border-left: 3px solid transparent;
+        border-radius: 0 4px 4px 0;
+        margin-bottom: 2px;
+        transition: background .1s;
+    }
+    .log-entry:hover { background: var(--entry-hover); }
+    .log-entry.ERROR { border-left-color: var(--red); }
+    .log-entry.WARN { border-left-color: var(--amber); }
+    .log-entry.INFO { border-left-color: var(--blue); }
+    .log-entry.DEBUG { border-left-color: var(--text-dim); }
+    .log-entry .time { color: var(--text-dim); margin-right: 8px; }
+    .log-entry .level { font-weight: 500; margin-right: 6px; }
+    .log-entry .level.ERROR { color: var(--red); }
+    .log-entry .level.WARN { color: var(--amber); }
+    .log-entry .level.INFO { color: var(--blue); }
+    .log-entry .level.DEBUG { color: var(--text-dim); }
+    .log-entry .type-tag {
+        display: inline-block;
+        padding: 0 5px;
+        border-radius: 3px;
+        font-size: 10px;
+        margin-right: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        vertical-align: middle;
+    }
+    .log-entry .method { color: var(--purple); margin-right: 4px; font-weight: 500; }
+    .log-entry .status-2 { color: var(--green); }
+    .log-entry .status-4, .status-5 { color: var(--red); }
+    .log-entry .status-3 { color: var(--amber); }
+    .log-entry .duration { color: var(--text-dim); margin-left: 4px; }
+    .log-entry .duration-slow { color: var(--amber); }
+    .log-entry .msg { color: var(--text); }
+    .log-entry .stack { 
+        display: block;
+        color: var(--text-dim);
+        margin-top: 2px;
+        padding-left: 12px;
+        font-size: 11px;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-dim);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .loading { text-align: center; padding: 40px; color: var(--text-dim); }
+    .badge-count {
+        font-size: 10px;
+        background: var(--border);
+        color: var(--text-secondary);
+        padding: 0 6px;
+        border-radius: 8px;
+        margin-left: 4px;
+    }
+    @media (max-width: 768px) {
+        .header { padding: 8px 12px; gap: 8px; }
+        .toolbar input { width: 100px; }
+        .log-container { padding: 4px 8px; }
+        .stats-bar { gap: 12px; padding: 8px 12px; }
+    }
+
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航栏 -->
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="header" style="border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 99;">
+    <h1 style="font-size: 14px; font-weight: 500; color: var(--text);"><span class="dot">⬤</span> 系统日志</h1>
+    <div class="tabs" id="typeTabs">
+        <button class="tab active" data-type="all" onclick="switchType('all')">全部</button>
+        <button class="tab" data-type="access" onclick="switchType('access')">访问</button>
+        <button class="tab error-tab" data-type="error" onclick="switchType('error')">错误</button>
+        <button class="tab" data-type="system" onclick="switchType('system')">系统</button>
+        <button class="tab" data-type="audit" onclick="switchType('audit')">审计</button>
+    </div>
+    <div class="toolbar">
+        <input type="date" id="datePicker" onchange="loadLogs()" title="选择日期">
+        <input type="text" id="searchInput" placeholder="搜索..." oninput="debounceSearch()">
+        <button class="btn-icon" id="autoRefreshBtn" onclick="toggleAutoRefresh()" title="自动刷新">⏱ 刷新</button>
+        <select id="limitSelect" onchange="loadLogs()" title="每页条数">
+            <option value="100">100条</option>
+            <option value="200" selected>200条</option>
+            <option value="500">500条</option>
+            <option value="1000">1000条</option>
+        </select>
+    </div>
+</div>
+
+<div class="stats-bar" id="statsBar">
+    <div class="stat-item">运行时间 <span class="stat-val" id="statUptime">--</span></div>
+    <div class="stat-item">请求数 <span class="stat-val" id="statRequests">0</span></div>
+    <div class="stat-item">错误数 <span class="stat-val stat-err" id="statErrors">0</span></div>
+    <div class="stat-item">慢请求 <span class="stat-val" id="statSlow">0</span></div>
+    <div class="stat-item">内存 <span class="stat-val" id="statMem">--</span></div>
+    <div class="stat-item">日志大小 <span class="stat-val" id="statLogSize">--</span></div>
+</div>
+
+<div class="log-container" id="logContainer">
+    <div class="loading">加载中...</div>
+</div>
+
+<script>
+let currentType = 'all';
+let currentDate = today();
+let currentSearch = '';
+let autoRefresh = false;
+let refreshTimer = null;
+let searchTimer = null;
+
+function today() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function init() {
+    document.getElementById('datePicker').value = currentDate;
+    loadStats();
+    loadLogs();
+    setInterval(loadStats, 30000);
+}
+
+function switchType(type) {
+    currentType = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-type="${type}"]`).classList.add('active');
+    loadLogs();
+}
+
+function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        currentSearch = document.getElementById('searchInput').value.trim();
+        loadLogs();
+    }, 300);
+}
+
+function toggleAutoRefresh() {
+    autoRefresh = !autoRefresh;
+    const btn = document.getElementById('autoRefreshBtn');
+    if (autoRefresh) {
+        btn.classList.add('active');
+        btn.textContent = '⏸ 停止';
+        refreshTimer = setInterval(loadLogs, 5000);
+    } else {
+        btn.classList.remove('active');
+        btn.textContent = '⏱ 刷新';
+        clearInterval(refreshTimer);
+    }
+}
+
+async function loadStats() {
+    try {
+        const resp = await fetch('/api/logs/stats');
+        const s = await resp.json();
+        document.getElementById('statUptime').textContent = fmtUptime(s.uptime_sec);
+        document.getElementById('statRequests').textContent = s.requests || 0;
+        document.getElementById('statErrors').textContent = s.errors_today || 0;
+        document.getElementById('statSlow').textContent = s.slow_requests || 0;
+        document.getElementById('statMem').textContent = (s.mem_mb || 0) + 'MB';
+        document.getElementById('statLogSize').textContent = (s.log_dir_size_mb || 0) + 'MB';
+    } catch (e) {
+        console.error('Stats fetch error:', e);
+    }
+}
+
+function fmtUptime(sec) {
+    if (!sec && sec !== 0) return '--';
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return d + 'd ' + h + 'h';
+    if (h > 0) return h + 'h ' + m + 'm';
+    return m + 'min';
+}
+
+async function loadLogs() {
+    const container = document.getElementById('logContainer');
+    container.innerHTML = '<div class="loading">加载中...</div>';
+    
+    const date = document.getElementById('datePicker').value || currentDate;
+    currentDate = date;
+    const limit = document.getElementById('limitSelect').value || 200;
+    
+    try {
+        const params = new URLSearchParams({ type: currentType, date, limit });
+        if (currentSearch) params.set('search', currentSearch);
+        const resp = await fetch('/api/logs?' + params);
+        const logs = await resp.json();
+        
+        if (!logs.length) {
+            container.innerHTML = '<div class="empty-state"><div class="icon">📭</div>没有匹配的日志记录</div>';
+            return;
+        }
+        
+        let html = '';
+        for (const entry of logs) {
+            html += renderEntry(entry);
+        }
+        container.innerHTML = html;
+    } catch (e) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>加载失败: ' + e.message + '</div>';
+    }
+}
+
+function renderEntry(e) {
+    const levelCls = e.level || 'INFO';
+    const time = (e.time || '').replace('T', ' ').slice(0, 19);
+    let body = '';
+    
+    if (e.type === 'access') {
+        const method = e.method || 'GET';
+        const url = e.url || '';
+        const status = e.status || 0;
+        const statusCls = status >= 500 ? 'status-5' : status >= 400 ? 'status-4' : status >= 300 ? 'status-3' : 'status-2';
+        const dur = e.duration_ms || 0;
+        const durCls = dur > 2000 ? 'duration-slow' : '';
+        const durStr = dur > 1000 ? (dur/1000).toFixed(1)+'s' : dur+'ms';
+        body = `<span class="type-tag">ACCESS</span><span class="method">${method}</span> ${url} <span class="${statusCls}">${status}</span><span class="duration ${durCls}"> ${durStr}</span>`;
+    } else if (e.type === 'error') {
+        const src = e.source || '';
+        const msg = e.message || '';
+        body = `<span class="type-tag">ERROR</span> <span class="msg">[${src}] ${msg}</span>`;
+        if (e.stack && e.stack.length) {
+            body += `<span class="stack">${e.stack.join('\n')}</span>`;
+        }
+    } else if (e.type === 'system') {
+        body = `<span class="type-tag">SYSTEM</span> <span class="msg">${e.message || ''}</span>`;
+        if (e.source) body += ` <span style="color:var(--text-dim)">[${e.source}]</span>`;
+    } else if (e.type === 'audit') {
+        const action = e.action || '';
+        const period = e.period || '';
+        const rows = e.rows ? `(${e.rows}条)` : '';
+        const format = e.format || '';
+        body = `<span class="type-tag">AUDIT</span> <span class="msg">${action}</span> ${period} ${rows} <span style="color:var(--text-dim)">${format}</span>`;
+    } else {
+        body = `<span class="msg">${JSON.stringify(e)}</span>`;
+    }
+    
+    return `<div class="log-entry ${levelCls}"><span class="time">${time}</span><span class="level ${levelCls}">${levelCls}</span>${body}</div>`;
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded', init);</script>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

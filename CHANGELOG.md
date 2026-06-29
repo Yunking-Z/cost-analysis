@@ -1,3 +1,287 @@
+
+
+## V0.212 (2026-06-29)
+
+### 🛡️ 生产加固（3项）
+
+**① 全局速率限制 (Rate Limit)**
+- 新增 `express-rate-limit` 依赖
+- 全局 `/api/` 限制：每 IP 15 分钟最多 300 次请求
+- 引擎 API 限制：每 IP 每分钟最多 5 次 `/api/engine/execute-step` 请求
+- 超限返回 429 + 中文提示
+
+**② 全局 Error Handler**
+- 新增 4 参数错误处理中间件（routes 之后），捕获所有未处理异常
+- 特殊处理 `entity.too.large` → 413
+- 通用错误 → 500 + 错误详情
+- 新增 `process.on('uncaughtException')` 和 `process.on('unhandledRejection')`，防止进程崩溃
+
+**③ 引擎任务互斥队列**
+- `routes/engine.js` 新增 `engineRunning` 全局标志
+- `execute-step` 入口检查：若引擎正在执行，返回 409 + 中文提示
+- `finally` 块确保标志释放（无论成功/失败/异常）
+
+**文件变更：**
+- `server.js` — +22 行（rateLimit require + globalLimiter + error handler + process handlers）
+- `routes/engine.js` — +16 行（engineLimiter + engineRunning flag + mutex check + finally block）
+- `config.js` — 版本号 V0.210 → V0.212
+- `package.json` — 新增 `express-rate-limit` 依赖
+- 双文件同步：workspace + desktop backup
+
+
+## V0.210 (2026-06-27)
+
+### ✨ 新增：成本分析监控平台
+
+- **新增 `/dashboard` 页面**：暗色科技风监控大屏，集成到系统导航栏
+- **KPI 卡片**（6 个）：当期总成本 / 材料成本 / 人工成本 / 制造费用 / 厂内厂外 / 涉及项目数
+- **成本构成分析**：ECharts 环形图，展示材料/人工/制费占比
+- **月度趋势图**：ECharts 堆叠柱状图，多期间成本变化趋势
+- **三大中心卡片**：生产/研发/售后中心的成本概览 + 占比进度条
+- **项目成本排行**：从 `/api/multi-period-trend` 拉取真实数据，表格展示 TOP 项目
+- **三大中心对比**：ECharts 分组柱状图，材料/人工/制费按中心对比
+- **环比变化曲线**：ECharts 折线图，展示 MoM 环比百分比变化
+- **主题自适应**：暗色/亮色模式切换后图表自动重绘配色
+- **期间选择器**：动态加载期间列表，支持切换查看不同月份数据
+
+### 🔧 导航栏更新
+- 14 个模板全部添加「监控平台」导航入口（含 engine 子模板 + trend-analysis 遗留模板）
+
+
+## V0.209 (2026-06-27)
+
+### P2-6: 管理看板样式优化
+
+**Bug 修复：**
+- 🔴 `showEmptyState()` 引用 3 个不存在的元素 ID（`chartArea`/`centerChartArea`/`dataTableBody`）→ 修正为实际 DOM ID
+- 🔴 `showEmptyState()` 使用 `var(--border)` 但 CSS 定义的是 `var(--border-color)` → 修正
+- 🔴 详情弹窗 stat-value 缺颜色类 → 暗色主题下文字不可见，补齐 `s-blue`/`s-green`/`s-orange`
+
+**CDN → 本地化：**
+- ECharts: `cdn.jsdelivr.net` → `/static/js/echarts.min.js`
+- Axios: `cdn.jsdelivr.net` → `/static/js/axios.min.js`（新增本地文件 62KB）
+- Bootstrap JS: `cdn.jsdelivr.net` → `/static/js/bootstrap.bundle.min.js`（新增本地文件 80KB）
+- 修复内网服务器（192.168.1.28）无法访问 CDN 的问题
+
+**功能增强：**
+- 期间选择器从硬编码改为动态加载 `/api/periods`，自动选中当前期间，关账期间显示 ✓
+- 主题切换后自动重绘图表（`window.onThemeChanged` 回调）
+- 图表轴标签/网格线适配明暗主题（`getChartTextColor()`/`getChartGridColor()`）
+
+**暗色主题适配：**
+- Modal header 移除 `bg-light`，改用 CSS 变量
+- `table-light`/`table-secondary`/`table-bordered` 添加暗色覆盖
+- `nav-pills` 添加暗色适配
+
+
+## V0.208 (2026-06-27)
+
+### P1-4: 汇报大屏修复 + 打磨
+
+**Bug 修复：**
+- 🔴 `/bigscreen` 页面 404 → 添加 302 重定向到 `/report`（V0.203 合并后遗留）
+- 🔴 `drillDown` 函数重复定义（775行+784行）→ 合并为单一定义
+- 🔴 `showScreenEmpty()` 引用不存在的元素 ID（`stackChartArea` 等旧 ID）→ 修正为 `chartStacked`/`chartTrend`/`chartCenterDonut`
+
+**清理：**
+- 移除 `routes/bigscreen.js`（4 个死 API：`/api/bigscreen/summary|projects|project-detail|trend`，V0.203 合并后无人调用）
+- `server.js` 移除 `require('./routes/bigscreen')` 引用
+
+**增强：**
+- 期间选择器从硬编码 3 个选项 → 动态从 `/api/periods` 加载，自动选中当前期间
+- 关账期间显示 ✓ 标记
+
+## V0.207 (2026-06-26)
+
+### P0-2: 列定义统一化 — 单一数据源管理
+
+**核心改动：**
+- `shared/constants.js` 中 `INTERMEDIATE_COLUMNS` 成为列定义的**唯一权威来源**
+- 新增 `shared/column-builder.js`（~250行）— 从 INTERMEDIATE_COLUMNS 程序化生成所有衍生文件和运行时数据结构
+  - 导出：`getAllDetailColumns()`, `getAllSummaryFields()`, `getBalanceFields()`, `buildDetailSelectClause()`, `buildColumnGroups()`, `buildColumnMetaGroups()`, `buildColumnMetaSummaries()`, `buildIntermediateDDL()`, `buildLabelMap()`, `buildCategoryLabelMaps()`
+  - `SUMMARY_COLUMNS` 对象统一管理 30 个汇总列（中心/范围/总计/余额/小计），此前分散在 executor.js/periods.js/adjustments.js
+- 新增 `scripts/sync-column-defs.js` — 一键重新生成 3 个衍生文件
+
+**消除硬编码：**
+- `routes/data.js`：删除 ~130 行硬编码的 SQL SELECT 列清单和 JS label map → 改用 `DETAIL_SELECT` 和 `buildDetailObject()`
+- `routes/adjustments.js`：删除手动 `Object.assign` 补充余额列（~16 行）→ 改用 `columnBuilder.buildLabelMap()`
+
+**修复：**
+- 🔴 `mat_mfg_dept_return` 在 sales.mat/rd.mat 中缺失 → 现纳入 col_groups.json（导致小计计算差错的潜在 bug）
+- 🔴 `column_meta.json` 标签不一致 → 28 个标签现已与 INTERMEDIATE_COLUMNS 精确对齐
+- 🔴 `create_intermediate_tables.sql` DDL 与实际表结构不一致 → 自动同步（10 列缺失已修复，`mat_non_rd_dept` 孤儿列已移除）
+
+**衍生文件重新生成：**
+- `data/intermediate_column_groups.json` — 84 明细列，9 组一致
+- `data/column_meta.json` — 114 字段（84 明细 + 30 汇总），0 缺失标签
+- `create_intermediate_tables.sql` — 匹配实际表结构
+
+## V0.206 (2026-06-26)
+
+### P1-3: Step 5 关账 + 报表引擎重构
+
+**新模块：**
+- `engine/report-engine.js` - 独立报表引擎模块
+  - 5 种报表：成本汇总明细 / 按项目汇总 / 按成本中心汇总 / 期间对比 / 成本中心明细
+  - 自动列宽、格式化输出
+  - 从 routes/engine.js 抽取，职责清晰
+
+**Step 5 关账事务化：**
+- `engine/executor.js` 新增 `executeStep5_ClosePeriod()` 函数
+- 期末余额计算、期初/累计行生成、accounting_periods 更新三步**包裹在数据库事务中**
+- 任何一步失败自动回滚，保证数据一致性
+
+**修复：**
+- 🔴 开账结转缺明细列：`POST /api/periods/open` 从只结转 9 列 → 完整结转 100+ 列（82 明细 + 12 拆分 + 余额）
+- 🔴 期初/累计 period_type 行缺明细列：从只写 6 个汇总列 → 完整写入全部列
+- 🔴 异步模式不支持 Step 5：新增 async Step 5 执行路径
+
+**重构：**
+- routes/engine.js Step 5 调用链：内联 SQL → `executor.executeStep5()` + `engineReport.generateReports()`
+- routes/periods.js 报表下载/列表改用 `engineReport` 模块
+- 删除 `generatePeriodReports()` 内联函数（~90 行）
+
+## V0.205 (2026-06-26)
+
+### 架构重构：server.js 模块化拆分
+- 将 6883 行 server.js 拆分为 3 中间件 + 1 共享常量 + 14 路由模块
+- **middleware/**: `db.js`（连接池）、`auth.js`（认证权限）、`trackers.js`（进度追踪）
+- **shared/**: `constants.js`（INTERMEDIATE_COLUMNS 单一定义源）
+- **routes/**: 14 个模块按功能域拆分（auth/pages/data/workspace/intermediate/rules/projects/relationship/mappings/engine/periods/adjustments/bigscreen/users + tracking）
+- 新 server.js 精简至 ~123 行，作为入口编排器
+- 共享依赖注入模式：route(app, shared) 避免循环依赖
+- 双 server.js 同步（工作区 + 桌面备份）
+
+## V0.204 (2026-06-26)
+
+### UI 优化
+- 管理看板暗色模式统一：表格表头/悬停行/数值颜色/统计卡片全面暗色适配
+- 暗色模式文字对比度提升：label/text-muted/card-title 颜色提亮（GitHub 暗色色板）
+- 项目成本列表表头点击排序：8列均可点击切换升降序，箭头指示器
+- 标题栏新增项目搜索框：与侧边栏搜索框双向同步
+- 移除侧边栏"数据概览"区块（展开/折叠/校验规则按钮）
+- 移除排序下拉框（SortSelect），改由表头点击替代
+
+## V0.203 (2026-06-26)
+
+### 性能优化
+- ECharts 本地化：CDN → /static/js/echarts.min.js（消 2-5s 加载延迟，支持离线服务器）
+- 消除 /bigscreen 重复 API 调用：init() 与 loadSummary() 不再重复请求
+
+### 大屏合并
+- 将 /bigscreen 功能合并到 /report（汇报大屏）
+  - MoM 环比变化率（材料/人工/制费 KPI 卡片）
+  - 环形饼图（成本结构占比，柱状/饼图切换）
+  - 项目列表分页（15条/页，支持全部钻取）
+  - 项目历史趋势迷你折线图（详情弹窗）
+- 删除 /bigscreen 路由和模板，清理12个页面的导航栏
+- /api/detail/:code 新增 history 字段（多期趋势数据）
+
+## V0.202 (2026-06-26)
+
+### 新增功能
+- **展示大屏**：全新 `/bigscreen` 暗色科技感大屏展示页面
+  - 暗色深蓝黑主题 + 科技感边框发光效果 + 入场动画
+  - 顶部导航栏：期间选择器 + 全局项目搜索 + 返回系统链接
+  - 4 个 KPI 卡片：本期总成本 / 材料成本 / 人工成本 / 制造费用（含环比变化）
+  - 月度成本趋势图：ECharts 折线图（总成本 + 材料/人工/制费分线）
+  - 三大中心对比图：ECharts 堆叠柱状图（研发/生产/售后 各中心材料+人工+制费）
+  - 成本结构饼图：材料/人工/制费占比环形图
+  - 项目成本钻取模块：搜索 + 分页排名列表 + 点击弹窗查看项目明细
+  - 项目明细弹窗：总成本/材料/人工/制费 KPI + 三大中心分布表 + 历史趋势表
+- **大屏 API 接口**（4个新端点）：
+  - GET /api/bigscreen/summary?year_month= → 整体KPI + 期间列表 + 环比计算 + 三中心明细
+  - GET /api/bigscreen/projects?year_month=&search=&page=&pageSize= → 项目列表（分页+搜索+排名）
+  - GET /api/bigscreen/project-detail?material_code=&year_month= → 单项目全字段明细 + 历史趋势
+  - GET /api/bigscreen/trend → 所有期间月度趋势数据
+- 所有主模板导航栏新增"展示大屏"链接（12/12 模板同步）
+- ECharts 5.5 CDN 集成
+
+### 技术记录
+- 数据源：cost_summary_v2 表，过滤 period_type='本期'（排除累计/期初）
+- period_type 三种值：本期/累计/期初，大屏只取本期
+- 环比计算：查找上一 CLOSED 期间做对比
+- 项目按 total_cost DESC 排名，支持分页（每页50条）
+- 三大中心数据：prod_material_total/labor_total/oh_total 等列
+
+## V0.201 (2026-06-25)
+
+### 新增功能
+- **反关账功能**：引擎 Step5 区域新增反关账按钮
+  - 允许将已关账期间恢复为已汇总状态
+  - 后端 API: POST /api/engine/reopen-period (接受 year_month 参数)
+  - 前端函数: reopenPeriod() (内联在引擎页主 script 块中)
+  - 业务逻辑: 检查期间状态=CLOSED + 下一期未建立 -> 更新 period_status=SUMMARIZED + accounting_periods=OPEN
+
+### 修复
+- 导航栏补全: 引擎页添加成本调整导航链接 (/adjustments)
+- 导出报表修复: 字段映射 r.file/r.size 替代不存在的 r.filename/r.size_kb
+- 按钮ID补全: 反关账按钮添加 id=reopenPeriodBtn
+
+### 技术记录
+- 关键教训: script src 标签内部的内联代码会被浏览器忽略
+- 关键教训: periodSelect.value 是 year_month 字符串(如202605), 不是数字ID
+- 备份: 成本分析系统_V0.201_20260625.zip (494.2 MB, 270 文件)
+## V0.198 (2026-06-25)
+
+### 修复：executor.js 列名别名解析遗漏导致工时数据归零
+
+**问题根因**：
+- `column-name-cleaner.js` 在导入时将 "项目线号" 重命名为 "项目编号"（别名映射）
+- 但 `executor.js` 执行规则时，`group_by` 和 `source_column` 读取未调用 `resolveColumnName()`
+- 导致 `rowObj["项目线号"]` 返回 undefined，工时规则全部跳过
+- 影响规则：#19(机械工时)、#27(生产工时)
+
+**修复内容**（executor.js 4处）：
+1. `executeWeightedAverageRule` 第552行：`rowObj[srcCol]` → `rowObj[resolveColumnName(srcCol)]`
+2. `executeSingleRule` 第772行：`rowObj[groupByCol]` → `rowObj[resolveColumnName(groupByCol)]`
+3. `executeSingleRule` 第803行：`rowObj[srcCol]` → `rowObj[resolveColumnName(srcCol)]`
+4. `executeCustomSqlRule` 第418-419行：`projCol/hoursCol` 加别名解析
+
+**验证结果**：
+- 机械工时合计：0 → 9,105h ✅
+- 生产工时合计：0 → 66,280h ✅
+- 电气工时合计：6,281h（本来正确）✅
+- Step 3/4 全部通过，570个项目正常汇总
+
+**受影响文件**：
+- `engine/executor.js`
+
+---
+
+## V0.197 (2026-06-24)
+
+### 新增：成本调整功能
+
+**需求**：关账前（SUMMARIZED 状态）允许对汇总表数据进行手工调整，支持按项目+列维度修改，自动保存调整历史和快照。
+
+**新增组件**：
+1. **DB 表**：cost_snapshots（7列，调整前快照）、cost_adjustments（12列，调整记录）、cost_adjustable_columns（8列，可调整列配置）
+2. **API 路由**（7个）：
+   - GET /api/adjustments/status — 检查期间是否可调整
+   - GET /api/adjustments/columns — 获取可调整列（admin 可看到全部+启用状态）
+   - POST /api/adjustments/columns — admin 更新列启用状态
+   - GET /api/adjustments/search — 搜索项目
+   - GET /api/adjustments/project — 获取项目调整数据
+   - POST /api/adjustments/create — 创建调整（保存快照+写入调整记录+更新汇总表）
+   - DELETE /api/adjustments/undo — 撤销调整（恢复快照）
+   - GET /api/adjustments/history — 调整历史
+3. **页面模板**：templates/adjustments.html（569行，含项目管理+列选择+调整表单+历史记录）
+4. **导航栏**：10个侧边导航模板全部添加成本调整链接
+5. **权限配置**：settings.html 新增 cost_adjustment 权限 checkbox，operator 角色默认含 /adjustments 页面权限
+
+**安全机制**：
+- 仅 SUMMARIZED 状态、未关账的期间可调整
+- 调整前自动保存快照（cost_snapshots），支持撤销
+- 调整记录含操作人、时间、原值、新值、原因
+- admin 可管理可调整列的启用/禁用
+
+**验证结果**：
+- 页面加载 200 ✅
+- API status/columns/search 全部正常返回 ✅
+- 202605 期间 adjustable=true ✅
+- 90 个可调整列（材料18+人工27+制造费用45）✅
+
 ### 修复：中间表页面缺失外协领料8列（2026-06-23）
 
 **问题**：V0.196 新增的8列仅在 DB DDL、intermediate_column_groups.json、column_meta.json 中添加，遗漏了 server.js 中 INTERMEDIATE_COLUMNS 硬编码对象，导致中间表页面（/intermediate）不显示外协领料列。

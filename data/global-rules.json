@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "updated_at": null,
+  "rules": [
+    {
+      "id": "project_code_format",
+      "name": "项目编码格式",
+      "description": "格式：KW+产品类型(单字符)+5位数字+可选方向\n产品类型：P=光伏 F=面板 M=售后改造 T=涂布 W/S=半导体 H=佛山项目\n方向：L=左件 R=右件（可选）\n示例：KWP24021(光伏) / KWF24101L(面板左件) / KWM25894N(售后)",
+      "field_name": "project_code",
+      "rule_type": "regex",
+      "rule_value": "/^KW[PFMTWSH]\\d{5}[LR]?$/i",
+      "enabled": true
+    },
+    {
+      "id": "project_code_exists",
+      "name": "项目编码存在性",
+      "description": "项目编码必须在物料主数据(materials)中存在",
+      "field_name": "project_code",
+      "rule_type": "foreign_key",
+      "ref_table": "materials",
+      "ref_column": "material_code",
+      "enabled": true
+    }
+  ]
+}

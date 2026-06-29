@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成本调整 - 成本分析系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root {
+      --bs-body-color: #1a1a2e;
+      --bs-body-bg: #f5f6fa;
+      --bs-table-color: #1a1a2e;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .navbar { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+    .navbar-brand { font-weight: 700; letter-spacing: 0.5px; }
+    .nav-link { font-size: 0.9rem; }
+    .nav-link.active { background: rgba(255,255,255,0.15); border-radius: 6px; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 1rem; }
+    .card-header { background: white; border-bottom: 1px solid #eef0f5; font-weight: 600; border-radius: 12px 12px 0 0 !important; padding: 0.75rem 1.25rem; }
+    .status-badge { font-size: 0.85rem; padding: 4px 12px; border-radius: 20px; }
+    .status-open { background: #d4edda; color: #155724; }
+    .status-closed { background: #f8d7da; color: #721c24; }
+    .search-box { position: relative; }
+    .search-results { position: absolute; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; background: white; border: 1px solid #dee2e6; border-radius: 0 0 8px 8px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: none; }
+    .search-results.show { display: block; }
+    .search-item { padding: 8px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+    .search-item:hover { background: #e8f0fe; }
+    .search-item .code { font-weight: 600; color: #2c3e50; }
+    .search-item .name { font-size: 0.85rem; color: #7f8c8d; margin-left: 8px; }
+    .col-table { font-size: 0.85rem; }
+    .col-table th { position: sticky; top: 0; background: #f8f9fa; z-index: 2; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .col-table .cat-header { background: #e9ecef; font-weight: 700; }
+    .diff-positive { color: #28a745; font-weight: 600; }
+    .diff-negative { color: #dc3545; font-weight: 600; }
+    .val-edited { background: #fff3cd !important; }
+    .adjust-btn { font-size: 0.75rem; padding: 2px 10px; }
+    .modal-backdrop { z-index: 1040; }
+    .reason-input { font-size: 0.85rem; }
+    .no-data { text-align: center; padding: 3rem; color: #adb5bd; }
+    .no-data i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+    .history-row { font-size: 0.82rem; }
+    .nav-user { color: rgba(255,255,255,0.8); font-size: 0.85rem; }
+    .btn-logout { color: rgba(255,255,255,0.6); font-size: 0.8rem; }
+    .alert-fixed { position: fixed; top: 70px; right: 20px; z-index: 1050; min-width: 300px; }
+    .col-search { max-width: 220px; }
+    .col-search input::placeholder { font-size: 0.8rem; }
+    .col-code { font-size: 0.75rem; color: #999; font-family: monospace; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">成本分析系统</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav">
+        <ul class="navbar-nav me-auto" id="navLinks">
+          <!-- populated by auth-check.js -->
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+          <span class="nav-user" id="userDisplay"></span>
+          <a href="/" class="btn-logout text-decoration-none"><i class="bi bi-arrow-left"></i> 返回首页</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid mt-3">
+    <!-- Alert -->
+    <div id="alertBox" class="alert-fixed d-none"></div>
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h4 class="mb-0"><i class="bi bi-pencil-square"></i> 成本数据调整</h4>
+        <small class="text-muted">手动调整各项目成本数值，关账前有效</small>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <select id="periodSelect" class="form-select form-select-sm" style="width:140px">
+          <option>加载中...</option>
+        </select>
+        <span id="statusBadge" class="status-badge">--</span>
+      </div>
+    </div>
+
+    <!-- Search + Project Info -->
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-search"></i> 选择项目
+      </div>
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">项目搜索</label>
+            <div class="search-box">
+              <input type="text" id="projectSearch" class="form-control" 
+                     placeholder="输入项目编码或名称搜索..." autocomplete="off" disabled>
+              <div id="searchResults" class="search-results"></div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">已选项目</label>
+            <div id="selectedProject" class="form-control-plaintext text-muted small">-- 请搜索并选择项目 --</div>
+          </div>
+          <div class="col-md-3 text-end">
+            <button id="clearProjectBtn" class="btn btn-outline-secondary btn-sm" disabled>
+              <i class="bi bi-x-circle"></i> 清除
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columns Table -->
+    <div id="columnsCard" class="card d-none">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table"></i> <span id="colTableTitle">成本列明细</span></span>
+        <div class="d-flex align-items-center gap-2">
+          <div class="col-search">
+            <input type="text" class="form-control form-control-sm" id="colSearchInput" placeholder="搜索列名（中文/编码）..." oninput="filterColumns(this.value)">
+          </div>
+          <span class="small text-muted">原始值=引擎计算 | 当前值=调整后 | <span class="text-warning">■</span>已调整</span>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div style="max-height: 55vh; overflow-y: auto;">
+          <table class="table table-sm table-hover col-table mb-0" id="columnsTable">
+            <thead>
+              <tr>
+                <th style="width:200px">成本列</th>
+                <th style="width:80px">类别</th>
+                <th style="width:130px" class="text-end">原始值</th>
+                <th style="width:130px" class="text-end">当前值</th>
+                <th style="width:100px" class="text-end">差异</th>
+                <th style="width:100px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="columnsTbody">
+            </tbody>
+          </table>
+        </div>
+        <div id="noColumnsMsg" class="no-data d-none">
+          <i class="bi bi-inbox"></i> 请先搜索并选择一个项目
+        </div>
+      </div>
+    </div>
+
+    <!-- Adjustments History -->
+    <div id="historyCard" class="card d-none">
+      <div class="card-header">
+        <i class="bi bi-clock-history"></i> 本期调整历史
+        <span id="historyCount" class="badge bg-secondary ms-2">0</span>
+      </div>
+      <div class="card-body p-0">
+        <div style="max-height: 30vh; overflow-y: auto;">
+          <table class="table table-sm table-hover mb-0">
+            <thead>
+              <tr class="history-row">
+                <th>时间</th>
+                <th>操作人</th>
+                <th>项目</th>
+                <th>列名</th>
+                <th class="text-end">原值</th>
+                <th class="text-end">新值</th>
+                <th class="text-end">差异</th>
+                <th>原因</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody">
+            </tbody>
+          </table>
+        </div>
+        <div id="noHistoryMsg" class="no-data d-none">
+          <i class="bi bi-journal-check"></i> 暂无调整记录
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adjustment Modal -->
+  <div class="modal fade" id="adjustModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-pencil"></i> 调整成本数据</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="adjColumnName">
+          <div class="mb-3">
+            <label class="form-label small fw-bold">项目</label>
+            <div id="adjProjectInfo" class="form-control-plaintext small"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">调整列</label>
+            <div id="adjColumnLabel" class="form-control-plaintext small"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">原始值（引擎计算）</label>
+            <div id="adjOriginalValue" class="form-control-plaintext fw-bold" style="font-size:1.1rem"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">新值 <span class="text-danger">*</span></label>
+            <input type="number" id="adjNewValue" class="form-control" step="0.01" placeholder="输入调整后的金额">
+            <div class="form-text" id="adjDeltaHint"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">调整原因 <span class="text-danger">*</span></label>
+            <input type="text" id="adjReason" class="form-control reason-input" placeholder="必填：说明调整原因" maxlength="500">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary btn-sm" id="submitAdjustBtn" disabled>
+            <i class="bi bi-check-lg"></i> 确认调整
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/auth-check.js"></script>
+  <script>
+    // ===== State =====
+    let currentPeriod = '';
+    let isAdjustable = false;
+    let selectedProject = null;
+    let projectData = null;
+    let allColumns = [];
+    let modal = null;
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      modal = new bootstrap.Modal('#adjustModal');
+      initUser();
+      loadPeriods();
+      setupSearch();
+      setupModal();
+    });
+
+    function initUser() {
+      fetch('/api/session').then(r => r.json()).then(d => {
+        if (d.user) {
+          document.getElementById('userDisplay').textContent = d.user.username + ' (' + d.user.role + ')';
+        }
+      }).catch(() => {});
+    }
+
+    async function loadPeriods() {
+      try {
+        const r = await fetch('/api/periods');
+        const resp = await r.json();
+        const periods = resp.periods || [];
+        const sel = document.getElementById('periodSelect');
+        sel.innerHTML = periods.map(p => 
+          `<option value="${p.year_month}" ${p.status === 'SUMMARIZED' ? 'selected' : ''}>${p.period_label} (${p.status})</option>`
+        ).join('');
+        currentPeriod = sel.value;
+        await checkAdjustable();
+        sel.onchange = async () => { currentPeriod = sel.value; await checkAdjustable(); clearProject(); loadHistory(); };
+      } catch(e) {
+        showAlert('加载期间失败: ' + e.message, 'danger');
+      }
+    }
+
+    async function checkAdjustable() {
+      try {
+        const r = await fetch('/api/adjustments/status?period=' + currentPeriod);
+        const d = await r.json();
+        isAdjustable = d.adjustable;
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = isAdjustable ? '可调整' : (d.closed_at ? '已关账' : d.status);
+        badge.className = 'status-badge ' + (isAdjustable ? 'status-open' : 'status-closed');
+        document.getElementById('projectSearch').disabled = !isAdjustable;
+        if (!isAdjustable) {
+          document.getElementById('projectSearch').placeholder = '本期已关账，不可调整';
+        } else {
+          document.getElementById('projectSearch').placeholder = '输入项目编码或名称搜索...';
+        }
+      } catch(e) {
+        showAlert('检查期间状态失败: ' + e.message, 'danger');
+      }
+    }
+
+    function setupSearch() {
+      const input = document.getElementById('projectSearch');
+      const results = document.getElementById('searchResults');
+      let debounceTimer;
+
+      input.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = input.value.trim();
+        if (q.length < 1) { results.classList.remove('show'); return; }
+        debounceTimer = setTimeout(() => searchProjects(q), 300);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !results.contains(e.target)) {
+          results.classList.remove('show');
+        }
+      });
+    }
+
+    async function searchProjects(q) {
+      const results = document.getElementById('searchResults');
+      try {
+        const r = await fetch('/api/adjustments/search?period=' + currentPeriod + '&q=' + encodeURIComponent(q) + '&limit=15');
+        const d = await r.json();
+        if (d.projects.length === 0) {
+          results.innerHTML = '<div class="search-item text-muted">未找到匹配项目</div>';
+        } else {
+          results.innerHTML = d.projects.map(p => 
+            `<div class="search-item" data-code="${p.material_code}" data-name="${p.material_name || ''}">
+              <span class="code">${p.material_code}</span>
+              <span class="name">${p.material_name || ''}</span>
+            </div>`
+          ).join('');
+          results.querySelectorAll('.search-item[data-code]').forEach(el => {
+            el.addEventListener('click', () => selectProject(el.dataset.code, el.dataset.name));
+          });
+        }
+        results.classList.add('show');
+      } catch(e) {
+        results.innerHTML = '<div class="search-item text-danger">搜索失败</div>';
+        results.classList.add('show');
+      }
+    }
+
+    async function selectProject(material_code, material_name) {
+      document.getElementById('searchResults').classList.remove('show');
+      document.getElementById('projectSearch').value = material_code;
+      document.getElementById('selectedProject').innerHTML = 
+        `<strong>${material_code}</strong> <small class="text-muted">${material_name || ''}</small>`;
+      document.getElementById('clearProjectBtn').disabled = false;
+      selectedProject = { material_code, material_name };
+      await loadProjectData();
+    }
+
+    function clearProject() {
+      selectedProject = null;
+      projectData = null;
+      document.getElementById('projectSearch').value = '';
+      document.getElementById('selectedProject').innerHTML = '-- 请搜索并选择项目 --';
+      document.getElementById('clearProjectBtn').disabled = true;
+      document.getElementById('columnsCard').classList.add('d-none');
+    }
+
+    async function loadProjectData() {
+      if (!selectedProject) return;
+      document.getElementById('columnsCard').classList.remove('d-none');
+      document.getElementById('colTableTitle').textContent = '加载中...';
+      
+      try {
+        const r = await fetch('/api/adjustments/project?period=' + currentPeriod + '&material_code=' + selectedProject.material_code);
+        const d = await r.json();
+        if (!d.project) {
+          showAlert('项目不存在于当前期间', 'warning');
+          return;
+        }
+        projectData = d;
+        allColumns = d.columns || [];
+        document.getElementById('colTableTitle').textContent = 
+          d.project.material_code + ' - ' + (d.project.material_name || '');
+        renderColumns();
+      } catch(e) {
+        showAlert('加载项目数据失败: ' + e.message, 'danger');
+      }
+    }
+
+    // Store full column data for filtering
+    let _allColRows = [];
+
+    function renderColumns(filterText) {
+      const tbody = document.getElementById('columnsTbody');
+      if (!projectData || allColumns.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">无可调整列</td></tr>';
+        return;
+      }
+
+      const categories = {};
+      for (const c of allColumns) {
+        if (!categories[c.category]) categories[c.category] = [];
+        categories[c.category].push(c);
+      }
+
+      const catLabels = { material: '材料成本', labor: '人工成本', oh: '制造费用' };
+      const q = (filterText || '').trim().toLowerCase();
+      let html = '';
+      let visibleCount = 0;
+
+      for (const [cat, cols] of Object.entries(categories)) {
+        let catVisible = false;
+        let catHtml = '';
+        for (const col of cols) {
+          // Filter by Chinese label or English code
+          if (q && !(col.label_cn || '').toLowerCase().includes(q) && !col.column_name.toLowerCase().includes(q)) continue;
+
+          const orig = parseFloat(projectData.original[col.column_name]) || 0;
+          const curr = parseFloat(projectData.current[col.column_name]) || 0;
+          const diff = curr - orig;
+          const edited = Math.abs(diff) > 0.005;
+          
+          let diffHtml = '';
+          if (edited) {
+            diffHtml = diff > 0 
+              ? `<span class="diff-positive">+${diff.toLocaleString('zh-CN', {minimumFractionDigits:2})}</span>`
+              : `<span class="diff-negative">${diff.toLocaleString('zh-CN', {minimumFractionDigits:2})}</span>`;
+          } else {
+            diffHtml = '<span class="text-muted">0.00</span>';
+          }
+
+          const cnLabel = col.label_cn || col.column_name;
+          catHtml += `<tr class="${edited ? 'val-edited' : ''}" data-col="${col.column_name}">
+            <td><span class="fw-bold">${cnLabel}</span><br><span class="col-code">${col.column_name}</span></td>
+            <td><span class="badge bg-light text-dark">${catLabels[cat] || cat}</span></td>
+            <td class="text-end font-monospace">${orig.toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+            <td class="text-end font-monospace ${edited ? 'fw-bold' : ''}">${curr.toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+            <td class="text-end font-monospace">${diffHtml}</td>
+            <td>
+              ${isAdjustable ? `<button class="btn btn-outline-primary adjust-btn" onclick="openAdjust('${col.column_name}', '${cnLabel}', ${orig}, ${curr})">
+                <i class="bi bi-pencil"></i> 调整</button>` : '<span class="text-muted small">已关账</span>'}
+            </td>
+          </tr>`;
+          catVisible = true;
+          visibleCount++;
+        }
+        if (catVisible) {
+          html += `<tr class="cat-header"><td colspan="6">${catLabels[cat] || cat}（显示中）</td></tr>` + catHtml;
+        }
+      }
+
+      if (visibleCount === 0 && q) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">未找到匹配的列: "' + q + '"</td></tr>';
+      } else {
+        tbody.innerHTML = html;
+      }
+
+      // Update count in title
+      document.getElementById('colTableTitle').textContent = `成本列明细 (${visibleCount}/${allColumns.length})`;
+    }
+
+    function filterColumns(q) {
+      renderColumns(q);
+    }
+
+    function setupModal() {
+      const newValInput = document.getElementById('adjNewValue');
+      const reasonInput = document.getElementById('adjReason');
+      const submitBtn = document.getElementById('submitAdjustBtn');
+
+      function validate() {
+        const val = newValInput.value.trim();
+        const reason = reasonInput.value.trim();
+        submitBtn.disabled = val === '' || isNaN(parseFloat(val)) || reason === '';
+        
+        // Show delta hint
+        const origVal = parseFloat(document.getElementById('adjOriginalValue').dataset.value) || 0;
+        const newVal = parseFloat(val);
+        const hint = document.getElementById('adjDeltaHint');
+        if (!isNaN(newVal) && val !== '') {
+          const delta = newVal - origVal;
+          hint.textContent = '变更: ' + (delta >= 0 ? '+' : '') + delta.toLocaleString('zh-CN', {minimumFractionDigits:2});
+          hint.className = 'form-text ' + (delta >= 0 ? 'text-success' : 'text-danger');
+        } else {
+          hint.textContent = '';
+        }
+      }
+
+      newValInput.addEventListener('input', validate);
+      reasonInput.addEventListener('input', validate);
+
+      document.getElementById('submitAdjustBtn').addEventListener('click', submitAdjustment);
+    }
+
+    function openAdjust(columnName, columnLabel, originalValue, currentValue) {
+      if (!isAdjustable) return;
+      document.getElementById('adjColumnName').value = columnName;
+      document.getElementById('adjProjectInfo').innerHTML = 
+        `<strong>${selectedProject.material_code}</strong> ${selectedProject.material_name || ''}`;
+      document.getElementById('adjColumnLabel').textContent = columnName + (columnLabel ? ' (' + columnLabel + ')' : '');
+      const origEl = document.getElementById('adjOriginalValue');
+      origEl.textContent = '¥ ' + originalValue.toLocaleString('zh-CN', {minimumFractionDigits:2});
+      origEl.dataset.value = originalValue;
+      document.getElementById('adjNewValue').value = currentValue;
+      document.getElementById('adjReason').value = '';
+      document.getElementById('adjDeltaHint').textContent = '';
+      document.getElementById('submitAdjustBtn').disabled = true;
+      modal.show();
+    }
+
+    async function submitAdjustment() {
+      const columnName = document.getElementById('adjColumnName').value;
+      const adjustedValue = parseFloat(document.getElementById('adjNewValue').value);
+      const reason = document.getElementById('adjReason').value.trim();
+      const submitBtn = document.getElementById('submitAdjustBtn');
+
+      if (isNaN(adjustedValue) || !reason) return;
+      
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 保存中...';
+
+      try {
+        const r = await fetch('/api/adjustments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            period: currentPeriod,
+            material_code: selectedProject.material_code,
+            column_name: columnName,
+            adjusted_value: adjustedValue,
+            reason: reason
+          })
+        });
+        const d = await r.json();
+        if (d.success) {
+          modal.hide();
+          showAlert('调整成功！' + columnName + ': ' + 
+            d.original_value.toLocaleString() + ' → ' + d.adjusted_value.toLocaleString(), 'success');
+          await loadProjectData();
+          await loadHistory();
+        } else {
+          showAlert('调整失败: ' + (d.error || '未知错误'), 'danger');
+        }
+      } catch(e) {
+        showAlert('请求失败: ' + e.message, 'danger');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> 确认调整';
+      }
+    }
+
+    async function rollbackAdjustment(adjId) {
+      if (!confirm('确定要撤销此调整？将恢复为原始值。')) return;
+      try {
+        const r = await fetch('/api/adjustments/' + adjId, { method: 'DELETE' });
+        const d = await r.json();
+        if (d.success) {
+          showAlert('已撤销调整，恢复原值: ' + d.restored_value.toLocaleString(), 'info');
+          if (selectedProject) await loadProjectData();
+          await loadHistory();
+        } else {
+          showAlert('撤销失败: ' + (d.error || '未知错误'), 'danger');
+        }
+      } catch(e) {
+        showAlert('请求失败: ' + e.message, 'danger');
+      }
+    }
+
+    async function loadHistory() {
+      document.getElementById('historyCard').classList.remove('d-none');
+      try {
+        const r = await fetch('/api/adjustments/history?period=' + currentPeriod);
+        const d = await r.json();
+        document.getElementById('historyCount').textContent = d.total || 0;
+        const tbody = document.getElementById('historyTbody');
+        if (!d.adjustments || d.adjustments.length === 0) {
+          tbody.innerHTML = '';
+          document.getElementById('noHistoryMsg').classList.remove('d-none');
+          return;
+        }
+        document.getElementById('noHistoryMsg').classList.add('d-none');
+        tbody.innerHTML = d.adjustments.map(a => `
+          <tr class="history-row">
+            <td>${new Date(a.adjusted_at).toLocaleString('zh-CN')}</td>
+            <td>${a.adjusted_by}</td>
+            <td><span class="fw-bold">${a.material_code}</span></td>
+            <td>${(() => { const c = allColumns.find(x => x.column_name === a.column_name); return c ? (c.label_cn || a.column_name) : a.column_name; })()}</td>
+            <td class="text-end font-monospace">${(a.original_value||0).toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+            <td class="text-end font-monospace fw-bold">${(a.adjusted_value||0).toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+            <td class="text-end font-monospace ${a.delta >= 0 ? 'diff-positive' : 'diff-negative'}">
+              ${a.delta >= 0 ? '+' : ''}${(a.delta||0).toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+            <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${a.reason || ''}">
+              ${a.reason || '-'}</td>
+            <td>${isAdjustable ? `<button class="btn btn-outline-danger btn-sm adjust-btn" onclick="rollbackAdjustment(${a.id})">
+              <i class="bi bi-arrow-counterclockwise"></i> 撤销</button>` : ''}</td>
+          </tr>
+        `).join('');
+      } catch(e) {
+        console.error('loadHistory', e);
+      }
+    }
+
+    function showAlert(msg, type) {
+      const box = document.getElementById('alertBox');
+      box.className = 'alert alert-' + type + ' alert-dismissible fade show alert-fixed';
+      box.innerHTML = msg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+      setTimeout(() => { box.classList.add('d-none'); }, 5000);
+    }
+
+    // Init history on load
+    window.loadHistory = loadHistory;
+    window.rollbackAdjustment = rollbackAdjustment;
+    window.openAdjust = openAdjust;
+    
+    // Load history after periods loaded
+    setTimeout(() => { if (currentPeriod) loadHistory(); }, 500);
+  </script>
+</body>
+</html>

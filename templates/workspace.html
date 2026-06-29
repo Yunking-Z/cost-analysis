@@ -1,0 +1,1420 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>财务工作区 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<style>
+/* ===== Theme Variables ===== */
+:root, [data-theme="dark"] {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-secondary: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d2991d;
+    --header-bg: #21262d;
+    --row-hover: #1c2128;
+    --prod-color: #238636;
+    --rd-color: #1f6feb;
+    --as-color: #bf7b3b;
+    --input-bg: #0d1117;
+    --input-text: #c9d1d9;
+    --input-placeholder: #6e7681;
+    --navbar-bg: linear-gradient(135deg, #1a237e, #283593);
+    --navbar-text: #ffffff;
+    --modal-bg: #161b22;
+    --modal-border: #30363d;
+    /* 表头分类颜色（暗色模式） */
+    --th-material-bg: rgba(88,166,255,0.12);
+    --th-material-text: #58a6ff;
+    --th-labor-bg: rgba(63,185,80,0.12);
+    --th-labor-text: #3fb950;
+    --th-overhead-bg: rgba(210,153,29,0.12);
+    --th-overhead-text: #d2991d;
+}
+[data-theme="light"] {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #dee2e6;
+    --text: #212529;
+    --text-secondary: #6c757d;
+    --accent: #1976d2;
+    --green: #2e7d32;
+    --red: #d32f2f;
+    --yellow: #e65100;
+    --header-bg: #e8eaf6;
+    --row-hover: #e3f2fd;
+    --prod-color: #2e7d32;
+    --rd-color: #1565c0;
+    --as-color: #e65100;
+    --input-bg: #ffffff;
+    --input-text: #212529;
+    --input-placeholder: #adb5bd;
+    --navbar-bg: linear-gradient(135deg, #1a237e, #283593);
+    --navbar-text: #ffffff;
+    --modal-bg: #ffffff;
+    --modal-border: #dee2e6;
+    /* 表头分类颜色（浅色模式） */
+    --th-material-bg: rgba(25,118,210,0.08);
+    --th-material-text: #1565c0;
+    --th-labor-bg: rgba(46,125,50,0.08);
+    --th-labor-text: #2e7d32;
+    --th-overhead-bg: rgba(230,81,0,0.08);
+    --th-overhead-text: #e65100;
+}
+
+* { box-sizing: border-box; }
+html body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; margin:0; display: block !important; overflow: auto !important; height: auto !important; min-height:100vh; }
+
+/* ---- Navbar (Bootstrap unified) ---- */
+
+/* ---- Toolbar ---- */
+.toolbar {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.toolbar .btn { font-size: 13px; }
+.toolbar .form-select, .toolbar .form-control { 
+    font-size: 13px; background: var(--input-bg); color: var(--input-text); border-color: var(--border); 
+}
+.toolbar .form-select:focus, .toolbar .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 0.2rem rgba(88,166,255,0.15); }
+.toolbar .form-control::placeholder { color: var(--input-placeholder); }
+.toolbar .form-select option { background: var(--card); color: var(--text); }
+
+/* ---- Main Layout ---- */
+.main-layout { display: flex; width: 100%; height: calc(100vh - 56px - 52px); overflow: hidden; }
+
+/* ---- Column Filter Panel ---- */
+.filter-panel {
+    width: 280px; min-width: 280px; background: var(--card); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 16px; font-size: 13px;
+}
+.filter-panel h6 { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.filter-group { margin-bottom: 16px; }
+.filter-group-title {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; margin-bottom: 6px;
+    font-weight: 600; font-size: 13px; user-select: none;
+}
+.filter-group-title:hover { color: var(--accent); }
+.filter-group-title .arrow { font-size: 10px; transition: transform .2s; }
+.filter-group-title .arrow.collapsed { transform: rotate(-90deg); }
+.filter-items { padding-left: 4px; }
+.filter-items.collapsed { display: none; }
+.sort-indicator { font-size: 10px; color: var(--accent); }
+.filter-item { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+.filter-item:hover { color: var(--text); }
+.filter-item input[type=checkbox] { accent-color: var(--accent); cursor: pointer; }
+.filter-item label { cursor: pointer; font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cost-center-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-prod { background: var(--prod-color); }
+.dot-rd { background: var(--rd-color); }
+.dot-as { background: var(--as-color); }
+.dot-none { background: var(--text-secondary); }
+
+.filter-actions { display: flex; gap: 6px; margin-bottom: 12px; }
+.filter-actions .btn { font-size: 11px; padding: 2px 8px; }
+
+/* ---- Table Area ---- */
+.table-area { flex: 1; min-width: 0; overflow: auto; position: relative; }
+.table-wrap { min-width: 100%; width: 100%; }
+
+.workspace-table { border-collapse: separate; border-spacing: 0; font-size: 12px; white-space: nowrap; }
+
+/* === 表头 sticky === */
+.workspace-table thead {
+    position: sticky; top: 0;
+    z-index: 100;
+}
+.workspace-table thead th {
+    background: #161b22 !important; color: #e6edf3; font-weight: 700;
+    padding: 8px 10px; text-align: right;
+    border-bottom: 3px solid #58a6ff;
+}
+/* 固定列：仅水平 sticky-left，垂直由 thead 统一处理 */
+.workspace-table thead th.col-fixed-0,
+.workspace-table tbody td.col-fixed-0 {
+    position: sticky; left: 0; text-align: left;
+    width: 110px !important; min-width: 110px !important; max-width: 110px !important;
+    z-index: 20; overflow: hidden;
+}
+.workspace-table thead th.col-fixed-1,
+.workspace-table tbody td.col-fixed-1 {
+    position: sticky; left: 110px; text-align: left;
+    width: 160px !important; min-width: 100px !important; max-width: 160px !important;
+    z-index: 19; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 表头固定列确保在最上层 */
+.workspace-table thead th.col-fixed-0 { z-index: 101 !important; }
+.workspace-table thead th.col-fixed-1 { z-index: 100 !important; }
+/* tbody 固定列 */
+.workspace-table tbody td.col-fixed-0 {
+    z-index: 10 !important; background-color: var(--bg) !important;
+    font-family: 'Consolas', monospace; font-size: 13px;
+}
+.workspace-table tbody td.col-fixed-1 {
+    z-index: 9 !important; background-color: var(--bg) !important;
+}
+
+.workspace-table td {
+    padding: 6px 10px; text-align: right; border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text);
+}
+
+.workspace-table tbody tr:hover td { background-color: var(--row-hover); }
+.workspace-table tbody tr:hover td.col-fixed-0 { background-color: var(--row-hover) !important; }
+.workspace-table tbody tr:hover td.col-fixed-1 { background-color: var(--row-hover) !important; }
+
+.workspace-table .num-zero { color: var(--text-secondary); }
+.workspace-table .num-positive { color: var(--green); }
+.workspace-table .num-negative { color: var(--red); }
+.workspace-table .col-subtotal { font-weight: 700; background: rgba(88,166,255,0.05); }
+.workspace-table .col-summary { font-weight: 700; background: rgba(63,185,80,0.06); }
+.workspace-table .col-grand { font-weight: 700; background: rgba(210,153,29,0.08); }
+
+/* Cost center header colors */
+.th-prod { border-bottom-color: var(--prod-color) !important; }
+.th-rd { border-bottom-color: var(--rd-color) !important; }
+.th-as { border-bottom-color: var(--as-color) !important; }
+
+/* Category header colors (料工费) */
+.workspace-table th.th-material { background-color: var(--th-material-bg); color: var(--th-material-text); }
+.workspace-table th.th-labor { background-color: var(--th-labor-bg); color: var(--th-labor-text); }
+.workspace-table th.th-overhead { background-color: var(--th-overhead-bg); color: var(--th-overhead-text); }
+/* Make sure fixed columns also get category colors */
+.workspace-table th.col-fixed-0.th-material,
+.workspace-table th.col-fixed-1.th-material { background-color: var(--th-material-bg) !important; }
+.workspace-table th.col-fixed-0.th-labor,
+.workspace-table th.col-fixed-1.th-labor { background-color: var(--th-labor-bg) !important; }
+.workspace-table th.col-fixed-0.th-overhead,
+.workspace-table th.col-fixed-1.th-overhead { background-color: var(--th-overhead-bg) !important; }
+
+/* ---- Pagination ---- */
+.pagination-bar {
+    background: var(--card); border-top: 1px solid var(--border);
+    padding: 10px 20px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 13px; width: 100%; position: static;
+}
+.pagination-bar .btn { font-size: 12px; }
+.pagination-bar .page-info { color: var(--text-secondary); }
+
+/* ---- Loading ---- */
+.loading-overlay {
+    position: absolute; inset: 0; background: rgba(13,17,23,0.7);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+}
+.spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+    /* 导航下拉菜单 - 新增 */
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom active"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-sun-fill"></i>
+    </button>
+</nav>
+
+<div class="toolbar">
+    <div class="toolbar-left">
+    <select id="periodSelect" class="form-select" style="width:160px" onchange="onPeriodChange()">
+        <optgroup label="视图" id="periodViewGroup">
+            <option value="current">本期（加载中...）</option>
+            <option value="beginning">期初（加载中...）</option>
+            <option value="cumulative">累计（加载中...）</option>
+        </optgroup>
+        <optgroup label="历史期间" id="periodHistoryGroup">
+            <option value="" disabled>加载中...</option>
+        </optgroup>
+    </select>
+    <select id="centerSelect" class="form-select" style="width:150px">
+        <option value="">全部成本中心</option>
+        <option value="生产中心">🏭 生产中心</option>
+        <option value="研发中心">🔬 研发中心</option>
+        <option value="售后中心">🔧 售后中心</option>
+    </select>
+    <input type="text" id="searchInput" class="form-control" placeholder="Ctrl+F 搜索项目编码/名称..." style="width:220px">
+    <button class="btn btn-sm btn-outline-secondary d-none" id="searchBtn" onclick="loadData(1)">🔍</button>
+    <span style="color:var(--text-secondary);font-size:12px;margin-left:8px">
+        共 <strong id="totalCount" style="color:var(--accent)">-</strong> 条
+    </span>
+    <div class="spacer"></div>
+    <div class="btn-group">
+        <button class="btn btn-sm btn-outline-secondary" onclick="saveCurrentView()" title="保存当前列设置到本地">💾 保存视图</button>
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" id="viewDropdownBtn" title="已保存的视图"></button>
+        <ul class="dropdown-menu dropdown-menu-end" id="viewDropdown" style="background:var(--card);color:var(--text);border-color:var(--border);max-height:360px;overflow-y:auto;font-size:13px">
+            <h6 class="dropdown-header" style="color:var(--text-secondary);font-size:11px">已保存的视图</h6>
+            <div id="savedViewsContainer">
+                <span class="dropdown-item-text" style="color:var(--text-secondary);font-size:12px">暂无保存的视图</span>
+            </div>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="#" onclick="event.preventDefault();resetToDefault()" style="color:var(--red);cursor:pointer"><i class="bi bi-arrow-repeat"></i> 恢复系统默认</a></li>
+        </ul>
+    </div>
+    <button class="btn btn-sm btn-outline-primary" id="exportBtn" onclick="openExportModal()">📥 导出</button>
+</div>
+
+<!-- Main Content -->
+<div class="main-layout">
+    <!-- Column Filter Panel -->
+    <div class="filter-panel" id="filterPanel">
+        <div class="filter-actions">
+            <button class="btn btn-sm btn-outline-primary" onclick="selectAllColumns()">全选</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="deselectAllColumns()">全不选</button>
+            <span style="color:var(--text-secondary);font-size:10px;line-height:22px;">|</span>
+            <button class="btn btn-sm btn-outline-info" onclick="expandAllGroups()" title="展开所有列组"><i class="bi bi-chevron-expand"></i></button>
+            <button class="btn btn-sm btn-outline-info" onclick="collapseAllGroups()" title="折叠所有列组"><i class="bi bi-chevron-contract"></i></button>
+        </div>
+        <div id="filterGroups"></div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-area" id="tableArea">
+        <div class="table-wrap">
+            <table class="workspace-table" id="dataTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <div class="loading-overlay" id="loadingOverlay" style="display:none">
+            <div class="spinner"></div>
+        </div>
+        <div class="empty-state" id="emptyState" style="display:none">
+            <div class="icon">📋</div>
+            <p>暂无数据</p>
+            <p style="font-size:12px;color:var(--text-secondary)">cost_summary_v2 表为空，请通过导入功能添加数据</p>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+<div class="pagination-bar" id="paginationBar">
+    <span class="page-info">加载中...</span>
+</div>
+
+<script src="/static/theme.js"></script>
+<script>
+// 主题切换时重建图表
+window.onThemeChanged = function(theme) {
+    if (window.chartPie) { chartPie.dispose(); loadCharts(); }
+};
+
+// ===== State =====
+const WS_VERSION = 'V0.154';  // must match config.js version
+let columnMeta = null;
+let visibleColumns = {};  // field -> true/false
+let columnOrder = [];     // user-defined column order (field names)
+let columnWidths = {};    // user-adjusted column widths (field -> px)
+let currentPage = 1;
+let totalPages = 1;
+let currentPeriod = 'current';
+let currentYearMonth = '';  // 直接指定的会计期间(如'202604')，空=使用current/beginning/cumulative逻辑
+let currentSearch = '';
+let currentCenter = '';
+let savedAllColumns = null;  // backup of all-visible state before center filter
+let currentRows = [];        // current page rows (deprecated: use server sort)
+let currentAllColumns = [];  // current page column list
+let sortField = null;        // current sort field (server-side)
+let sortDir = null;          // 'asc' | 'desc' | null (server-side)
+let currentLimit = 50;       // page size
+
+// ===== Init =====
+// V0.186: 加载期间列表（视图标签 + 历史期间）
+async function loadPeriods() {
+    const fmtYm = (ym) => {
+        if (!ym || ym === '加载中...') return '加载中...';
+        return ym.substring(0,4) + '年' + ym.substring(4,6) + '月';
+    };
+    const sel = document.getElementById('periodSelect');
+    if (!sel) return;
+
+    try {
+        // 1. 加载视图标签（本期/期初/累计对应的 year_month）
+        const results = await Promise.all([
+            fetch('/api/workspace?period=current&limit=1'),
+            fetch('/api/workspace?period=beginning&limit=1'),
+            fetch('/api/workspace?period=cumulative&limit=1'),
+        ]);
+        const labels = await Promise.all(results.map(r => r.json().then(d => d.year_month || '加载中...')));
+        sel.querySelector('option[value="current"]').textContent = '本期（' + fmtYm(labels[0]) + '）';
+        sel.querySelector('option[value="beginning"]').textContent = '期初（' + fmtYm(labels[1]) + '结转）';
+        sel.querySelector('option[value="cumulative"]').textContent = '累计（' + fmtYm(labels[2]) + '）';
+
+        // 2. 加载历史会计期间列表
+        const periodResp = await fetch('/api/periods');
+        const periodData = await periodResp.json();
+        if (periodData.success && periodData.periods) {
+            const histGroup = document.getElementById('periodHistoryGroup');
+            histGroup.innerHTML = '';
+            const currentPeriodYm = periodData.current_period;
+            periodData.periods.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = 'hist:' + p.year_month;
+                const label = fmtYm(p.year_month);
+                const isClosed = p.status === 'CLOSED' ? ' 🔒' : (p.year_month === currentPeriodYm ? ' 📍' : '');
+                opt.textContent = label + (p.status === 'CLOSED' ? '（已关账）' : p.status === 'OPEN' ? '（进行中）' : '');
+                histGroup.appendChild(opt);
+            });
+        }
+    } catch(e) {
+        console.warn('Failed to load periods:', e);
+    }
+}
+
+// 期间切换处理：历史期间 → 设置 year_month，清空 period；视图 → 恢复 period
+function onPeriodChange() {
+    const val = document.getElementById('periodSelect').value;
+    if (val.startsWith('hist:')) {
+        currentYearMonth = val.substring(5);
+        currentPeriod = '';
+    } else {
+        currentYearMonth = '';
+        currentPeriod = val;
+    }
+    currentPage = 1;
+    loadData(1);
+}
+
+
+async function init() {
+    // 从服务器获取应用信息（版本号等）
+    try {
+        const infoResp = await fetch('/info');
+        const info = await infoResp.json();
+        document.getElementById('appVersion').textContent = info.version;
+    } catch(e) {}
+    
+    // V0.186: 动态更新期间选择器标签 + 加载历史期间列表
+    await loadPeriods();
+    await loadColumnMeta();
+    loadColumnPrefs();
+    renderFilterPanel();
+    refreshViewDropdown();
+    await loadData(1);
+    // 窗口大小改变时刷新列宽缓存
+    window.addEventListener('resize', () => {
+        saveCurrentColumnWidths();
+    });
+}
+
+async function loadColumnMeta() {
+    const resp = await fetch('/api/workspace/columns');
+    columnMeta = await resp.json();
+}
+
+function loadColumnPrefs() {
+    const savedVersion = localStorage.getItem('workspace_version');
+    const forceRebuild = (savedVersion !== WS_VERSION);
+    
+    const saved = localStorage.getItem('workspace_columns');
+    if (saved) {
+        try { visibleColumns = JSON.parse(saved); } catch(e) {}
+    }
+    try {
+        const savedOrder = localStorage.getItem('workspace_column_order');
+        if (savedOrder && !forceRebuild) columnOrder = JSON.parse(savedOrder);
+    } catch(e) {}
+    try {
+        const savedWidths = localStorage.getItem('workspace_column_widths');
+        if (savedWidths) columnWidths = JSON.parse(savedWidths);
+    } catch(e) {}
+    
+    // Ensure columnOrder is always complete (build from columnMeta)
+    if (columnMeta) {
+        rebuildColumnOrder();
+        // 合并新列：localStorage 旧配置中没有的列自动设为可见
+        if (Object.keys(visibleColumns).length > 0) {
+            let hasNew = false;
+            columnMeta.groups.forEach(g => {
+                g.columns.forEach(c => {
+                    if (!(c.field in visibleColumns)) {
+                        visibleColumns[c.field] = true;
+                        hasNew = true;
+                    }
+                });
+            });
+            columnMeta.summaries.forEach(s => {
+                if (!(s.field in visibleColumns)) {
+                    visibleColumns[s.field] = true;
+                    hasNew = true;
+                }
+            });
+            if (hasNew) saveColumnPrefs();
+        }
+    }
+    // Default: show all if nothing saved
+    if (Object.keys(visibleColumns).length === 0) resetColumns();
+    
+    // Save version marker
+    localStorage.setItem('workspace_version', WS_VERSION);
+}
+
+// Rebuild columnOrder from columnMeta — merges user customizations with default order
+function rebuildColumnOrder() {
+    const allFields = [];
+    columnMeta.groups.forEach(g => g.columns.forEach(c => allFields.push(c.field)));
+    columnMeta.summaries.forEach(s => allFields.push(s.field));
+    
+    // If columnOrder is empty, just use default order
+    if (columnOrder.length === 0) {
+        columnOrder = [...allFields];
+        return;
+    }
+    
+    // Remove stale entries (fields no longer in meta)
+    columnOrder = columnOrder.filter(f => allFields.includes(f));
+    
+    // Insert missing fields at correct natural positions
+    const existingSet = new Set(columnOrder);
+    for (const f of allFields) {
+        if (existingSet.has(f)) continue;
+        const fidx = allFields.indexOf(f);
+        let insertAt = columnOrder.length;
+        for (let i = columnOrder.length - 1; i >= 0; i--) {
+            const ci = allFields.indexOf(columnOrder[i]);
+            if (ci !== -1 && ci < fidx) { insertAt = i + 1; break; }
+        }
+        if (insertAt === columnOrder.length) {
+            const first = allFields.indexOf(columnOrder[0]);
+            if (first !== -1 && fidx < first) insertAt = 0;
+        }
+        columnOrder.splice(insertAt, 0, f);
+    }
+    
+    console.log('[WS] rebuildColumnOrder: allFields=' + allFields.length + ', columnOrder=' + columnOrder.length);
+}
+
+function saveColumnPrefs() {
+    localStorage.setItem('workspace_columns', JSON.stringify(visibleColumns));
+    localStorage.setItem('workspace_column_order', JSON.stringify(columnOrder));
+}
+function saveColumnWidths() {
+    localStorage.setItem('workspace_column_widths', JSON.stringify(columnWidths));
+}
+
+function resetColumns() {
+    currentCenter = '';
+    savedAllColumns = null;
+    document.getElementById('centerSelect').value = '';
+    visibleColumns = {};
+    columnMeta.groups.forEach(g => {
+        g.columns.forEach(c => { visibleColumns[c.field] = true; });
+    });
+    columnMeta.summaries.forEach(s => { visibleColumns[s.field] = true; });
+    saveColumnPrefs();
+    renderFilterPanel();
+    loadData(currentPage);
+}
+
+// ===== View Save / Restore =====
+function getSavedViews() {
+    try { return JSON.parse(localStorage.getItem('workspace_saved_views') || '{}'); }
+    catch(e) { return {}; }
+}
+
+function saveCurrentView() {
+    const name = prompt('请输入视图名称：', '我的视图');
+    if (!name || !name.trim()) return;
+    const savedViews = getSavedViews();
+    const viewName = name.trim();
+    if (savedViews[viewName] && !confirm(`视图"${viewName}"已存在，是否覆盖？`)) return;
+    savedViews[viewName] = {
+        visibleColumns: { ...visibleColumns },
+        columnOrder: [...columnOrder],
+        columnWidths: { ...columnWidths }
+    };
+    localStorage.setItem('workspace_saved_views', JSON.stringify(savedViews));
+    refreshViewDropdown();
+}
+
+function loadView(name) {
+    const savedViews = getSavedViews();
+    const view = savedViews[name];
+    if (!view) return;
+    visibleColumns = { ...view.visibleColumns };
+    columnOrder = [...(view.columnOrder || [])];
+    columnWidths = { ...(view.columnWidths || {}) };
+    saveColumnPrefs();
+    saveColumnWidths();
+    currentCenter = '';
+    savedAllColumns = null;
+    document.getElementById('centerSelect').value = '';
+    renderFilterPanel();
+    loadData(currentPage);
+    // 关闭下拉菜单
+    try { bootstrap.Dropdown.getInstance(document.getElementById('viewDropdownBtn'))?.hide(); } catch(e) {}
+}
+
+function deleteView(name) {
+    if (!confirm(`确定要删除视图"${name}"吗？`)) return;
+    const savedViews = getSavedViews();
+    delete savedViews[name];
+    localStorage.setItem('workspace_saved_views', JSON.stringify(savedViews));
+    refreshViewDropdown();
+}
+
+function resetToDefault() {
+    if (!confirm('确定要恢复到系统默认视图吗？当前列设置和你保存的视图都将被清除。')) return;
+    localStorage.removeItem('workspace_columns');
+    localStorage.removeItem('workspace_column_order');
+    localStorage.removeItem('workspace_column_widths');
+    localStorage.removeItem('workspace_saved_views');
+    visibleColumns = {};
+    columnOrder = [];
+    columnWidths = {};
+    currentCenter = '';
+    savedAllColumns = null;
+    document.getElementById('centerSelect').value = '';
+    columnMeta.groups.forEach(g => {
+        g.columns.forEach(c => { visibleColumns[c.field] = true; });
+    });
+    columnMeta.summaries.forEach(s => { visibleColumns[s.field] = true; });
+    saveColumnPrefs();
+    renderFilterPanel();
+    refreshViewDropdown();
+    loadData(currentPage);
+    try { bootstrap.Dropdown.getInstance(document.getElementById('viewDropdownBtn'))?.hide(); } catch(e) {}
+}
+
+function refreshViewDropdown() {
+    const container = document.getElementById('savedViewsContainer');
+    const savedViews = getSavedViews();
+    const names = Object.keys(savedViews);
+    if (names.length === 0) {
+        container.innerHTML = '<span class="dropdown-item-text" style="color:var(--text-secondary);font-size:12px">暂无保存的视图</span>';
+        return;
+    }
+    let html = '';
+    names.forEach(name => {
+        const escapedName = name.replace(/'/g, "\\'");
+        html += `<div class="d-flex align-items-center saved-view-item" style="padding:0 4px">
+            <a class="dropdown-item flex-grow-1" href="#" onclick="event.preventDefault();loadView('${escapedName}')" style="cursor:pointer;padding:6px 8px;font-size:13px"><i class="bi bi-eye"></i> ${name}</a>
+            <button class="btn btn-sm text-danger p-1" style="font-size:10px;line-height:1;border:none;background:none" onclick="event.preventDefault();event.stopPropagation();deleteView('${escapedName}')" title="删除视图"><i class="bi bi-trash"></i></button>
+        </div>`;
+    });
+    container.innerHTML = html;
+}
+
+function selectAllColumns() {
+    currentCenter = '';
+    savedAllColumns = null;
+    document.getElementById('centerSelect').value = '';
+    columnMeta.groups.forEach(g => {
+        g.columns.forEach(c => { visibleColumns[c.field] = true; });
+    });
+    columnMeta.summaries.forEach(s => { visibleColumns[s.field] = true; });
+    saveColumnPrefs();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+function deselectAllColumns() {
+    currentCenter = '';
+    savedAllColumns = null;
+    document.getElementById('centerSelect').value = '';
+    columnMeta.groups.forEach(g => {
+        g.columns.forEach(c => { visibleColumns[c.field] = false; });
+    });
+    columnMeta.summaries.forEach(s => { visibleColumns[s.field] = false; });
+    saveColumnPrefs();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+function toggleGroup(groupId, checked) {
+    const group = columnMeta.groups.find(g => g.id === groupId);
+    if (!group) return;
+    group.columns.forEach(c => { visibleColumns[c.field] = checked; });
+    saveColumnPrefs();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+function toggleSummaryGroup(checked) {
+    if (!columnMeta) return;
+    columnMeta.summaries.forEach(s => { visibleColumns[s.field] = checked; });
+    saveColumnPrefs();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+function toggleColumn(field, checked) {
+    visibleColumns[field] = checked;
+    saveColumnPrefs();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+// ===== Cost Center Filter =====
+function filterByCenter(center) {
+    currentCenter = center;
+    if (!center) {
+        // 恢复全部列
+        if (savedAllColumns) {
+            visibleColumns = { ...savedAllColumns };
+            savedAllColumns = null;
+        } else {
+            // 从未筛选过，恢复默认全选
+            columnMeta.groups.forEach(g => {
+                g.columns.forEach(c => { visibleColumns[c.field] = true; });
+            });
+            columnMeta.summaries.forEach(s => { visibleColumns[s.field] = true; });
+        }
+    } else {
+        // 首次切换时保存当前状态
+        if (!savedAllColumns) {
+            savedAllColumns = { ...visibleColumns };
+        }
+        // 隐藏所有明细列，只显示该成本中心的列
+        columnMeta.groups.forEach(g => {
+            g.columns.forEach(c => {
+                visibleColumns[c.field] = (c.cost_center === center);
+            });
+        });
+        // 汇总列始终显示
+        columnMeta.summaries.forEach(s => {
+            visibleColumns[s.field] = true;
+        });
+    }
+    saveColumnPrefs();
+    renderFilterPanel();
+    refreshCheckboxes();
+    loadData(currentPage);
+}
+
+function refreshCheckboxes() {
+    document.querySelectorAll('.filter-item input').forEach(cb => {
+        cb.checked = visibleColumns[cb.dataset.field] || false;
+    });
+    document.querySelectorAll('.filter-group-title input').forEach(cb => {
+        const groupId = cb.dataset.group;
+        // 处理明细列 group
+        const group = columnMeta.groups.find(g => g.id === groupId);
+        if (group) {
+            const allChecked = group.columns.every(c => visibleColumns[c.field]);
+            const noneChecked = group.columns.every(c => !visibleColumns[c.field]);
+            cb.checked = allChecked;
+            cb.indeterminate = !allChecked && !noneChecked;
+        }
+        // 处理汇总列 _summary group（不在 columnMeta.groups 中）
+        if (groupId === '_summary') {
+            const allSumChecked = columnMeta.summaries.every(s => visibleColumns[s.field]);
+            const noneSumChecked = columnMeta.summaries.every(s => !visibleColumns[s.field]);
+            cb.checked = allSumChecked;
+            cb.indeterminate = !allSumChecked && !noneSumChecked;
+        }
+    });
+}
+
+function renderFilterPanel() {
+    const container = document.getElementById('filterGroups');
+    if (!columnMeta) return;
+
+    let html = '';
+    
+    // 明细列 groups — 统一折叠结构
+    columnMeta.groups.forEach(group => {
+        const allChecked = group.columns.every(c => visibleColumns[c.field]);
+        html += `<div class="filter-group">`;
+        html += `<div class="filter-group-title" onclick="toggleGroupCollapse('${group.id}')">`;
+        html += `<span class="arrow" id="arrow_${group.id}">▼</span>`;
+        html += `<input type="checkbox" data-group="${group.id}" ${allChecked ? 'checked' : ''} 
+                 style="accent-color:var(--accent);margin-left:4px" onclick="event.stopPropagation();toggleGroup('${group.id}', this.checked)">`;
+        html += `${group.name} <span style="color:var(--text-secondary);font-weight:400;font-size:11px">(${group.columns.length}项)</span>`;
+        html += `</div>`;
+        html += `<div class="filter-items" id="items_${group.id}">`;
+        group.columns.forEach(c => {
+            const cc = c.cost_center || '';
+            let dotClass = 'dot-none';
+            if (cc === '生产中心') dotClass = 'dot-prod';
+            else if (cc === '研发中心') dotClass = 'dot-rd';
+            else if (cc === '售后中心') dotClass = 'dot-as';
+            const checked = visibleColumns[c.field] !== false;
+            html += `<div class="filter-item" onclick="toggleColumn('${c.field}', ${!checked})">`;
+            html += `<span class="cost-center-dot ${dotClass}"></span>`;
+            html += `<input type="checkbox" data-field="${c.field}" ${checked ? 'checked' : ''}
+                     onclick="event.stopPropagation();toggleColumn('${c.field}', this.checked)">`;
+            html += `<label>${c.label}</label>`;
+            html += `</div>`;
+        });
+        html += `</div></div>`;
+    });
+
+    // 汇总列 — 同明细列折叠结构（去掉独立全选/全不选按钮）
+    const allSumChecked = columnMeta.summaries.every(s => visibleColumns[s.field]);
+    html += `<div class="filter-group">`;
+    html += `<div class="filter-group-title" onclick="toggleGroupCollapse('_summary')">`;
+    html += `<span class="arrow" id="arrow__summary">▼</span>`;
+    html += `<input type="checkbox" data-group="_summary" ${allSumChecked ? 'checked' : ''} 
+             style="accent-color:var(--accent);margin-left:4px" onclick="event.stopPropagation();toggleSummaryGroup(this.checked)">`;
+    html += `汇总列 <span style="color:var(--text-secondary);font-weight:400;font-size:11px">(${columnMeta.summaries.length}项)</span>`;
+    html += `</div>`;
+    html += `<div class="filter-items" id="items__summary">`;
+    columnMeta.summaries.forEach(s => {
+        const checked = visibleColumns[s.field] !== false;
+        html += `<div class="filter-item" onclick="toggleColumn('${s.field}', ${!checked})">`;
+        html += `<input type="checkbox" data-field="${s.field}" ${checked ? 'checked' : ''}
+                 onclick="event.stopPropagation();toggleColumn('${s.field}', this.checked)">`;
+        html += `<label>${s.label}</label>`;
+        html += `</div>`;
+    });
+    html += `</div></div>`;
+
+    container.innerHTML = html;
+}
+
+// ===== Group Collapse Toggle =====
+function toggleGroupCollapse(groupId) {
+    const items = document.getElementById('items_' + groupId);
+    const arrow = document.getElementById('arrow_' + groupId);
+    if (!items) return;
+    const isCollapsed = items.classList.toggle('collapsed');
+    if (arrow) {
+        arrow.classList.toggle('collapsed', isCollapsed);
+    }
+}
+
+function expandAllGroups() {
+    document.querySelectorAll('.filter-items.collapsed').forEach(el => {
+        el.classList.remove('collapsed');
+    });
+    document.querySelectorAll('.filter-group-title .arrow.collapsed').forEach(el => {
+        el.classList.remove('collapsed');
+    });
+}
+
+function collapseAllGroups() {
+    document.querySelectorAll('.filter-items:not(.collapsed)').forEach(el => {
+        el.classList.add('collapsed');
+    });
+    document.querySelectorAll('.filter-group-title .arrow').forEach(el => {
+        el.classList.add('collapsed');
+    });
+}
+
+// ===== Data Loading =====
+async function loadData(page) {
+    currentPage = page;
+    const selVal = document.getElementById('periodSelect').value;
+    currentSearch = document.getElementById('searchInput').value.trim();
+
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    document.getElementById('emptyState').style.display = 'none';
+
+    const params = new URLSearchParams({
+        page: page,
+        limit: currentLimit,
+        search: currentSearch
+    });
+
+    // V0.186: 历史期间传 year_month，视图模式传 period
+    if (selVal.startsWith('hist:')) {
+        params.set('year_month', selVal.substring(5));
+    } else {
+        params.set('period', selVal);
+    }
+
+    // Server-side sort
+    if (sortField && sortDir) {
+        params.set('sort_field', sortField);
+        params.set('sort_dir', sortDir);
+    }
+
+    try {
+        const resp = await fetch('/api/workspace?' + params);
+        const data = await resp.json();
+
+        if (data.error) { alert('错误: ' + data.error); return; }
+
+        totalPages = data.totalPages;
+        document.getElementById('totalCount').textContent = data.total;
+
+        // Store for client-side display
+        currentRows = data.rows;
+        currentAllColumns = data.columns;
+
+        renderTable(data.columns, data.rows);
+        renderPagination(data);
+    } catch(e) {
+        alert('加载失败: ' + e.message);
+    } finally {
+        document.getElementById('loadingOverlay').style.display = 'none';
+    }
+}
+
+// ===== Table Rendering =====
+function renderTable(allColumns, rows) {
+    const thead = document.getElementById('tableHead');
+    const tbody = document.getElementById('tableBody');
+
+    // Determine which columns are visible, respecting user column order
+    let visibleCols = allColumns.filter(c => visibleColumns[c] !== false);
+    // Sort by columnOrder (always complete, rebuilt by loadColumnPrefs)
+    if (columnOrder.length > 0) {
+        const orderMap = {};
+        columnOrder.forEach((f, i) => { orderMap[f] = i; });
+        visibleCols.sort((a, b) => (orderMap[a] ?? 9999) - (orderMap[b] ?? 9999));
+    }
+    const hasData = rows && rows.length > 0;
+
+    if (!hasData && visibleCols.length === 0) {
+        document.getElementById('emptyState').style.display = 'block';
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        return;
+    }
+
+    // Build column info with metadata
+    const colInfo = [];
+    colInfo.push({ field: 'material_code', label: '项目编码', fixed: 0, cls: '', cat: '' });
+    colInfo.push({ field: 'material_name', label: '项目名称', fixed: 1, cls: '', cat: '' });
+
+    visibleCols.forEach(field => {
+        let label = field; let cls = ''; let cat = '';
+        // Look up in groups
+        for (const g of columnMeta.groups) {
+            const c = g.columns.find(x => x.field === field);
+            if (c) {
+                label = c.label;
+                if (c.is_subtotal) cls = 'col-subtotal';
+                cat = 'th-' + g.id;  // th-material / th-labor / th-overhead
+                const cc = c.cost_center || '';
+                if (cc === '生产中心') cls += ' th-prod';
+                else if (cc === '研发中心') cls += ' th-rd';
+                else if (cc === '售后中心') cls += ' th-as';
+                break;
+            }
+        }
+        // Look up in summaries
+        for (const s of columnMeta.summaries) {
+            if (s.field === field) {
+                label = s.label;
+                if (s.section === 'grand') cls = 'col-grand';
+                else cls = 'col-summary';
+                break;
+            }
+        }
+        colInfo.push({ field, label, cls, fixed: -1, cat });
+    });
+
+    // Render header with sort controls
+    let headHTML = '<tr>';
+    colInfo.forEach((ci, idx) => {
+        let extraClass = (ci.cls || '') + ' ' + (ci.cat || '');
+        let style = '';
+        if (ci.fixed >= 0) {
+            extraClass += ci.fixed === 0 ? ' col-fixed col-fixed-0' : ' col-fixed col-fixed-1';
+            // Fixed columns: width controlled by CSS !important — no inline override needed
+        }
+        // Non-fixed columns: user-saved width or default
+        if (!style && columnWidths[ci.field]) {
+            style = `width:${columnWidths[ci.field]}px`;
+        } else if (!style && ci.fixed < 0) {
+            style = 'width:100px;min-width:80px';
+        }
+        const draggable = ci.fixed < 0 ? 'draggable="true"' : '';
+        // 排序指示符
+        let sortIcon = '';
+        const isSortCol = (sortField === ci.field);
+        if (isSortCol && sortDir === 'asc') sortIcon = ' ▲';
+        else if (isSortCol && sortDir === 'desc') sortIcon = ' ▼';
+        else sortIcon = '';
+        const sortable = `data-sort="${ci.field}" style="cursor:pointer;${style}" onclick="handleSortClick('${ci.field}')"`;
+        headHTML += `<th class="${extraClass.trim()}" data-field="${ci.field}" ${draggable} ${sortable}>${ci.label}<span class="sort-indicator">${sortIcon}</span></th>`;
+    });
+    headHTML += '</tr>';
+    thead.innerHTML = headHTML;
+
+    // Attach drag handlers for column reorder
+    setupColumnDrag(thead);
+
+    // Render body (rows already sorted server-side)
+
+    // Render body
+    if (!hasData) {
+        tbody.innerHTML = `<tr><td colspan="${colInfo.length}" style="text-align:center;padding:40px;color:var(--text-secondary)">暂无数据，请先导入</td></tr>`;
+        return;
+    }
+
+    let bodyHTML = '';
+    rows.forEach(row => {
+        bodyHTML += '<tr>';
+        colInfo.forEach(ci => {
+            let val = row[ci.field];
+            let displayVal = '';
+            let cellCls = '';
+
+            if (ci.field === 'material_code') {
+                // 编码列：显示项目编码（如 KWP24021），字体等宽便于辨识
+                displayVal = val || '';
+            } else if (ci.field === 'material_name') {
+                // 名称列：显示项目名称（DB中按规则命名：光伏/面板/涂布/半导体/售后改造/佛山项目）
+                displayVal = val || '';
+            } else {
+                const num = val !== null && val !== undefined ? parseFloat(val) : 0;
+                if (num === 0) {
+                    displayVal = '0';
+                    cellCls = 'num-zero';
+                } else if (num > 0) {
+                    displayVal = num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    cellCls = 'num-positive';
+                } else {
+                    displayVal = num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    cellCls = 'num-negative';
+                }
+            }
+
+            let extraClass = cellCls;
+            if (ci.fixed === 0) extraClass += ' col-fixed col-fixed-0';
+            else if (ci.fixed === 1) extraClass += ' col-fixed col-fixed-1';
+
+            let attrs = '';
+            // 名称列：title 显示完整名称（含编码），供辨识
+            if (ci.field === 'material_name' && val) {
+                const code = row['material_code'] || '';
+                attrs = ` title="${code} — ${val.replace(/"/g, '&quot;')}"`;
+            }
+
+            bodyHTML += `<td class="${extraClass}"${attrs}>${displayVal}</td>`;
+        });
+        bodyHTML += '</tr>';
+    });
+    tbody.innerHTML = bodyHTML;
+    
+    // Save column widths after render (capture current widths)
+    saveCurrentColumnWidths();
+}
+
+// ===== Frontend Sort =====
+function handleSortClick(field) {
+    if (sortField === field) {
+        if (sortDir === 'asc') sortDir = 'desc';
+        else if (sortDir === 'desc') { sortDir = null; sortField = null; }
+    } else {
+        sortField = field;
+        sortDir = 'asc';
+    }
+    // Server-side sort: reload data with sort params
+    loadData(1);
+}
+
+function sortRowsData(rows, field, dir) {
+    if (!rows || rows.length === 0) return rows;
+    const sorted = [...rows];
+    const sample = sorted.slice(0, 10).map(r => r[field]).filter(v => v !== null && v !== undefined);
+    const isNumeric = sample.length > 0 && sample.every(v => typeof v === 'number' || (typeof v === 'string' && /^-?[\d,.]+$/.test(v)));
+    const multiplier = dir === 'asc' ? 1 : -1;
+    sorted.sort((a, b) => {
+        let va = a[field], vb = b[field];
+        if (va === null || va === undefined) va = isNumeric ? -Infinity : '';
+        if (vb === null || vb === undefined) vb = isNumeric ? -Infinity : '';
+        if (isNumeric) {
+            const na = parseFloat(String(va).replace(/,/g, '')) || 0;
+            const nb = parseFloat(String(vb).replace(/,/g, '')) || 0;
+            return (na - nb) * multiplier;
+        } else {
+            return String(va).localeCompare(String(vb), 'zh-CN') * multiplier;
+        }
+    });
+    return sorted;
+}
+
+// ===== Column Drag Reorder =====
+let dragSrcField = null;
+
+function setupColumnDrag(thead) {
+    const ths = thead.querySelectorAll('th[draggable="true"]');
+    ths.forEach(th => {
+        th.addEventListener('dragstart', function(e) {
+            dragSrcField = this.getAttribute('data-field');
+            this.style.opacity = '0.4';
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        th.addEventListener('dragend', function(e) {
+            this.style.opacity = '1';
+            ths.forEach(t => t.style.borderLeft = '');
+        });
+        th.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            this.style.borderLeft = '3px solid var(--accent)';
+        });
+        th.addEventListener('dragleave', function(e) {
+            this.style.borderLeft = '';
+        });
+        th.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.borderLeft = '';
+            const targetField = this.getAttribute('data-field');
+            if (!dragSrcField || dragSrcField === targetField) return;
+
+            // Reorder columnOrder
+            if (columnOrder.length === 0) {
+                // Initialize from current order
+                const allThs = Array.from(thead.querySelectorAll('th[draggable="true"]'));
+                columnOrder = allThs.map(t => t.getAttribute('data-field'));
+            }
+            const srcIdx = columnOrder.indexOf(dragSrcField);
+            const dstIdx = columnOrder.indexOf(targetField);
+            if (srcIdx >= 0 && dstIdx >= 0) {
+                columnOrder.splice(srcIdx, 1);
+                columnOrder.splice(dstIdx, 0, dragSrcField);
+            }
+            saveColumnPrefs();
+            loadData(currentPage);  // Re-render with new order
+        });
+    });
+}
+
+// ===== Column Width Memory =====
+function saveCurrentColumnWidths() {
+    const ths = document.querySelectorAll('#tableHead th[draggable="true"]');
+    let changed = false;
+    ths.forEach(th => {
+        const w = th.offsetWidth;
+        const field = th.getAttribute('data-field');
+        if (field && w > 0 && columnWidths[field] !== w) {
+            columnWidths[field] = w;
+            changed = true;
+        }
+    });
+    if (changed) saveColumnWidths();
+}
+
+// ===== Pagination =====
+function renderPagination(data) {
+    const bar = document.getElementById('paginationBar');
+    let html = '';
+
+    html += `<button class="btn btn-sm btn-outline-secondary" onclick="loadData(1)" ${currentPage <= 1 ? 'disabled' : ''}>⏮</button>`;
+    html += `<button class="btn btn-sm btn-outline-secondary" onclick="loadData(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>◀</button>`;
+
+    html += `<span class="page-info">第 ${data.page} / ${data.totalPages} 页 (共 ${data.total} 条)</span>`;
+
+    html += `<button class="btn btn-sm btn-outline-secondary" onclick="loadData(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>▶</button>`;
+    html += `<button class="btn btn-sm btn-outline-secondary" onclick="loadData(${data.totalPages})" ${currentPage >= data.totalPages ? 'disabled' : ''}>⏭</button>`;
+
+    // Page size
+    html += `<select class="form-select form-select-sm" style="width:80px;margin-left:12px" onchange="changeLimit(this.value)">
+        <option value="20" ${currentLimit===20?'selected':''}>20</option>
+        <option value="50" ${currentLimit===50?'selected':''}>50</option>
+        <option value="100" ${currentLimit===100?'selected':''}>100</option>
+    </select>`;
+
+    bar.innerHTML = html;
+}
+
+function changeLimit(limit) {
+    currentLimit = parseInt(limit);
+    loadData(1);
+}
+
+// ===== Custom Export =====
+function openExportModal() {
+    document.getElementById('exportCurrentPage').textContent = currentPage;
+    document.getElementById('exportMode').value = 'all';
+    document.getElementById('exportUseCurrentFilter').checked = true;
+    renderExportColumnList();
+    const modal = new bootstrap.Modal(document.getElementById('exportModal'));
+    modal.show();
+}
+
+function renderExportColumnList() {
+    const container = document.getElementById('exportColumnList');
+    const groupColors = { material: 'var(--accent)', labor: 'var(--green)', overhead: 'var(--yellow)' };
+    const groupIcons = { material: '📦', labor: '👷', overhead: '⚙' };
+    let html = '';
+    let totalCount = 0;
+    
+    // 固定列
+    html += '<div class="mb-2"><label class="fw-bold" style="font-size:12px;color:var(--text-secondary)">📌 固定列（始终导出）</label></div>';
+    html += '<div class="d-flex gap-3 mb-2"><span style="font-size:12px">✅ 项目编码</span><span style="font-size:12px">✅ 项目名称</span></div>';
+    
+    columnMeta.groups.forEach(group => {
+        totalCount += group.columns.length;
+        html += `<div class="mt-2 d-flex align-items-center gap-2">
+            <label class="fw-bold" style="font-size:12px;color:${groupColors[group.id] || 'var(--text-secondary)'};margin:0">
+                ${groupIcons[group.id] || ''} ${group.name}
+            </label>
+            <span style="color:var(--text-secondary);font-size:10px">${group.columns.length}项</span>
+            <button class="btn btn-sm btn-outline-secondary py-0" style="font-size:10px" onclick="event.preventDefault();exportToggleGroup('${group.id}', true)">全选</button>
+            <button class="btn btn-sm btn-outline-secondary py-0" style="font-size:10px" onclick="event.preventDefault();exportToggleGroup('${group.id}', false)">全不选</button>
+        </div>`;
+        html += '<div class="d-flex flex-wrap gap-1">';
+        group.columns.forEach(c => {
+            const cc = c.cost_center || '';
+            let dotColor = 'var(--text-secondary)';
+            if (cc === '生产中心') dotColor = 'var(--prod-color)';
+            else if (cc === '研发中心') dotColor = 'var(--rd-color)';
+            else if (cc === '售后中心') dotColor = 'var(--as-color)';
+            html += `<div class="form-check form-check-inline" style="margin-right:4px;font-size:12px" data-export-group="${group.id}">
+                <input class="form-check-input export-col-cb" type="checkbox" id="exp_${c.field}" value="${c.field}" checked 
+                       style="accent-color:var(--accent);cursor:pointer">
+                <label class="form-check-label" for="exp_${c.field}" style="cursor:pointer">
+                    <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${dotColor};margin-right:3px;vertical-align:middle"></span>
+                    ${c.label}
+                </label>
+            </div>`;
+        });
+        html += '</div>';
+    });
+    
+    html += `<div class="mt-2 d-flex align-items-center gap-2">
+        <label class="fw-bold" style="font-size:12px;color:var(--text-secondary);margin:0">汇总列</label>
+        <span style="color:var(--text-secondary);font-size:10px">${columnMeta.summaries.length}项</span>
+        <button class="btn btn-sm btn-outline-secondary py-0" style="font-size:10px" onclick="event.preventDefault();exportToggleSummary(true)">全选</button>
+        <button class="btn btn-sm btn-outline-secondary py-0" style="font-size:10px" onclick="event.preventDefault();exportToggleSummary(false)">全不选</button>
+    </div>`;
+    html += '<div class="d-flex flex-wrap gap-1">';
+    columnMeta.summaries.forEach(s => {
+        totalCount++;
+        html += `<div class="form-check form-check-inline" style="margin-right:4px;font-size:12px">
+            <input class="form-check-input export-col-cb" type="checkbox" id="exp_${s.field}" value="${s.field}" checked 
+                   style="accent-color:var(--accent);cursor:pointer">
+            <label class="form-check-label" for="exp_${s.field}" style="cursor:pointer;font-weight:600">${s.label}</label>
+        </div>`;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
+    document.getElementById('exportTotalCount').textContent = totalCount;
+    updateExportCount();
+    
+    // 绑定点击事件更新计数
+    container.querySelectorAll('.export-col-cb').forEach(cb => {
+        cb.addEventListener('change', updateExportCount);
+    });
+}
+
+function updateExportCount() {
+    const count = document.querySelectorAll('.export-col-cb:checked').length;
+    document.getElementById('exportSelectedCount').textContent = count;
+}
+
+function exportSelectAll() {
+    document.querySelectorAll('.export-col-cb').forEach(cb => cb.checked = true);
+    updateExportCount();
+}
+
+function exportDeselectAll() {
+    document.querySelectorAll('.export-col-cb').forEach(cb => cb.checked = false);
+    updateExportCount();
+}
+
+function exportToggleGroup(groupId, checked) {
+    // Use data-export-group attribute on parent
+    document.querySelectorAll(`[data-export-group="${groupId}"] .export-col-cb`).forEach(cb => cb.checked = checked);
+    updateExportCount();
+}
+
+function exportToggleSummary(checked) {
+    // Toggle all summary column checkboxes in export modal
+    // Summary checkboxes don't have data-export-group, but their IDs start with "exp_" and belong to unique fields
+    if (!columnMeta) return;
+    columnMeta.summaries.forEach(s => {
+        const cb = document.getElementById('exp_' + s.field);
+        if (cb) cb.checked = checked;
+    });
+    updateExportCount();
+}
+
+function doExport() {
+    const selectedCols = [];
+    document.querySelectorAll('.export-col-cb:checked').forEach(cb => selectedCols.push(cb.value));
+    
+    if (selectedCols.length === 0) {
+        alert('请至少选择一列导出');
+        return;
+    }
+    
+    const mode = document.getElementById('exportMode').value;
+    const useFilter = document.getElementById('exportUseCurrentFilter').checked;
+    
+    const params = new URLSearchParams({
+        columns: selectedCols.join(','),
+        mode: mode
+    });
+    // V0.186: 历史期间传 year_month
+    const selVal = document.getElementById('periodSelect').value;
+    if (selVal.startsWith('hist:')) {
+        params.set('year_month', selVal.substring(5));
+    } else {
+        params.set('period', selVal);
+    }
+    if (useFilter) params.set('search', currentSearch);
+    if (mode === 'currentPage') {
+        params.set('page', currentPage);
+        params.set('limit', 50);
+    }
+    
+    // 显示进度
+    showExportProgress();
+    
+    fetch('/api/workspace/export/xlsx?' + params.toString())
+        .then(resp => {
+            if (!resp.ok) throw new Error('导出失败: ' + resp.status);
+            return resp.blob();
+        })
+        .then(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const exportSelVal = document.getElementById('periodSelect').value;
+            const periodLabel = exportSelVal.startsWith('hist:') 
+                ? exportSelVal.substring(5).substring(0,4) + '年' + exportSelVal.substring(5).substring(4,6) + '月'
+                : (exportSelVal === 'cumulative' ? '累计' : exportSelVal === 'beginning' ? '期初' : '本期');
+            a.download = `成本汇总_${periodLabel}_${new Date().toISOString().slice(0,10)}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        })
+        .catch(e => { alert(e.message); })
+        .finally(() => { hideExportProgress(); });
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('exportModal'));
+    modal.hide();
+}
+
+function showExportProgress() {
+    let el = document.getElementById('exportProgress');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'exportProgress';
+        el.innerHTML = '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000"><div style="background:var(--card-bg,#fff);color:var(--text);padding:24px 40px;border-radius:8px;text-align:center"><div class="spinner-border text-primary mb-2"></div><div>正在生成导出文件...</div></div></div>';
+        document.body.appendChild(el);
+    }
+    el.style.display = 'block';
+}
+
+function hideExportProgress() {
+    const el = document.getElementById('exportProgress');
+    if (el) el.style.display = 'none';
+}
+
+// ===== Keyboard Shortcuts =====
+document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' && e.key !== 'Escape') return; // 输入框中不触发快捷键
+    // Ctrl+S → 导出
+    if (e.ctrlKey && e.key === 's') { e.preventDefault(); openExportModal(); return; }
+    // Ctrl+K → 管理看板
+    if (e.ctrlKey && e.key === 'k') { e.preventDefault(); window.location.href = '/'; return; }
+    // Ctrl+R → 汇报大屏
+    if (e.ctrlKey && e.key === 'r') { e.preventDefault(); window.location.href = '/report'; return; }
+});
+
+// ===== Search Debounce (300ms) =====
+let searchDebounceTimer = null;
+document.getElementById('searchInput').addEventListener('input', function() {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => loadData(1), 300);
+});
+
+// ===== Event Listeners =====
+document.getElementById('periodSelect').addEventListener('change', () => loadData(1));
+document.getElementById('centerSelect').addEventListener('change', function() { filterByCenter(this.value); });
+
+// ===== Start =====
+init();
+</script>
+
+<!-- Export Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="background:var(--card);color:var(--text);border-color:var(--border)">
+            <div class="modal-header" style="border-color:var(--border)">
+                <h5 class="modal-title"><i class="bi bi-download"></i> 自定义导出</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">导出范围</label>
+                        <select id="exportMode" class="form-select" style="background:var(--input-bg);color:var(--input-text);border-color:var(--border)">
+                            <option value="all">全部数据（全部页）</option>
+                            <option value="currentPage">仅当前页（第 <span id="exportCurrentPage">1</span> 页）</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="exportUseCurrentFilter" checked>
+                            <label class="form-check-label" for="exportUseCurrentFilter">应用当前筛选条件</label>
+                        </div>
+                    </div>
+                </div>
+                <hr style="border-color:var(--border)">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold">选择导出列</span>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="exportSelectAll()">全选</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="exportDeselectAll()">全不选</button>
+                    </div>
+                </div>
+                <div id="exportColumnList" style="max-height:350px;overflow-y:auto;font-size:13px"></div>
+                <hr style="border-color:var(--border)">
+                <div style="font-size:12px;color:var(--text-secondary)">
+                    <span id="exportSelectedCount">0</span> 列已选择 / 共 <span id="exportTotalCount">0</span> 列
+                </div>
+            </div>
+            <div class="modal-footer" style="border-color:var(--border)">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="doExport()">
+                    <i class="bi bi-download"></i> 导出 CSV
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据准备 - 成本分析引擎</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root, [data-theme="dark"] {
+    --bg: #1a1d23; --bg-card: #21252e; --bg-hover: #282c35;
+    --text: #e1e4e8; --text-dim: #8b949e; --accent: #4fc3f7;
+    --green: #66bb6a; --yellow: #ffa726; --red: #ef5350; --purple: #ab47bc;
+    --border: #30363d;
+}
+
+[data-theme="light"] {
+    --bg: #f5f7fa; --bg-card: #ffffff; --bg-hover: rgba(0,0,0,0.04);
+    --text: #212529; --text-dim: #6c757d; --accent: #0969da;
+    --green: #2da44e; --yellow: #bf8700; --red: #cf222e; --purple: #8250df;
+    --border: #dee2e6;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; min-height: 100vh; }
+
+/* 导航 */
+.nav-link-custom { color: rgba(255,255,255,0.7); text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 14px; transition: all .2s; }
+.nav-link-custom:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.nav-link-custom.active { color: #fff; background: rgba(255,255,255,0.15); font-weight: 600; }
+.nav-link-custom.disabled-link { color: rgba(255,255,255,0.3) !important; cursor: not-allowed; pointer-events: none; background: none !important; }
+
+.container-fluid { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+/* 面包屑 */
+.breadcrumb { background: none; padding: 0; margin-bottom: 16px; }
+.breadcrumb a { color: var(--accent); text-decoration: none; }
+.breadcrumb .active { color: var(--text-dim); }
+
+/* 模块选项卡 */
+.module-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid var(--border); }
+.module-tab {
+    padding: 12px 24px; font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    color: var(--text-dim); border-bottom: 2px solid transparent; margin-bottom: -2px;
+    transition: all .2s; background: none; border-top: none; border-left: none; border-right: none;
+}
+.module-tab:hover { color: var(--text); }
+.module-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.module-tab .count { font-size: 0.75rem; color: var(--text-dim); margin-left: 4px; }
+.module-tab.disabled {
+    color: var(--text-dim);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.module-tab.disabled:hover { color: var(--text-dim); }
+
+/* 表卡片 */
+.table-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.table-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; transition: all .2s;
+}
+.table-card:hover { border-color: var(--accent); }
+.table-card .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.table-card .card-title { font-size: 1rem; font-weight: 600; flex: 1; }
+
+/* 状态徽章 */
+.status-badge {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 12px;
+    white-space: nowrap;
+}
+.status-ready { background: rgba(102,187,106,.2); color: var(--green); }
+.status-validated { background: rgba(79,195,247,.2); color: var(--accent); }
+.status-imported { background: rgba(255,167,38,.2); color: var(--yellow); }
+.status-not_imported { background: rgba(139,148,158,.2); color: var(--text-dim); }
+.status-cleaned { background: rgba(171,71,188,.2); color: var(--purple); }
+.status-passed { background: rgba(102,187,106,.2); color: var(--green); }
+.status-failed { background: rgba(239,83,80,.2); color: var(--red); }
+.status-warning { background: rgba(255,167,38,.2); color: var(--yellow); }
+.status-locked { background: rgba(158,158,158,.2); color: #bdbdbd; }
+.status-uploaded { background: rgba(79,195,247,.2); color: var(--accent); }
+
+/* 信息行 */
+.info-row { display: flex; gap: 16px; margin-bottom: 6px; font-size: 0.82rem; }
+.info-row .info-item { color: var(--text-dim); }
+.info-row .info-value { color: var(--text); font-weight: 500; }
+
+/* 进度条 */
+.status-bar { height: 4px; background: var(--bg-hover); border-radius: 2px; margin: 12px 0; overflow: hidden; }
+.status-bar-fill { height: 100%; border-radius: 2px; transition: width .5s ease; }
+.status-bar-fill.ready { background: var(--green); }
+.status-bar-fill.validated { background: var(--accent); }
+.status-bar-fill.imported { background: var(--yellow); }
+.status-bar-fill.not_imported { background: var(--text-dim); }
+
+/* 按钮 */
+.btn-accent { background: var(--accent); color: #111; border: none; font-weight: 600; font-size: 0.85rem; }
+.btn-accent:hover { background: #29b6f6; color: #111; }
+.btn-accent:disabled { opacity: 0.5; }
+.btn-outline-accent { border: 1px solid var(--accent); color: var(--accent); background: transparent; font-size: 0.82rem; }
+.btn-outline-accent:hover { background: var(--accent); color: #111; }
+.btn-sm { padding: 4px 12px; font-size: 0.8rem; }
+.btn-clean { border-color: var(--purple); color: var(--purple); }
+.btn-clean:hover { background: var(--purple); color: #fff; }
+
+.card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* 模态框 */
+.modal-content { background: var(--bg-card); border: 1px solid var(--border); }
+.modal-header { border-bottom: 1px solid var(--border); }
+.modal-footer { border-top: 1px solid var(--border); }
+.modal-title { color: var(--text); font-size: 1rem; }
+
+.form-select, .form-control {
+    background: var(--bg); color: var(--text); border-color: var(--border); font-size: 0.9rem;
+}
+.form-select:focus, .form-control:focus {
+    background: var(--bg); color: var(--text); border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(79,195,247,.15);
+}
+
+/* 上传区 */
+.upload-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 30px 20px;
+    text-align: center; cursor: pointer; transition: all .3s; margin: 12px 0;
+}
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(79,195,247,.05); }
+.upload-zone .icon { font-size: 2.5rem; margin-bottom: 8px; }
+.upload-zone .text { color: var(--text-dim); font-size: 0.85rem; }
+.upload-zone .hint { color: var(--text-dim); font-size: 0.75rem; margin-top: 6px; }
+
+/* 校验结果 */
+.result-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; }
+.summary-card { background: var(--bg-hover); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+.summary-card .value { font-size: 1.4rem; font-weight: 700; }
+.summary-card .label { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+
+.error-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+.error-table th { background: var(--bg-hover); color: var(--text-dim); font-weight: 600; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.75rem; }
+.error-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.badge-block { background: var(--red); color: #fff; padding: 1px 6px; border-radius: 3px; font-size: 0.7rem; }
+.badge-warn { background: var(--yellow); color: #111; padding: 1px 6px; border-radius: 3px; font-size: 0.7rem; }
+
+.preview-table { width: 100%; font-size: 0.78rem; overflow-x: auto; border-collapse: collapse; }
+.preview-table th { background: var(--bg-hover); color: var(--text-dim); font-weight: 600; padding: 6px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); font-size: 0.75rem; }
+.preview-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+
+.spinner-border { color: var(--accent); }
+.note-box { background: rgba(255,167,38,.08); border: 1px solid rgba(255,167,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; color: var(--yellow); margin-bottom: 20px; }
+
+/* 空模块 */
+.empty-module { text-align: center; padding: 48px 20px; color: var(--text-dim); }
+.empty-module .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.3; }
+
+@media (max-width: 768px) {
+    .table-cards { grid-template-columns: 1fr; }
+}
+
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom active"><i class="bi bi-gear"></i> 引擎</a>
+        <a href="/report" class="nav-link-custom"><i class="bi bi-bar-chart"></i> 汇报大屏</a>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="container-fluid">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h4 style="margin:0;">📥 数据准备</h4>
+        <div style="display:flex;align-items:center;gap:12px;">
+            <label style="font-size:0.85rem;color:var(--text-dim);">核算期间</label>
+            <input type="text" class="form-control" id="periodInput" value="" placeholder="如 202605" maxlength="6" style="width:100px;height:34px;">
+            <button class="btn btn-outline-accent btn-sm" onclick="loadTables()">🔄 刷新</button>
+        </div>
+    </div>
+
+    <div class="note-box">
+        <strong>💡 使用说明：</strong>按模块逐表导入 → 校验清洗 → 状态就绪后即可进入关系表计算。<br>
+        每张表独立管理，导入一张、校验一张、清洗一张，互不影响。
+    </div>
+
+    <!-- V0.191: 关账期间警告区域 -->
+    <div id="periodWarning" style="display:none;margin-bottom:12px;padding:10px 16px;background:rgba(239,83,80,.12);border:1px solid var(--red);border-radius:8px;color:var(--red);font-size:0.9rem;">
+        <strong>⚠️ 该期间已关账!</strong> 关账期间的数据已锁定，不允许导入/校验/清洗操作。<br>
+        <span id="warningPeriod"></span> | 引擎状态: <strong id="warningStatus"></strong>
+    </div>
+
+    <!-- 模块选项卡 -->
+    <div class="module-tabs" id="moduleTabs">
+        <button class="module-tab active" data-module="材料费用">📦 材料费用 <span class="count" id="count-material"></span></button>
+        <button class="module-tab" data-module="人工费用">👷 人工费用 <span class="count" id="count-labor"></span></button>
+        <button class="module-tab" data-module="制造费用">🏭 制造费用 <span class="count" id="count-overhead"></span></button>
+        <button class="module-tab" data-module="其他导入">📋 其他导入 <span class="count" id="count-other"></span></button>
+    </div>
+
+    <!-- 表卡片区域 -->
+    <div id="tableCards"><span style="color:var(--text-dim)">加载中...</span></div>
+
+</div>
+
+<!-- 导入模态框 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">📥 导入标准表</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label" style="font-size:0.85rem;color:var(--text-dim);">Excel 文件（.xlsx/.xls，最大 50MB）</label>
+                        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                            <div class="icon">📂</div>
+                            <div class="text" id="uploadText">点击选择文件或拖拽到此区域</div>
+                            <div class="hint">支持 .xlsx、.xls 格式</div>
+                        </div>
+                        <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="onFileSelected(event)">
+                        <div id="fileInfo" style="display:none;margin-top:8px;padding:8px 12px;background:var(--bg-hover);border-radius:6px;font-size:0.85rem;">
+                            <span id="fileName"></span>
+                            <span id="fileSize" style="color:var(--text-dim);margin-left:8px;"></span>
+                            <button class="btn btn-sm btn-outline-accent" style="float:right;" onclick="clearFile()">✕</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-accent w-100" id="importBtn" disabled onclick="doImport()">
+                            🚀 上传并校验
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 条件校验规则展示 -->
+                <div id="conditionalRules" style="display:none;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:10px;border-left:3px solid var(--yellow);">
+                    <div style="font-weight:600;font-size:0.9rem;padding:8px 14px;background:rgba(255,255,255,.02);user-select:none;">
+                        ⚡ 条件校验规则
+                    </div>
+                    <div id="conditionalRulesBody" style="padding:8px 14px;font-size:0.82rem;"></div>
+                </div>
+
+                <!-- 列定义预览（默认折叠） -->
+                <div id="schemaPreview" style="display:none;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+                    <div id="schemaToggle" style="font-weight:600;font-size:0.9rem;padding:10px 14px;cursor:pointer;background:rgba(255,255,255,.02);user-select:none;display:flex;align-items:center;justify-content:space-between;">
+                        <span>📋 列定义预览（期望结构）</span>
+                        <span id="schemaToggleIcon" style="font-size:0.75rem;transition:transform .2s;">▼ 展开</span>
+                    </div>
+                    <div id="schemaColumnsBody" style="display:none;padding:0 14px 10px;"></div>
+                </div>
+
+                <!-- 校验结果 -->
+                <div id="resultContent" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<!-- 历史校验结果回看模态框 -->
+<div class="modal fade" id="historyResultModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="historyModalTitle">历史校验结果</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="historyResultContent">
+                <div style="text-align:center;padding:40px;color:var(--text-dim);">加载中...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 下载进度弹窗 -->
+<div class="modal fade" id="downloadProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="background:#1a1a2e;border:1px solid var(--border);">
+            <div class="modal-body text-center p-4">
+                <h6 class="mb-3" id="progressMsg" style="color:var(--text);">正在生成标注文件...</h6>
+                <div class="progress mb-2" style="height:22px;background:rgba(255,255,255,0.1);">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar"
+                         role="progressbar" style="width:0%;background:var(--accent);">0%</div>
+                </div>
+                <small class="text-muted" id="progressDetail">请勿刷新页面</small>
+                <div id="progressTimer" class="text-muted mt-1" style="font-size:0.75rem;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const PERIOD_INPUT = document.getElementById('periodInput');
+let currentModule = '材料费用';
+let allTables = [];
+let selectedFile = null;
+let currentTableName = null;
+let testMode = { bypass_validation: false };  // V0.95
+const importModal = new bootstrap.Modal(document.getElementById('importModal'));
+
+// 初始化：从 URL 读取期间参数（引擎主页传来），否则默认空
+let periodStatus = null; // 当前期间引擎状态
+const urlParams = new URLSearchParams(location.search);
+const urlPeriod = urlParams.get('period');
+if (urlPeriod) PERIOD_INPUT.value = urlPeriod;
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadConfig();
+  await loadTables();
+});
+
+// V0.191: 检查当前期间是否已关账
+async function checkPeriodStatus() {
+    const period = PERIOD_INPUT.value.trim();
+    if (!period) return;
+    try {
+        const res = await fetch(`/api/periods`);
+        const data = await res.json();
+        if (!data.success) return;
+        const pInfo = (data.periods || []).find(p => p.year_month === period);
+        if (!pInfo) return;
+        const status = pInfo.status || pInfo.engine_status || "IDLE";
+        periodStatus = status;
+        const warnDiv = document.getElementById("periodWarning");
+        if (status === "CLOSED") {
+            document.getElementById("warningPeriod").textContent = "期间: " + period;
+            document.getElementById("warningStatus").textContent = status;
+            warnDiv.style.display = "block";
+        } else {
+            warnDiv.style.display = "none";
+        }
+    } catch (e) {
+        console.warn("检查期间状态失败:", e);
+    }
+}
+
+// V0.95: 加载引擎配置
+async function loadConfig() {
+    try {
+        const res = await fetch('/api/engine/config');
+        const cfg = await res.json();
+        testMode = cfg.testMode || { bypass_validation: false };
+        console.log('[config] testMode:', testMode);
+    } catch (e) {
+        console.warn('加载配置失败:', e);
+    }
+}
+
+// 模块选项卡切换
+document.querySelectorAll('.module-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        if (tab.classList.contains('disabled')) return;
+        document.querySelectorAll('.module-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentModule = tab.dataset.module;
+        renderCards();
+    });
+});
+
+// 拖拽上传
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+});
+
+function onFileSelected(event) {
+    const file = event.target.files[0];
+    if (file) handleFile(file);
+}
+
+function handleFile(file) {
+    if (!file.name.match(/\.(xlsx|xls)$/i)) { alert('请上传 .xlsx 或 .xls 格式文件'); return; }
+    if (file.size > 50 * 1024 * 1024) { alert('文件不能超过 50MB'); return; }
+    selectedFile = file;
+    document.getElementById('fileName').textContent = '📄 ' + file.name;
+    document.getElementById('fileSize').textContent = '(' + formatSize(file.size) + ')';
+    document.getElementById('fileInfo').style.display = 'block';
+    document.getElementById('uploadText').textContent = '已选择文件，点击更换';
+    document.getElementById('uploadZone').style.borderColor = 'var(--accent)';
+    updateImportBtn();
+}
+
+// 下载标注版Excel（SSE进度推送 + 实时进度条）
+function downloadAnnotatedExcel(importId) {
+    var progressModal = new bootstrap.Modal(document.getElementById('downloadProgressModal'));
+    progressModal.show();
+
+    var bar = document.getElementById('progressBar');
+    var msg = document.getElementById('progressMsg');
+    var detail = document.getElementById('progressDetail');
+    var timer = document.getElementById('progressTimer');
+    var startTime = Date.now();
+    var timerInterval = setInterval(function() {
+        var elapsed = Math.floor((Date.now() - startTime) / 1000);
+        timer.textContent = '已等待 ' + elapsed + ' 秒...';
+    }, 1000);
+
+    bar.style.width = '0%';
+    bar.textContent = '0%';
+    bar.className = 'progress-bar progress-bar-striped progress-bar-animated';
+    bar.style.background = 'var(--accent)';
+    msg.textContent = '正在连接...';
+    detail.textContent = '请勿刷新页面';
+
+    var es = new EventSource('/api/engine/imports/' + importId + '/annotated-progress');
+
+    es.onmessage = function(e) {
+        var data = JSON.parse(e.data);
+        bar.style.width = data.percent + '%';
+        bar.textContent = data.percent + '%';
+        msg.textContent = data.message;
+
+        if (data.stage === 'done') {
+            clearInterval(timerInterval);
+            es.close();
+            if (data.cacheId) {
+                detail.textContent = '下载即将开始...';
+                bar.style.background = '#28a745';
+                bar.className = 'progress-bar';
+                bar.textContent = '100%';
+                var a = document.createElement('a');
+                a.href = '/api/engine/annotated-download/' + data.cacheId;
+                a.download = '';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function() { progressModal.hide(); }, 800);
+            } else {
+                detail.textContent = data.message;
+                setTimeout(function() { progressModal.hide(); }, 1500);
+            }
+        }
+
+        if (data.stage === 'error') {
+            clearInterval(timerInterval);
+            es.close();
+            bar.style.background = '#dc3545';
+            bar.className = 'progress-bar bg-danger';
+            bar.textContent = '错误';
+            detail.textContent = data.message;
+            setTimeout(function() { progressModal.hide(); }, 3000);
+        }
+    };
+
+    es.onerror = function() {
+        clearInterval(timerInterval);
+        es.close();
+        bar.style.background = '#dc3545';
+        bar.className = 'progress-bar bg-danger';
+        bar.textContent = '错误';
+        msg.textContent = '连接中断';
+        detail.textContent = '请刷新页面后重试';
+        setTimeout(function() { progressModal.hide(); }, 3000);
+    };
+}
+
+// 查看历史校验结果
+let historyModal = null;
+// V0.163: 当前查看校验的importId，用于一键建立后刷新弹窗
+let currentViewImportId = null;
+
+async function viewImportResult(importId) {
+    currentViewImportId = importId;
+    if (!historyModal) {
+        historyModal = new bootstrap.Modal(document.getElementById("historyResultModal"));
+    }
+    document.getElementById("historyResultContent").innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-dim);">加载中...</div>';
+    historyModal.show();
+
+    try {
+        const res = await fetch("/api/engine/imports/" + importId + "/errors");
+        const data = await res.json();
+        if (data.error) {
+            document.getElementById("historyResultContent").innerHTML = '<div style="color:var(--red);padding:12px;">' + data.error + '</div>';
+            return;
+        }
+
+        const v = data.validation;
+        const sum = v.summary;
+        const success = sum.block_count === 0;
+
+        let html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">' +
+            '<div style="font-size:0.8rem;color:var(--text-dim);">' + data.table_name + ' | ' + data.file_name + ' | ' + new Date(data.imported_at).toLocaleString("zh-CN") + ' | ' + data.row_count.toLocaleString() + ' 行</div>' +
+            '<button class="btn btn-sm" style="background:#dc3545;color:#fff;border:none;white-space:nowrap;" onclick="downloadAnnotatedExcel(' + importId + ')">📥 下载标注版Excel</button>' +
+            '</div>';
+
+        html += '<div class="result-summary">';
+        html += '<div class="summary-card" style="border-color:' + (success ? 'var(--green)' : 'var(--red)') + ';"><div class="value" style="color:' + (success ? 'var(--green)' : 'var(--red)') + ';">' + (success ? '通过' : '阻断') + '</div><div class="label">校验结果</div></div>';
+        html += '<div class="summary-card"><div class="value" style="color:var(--red);">' + (sum.block_count || 0) + '</div><div class="label">阻断</div></div>';
+        html += '<div class="summary-card"><div class="value" style="color:var(--yellow);">' + (sum.warn_count || 0) + '</div><div class="label">警告</div></div>';
+        html += '<div class="summary-card"><div class="value" style="color:var(--accent);">' + (sum.info_count || 0) + '</div><div class="label">提示</div></div>';
+        html += '<div class="summary-card"><div class="value" style="color:var(--green);">' + (sum.valid_rows || 0) + '</div><div class="label">有效 / ' + (sum.total_rows || 0) + ' 总行</div></div>';
+        html += '</div>';
+
+        if (v.error_count > 0 && v.errors) {
+            html += '<div style="max-height:400px;overflow-y:auto;margin-top:12px;"><table class="error-table"><thead><tr><th>级别</th><th>行</th><th>列</th><th>当前值</th><th>说明</th></tr></thead><tbody>';
+            v.errors.forEach(function(e) {
+                const badge = e.level === "block" ? "badge-block" : e.level === "warn" ? "badge-warn" : "";
+                const levelText = e.level === "block" ? "阻断" : e.level === "warn" ? "警告" : "";
+                html += '<tr><td><span class="' + badge + '">' + levelText + '</span></td><td>' + e.row + '</td><td>' + e.column + '</td><td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (e.current_value || "") + '</td><td>' + e.message + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+        } else if (v.error_count === 0) {
+            html += '<div style="text-align:center;padding:20px;color:var(--green);">无校验错误</div>';
+        }
+
+        // V0.162: 查看校验时也展示项目编码清洗报告（含一键建立按钮）
+        if (data.cleanup && data.cleanup.project_code_column) {
+            const cl = data.cleanup;
+            html += '<div style="margin-top:12px;padding:10px 14px;background:rgba(171,71,188,.08);border:1px solid rgba(171,71,188,.25);border-radius:8px;font-size:0.82rem;">';
+            html += '<div style="font-weight:600;color:var(--purple);margin-bottom:4px;">🧹 项目编码清洗报告</div>';
+            html += '<div style="color:var(--text-dim);">列「' + cl.project_code_column + '」→ ';
+            let parts = [];
+            if (cl.cleaned_count > 0) parts.push('<span style="color:var(--green);">' + cl.cleaned_count + ' 条清洗</span>');
+            if (cl.unchanged_count > 0) parts.push(cl.unchanged_count + ' 条一致');
+            if (cl.skipped_count > 0) parts.push('<span style="color:var(--yellow);">' + cl.skipped_count + ' 条空值跳过</span>');
+            if (cl.unmatched_count > 0) parts.push('<span style="color:var(--red);">' + cl.unmatched_count + ' 条无法匹配</span>');
+            html += parts.join(' · ') + '</div>';
+            if (cl.has_unmatched && cl.unmatched_details) {
+                // V0.163: 按编码聚合，并取实际建立状态
+                const grouped = {};
+                cl.unmatched_details.forEach(function(u) {
+                    const key = u.raw;
+                    if (!grouped[key]) grouped[key] = { code: key, rows: [], error: u.error, actual_status: u.actual_status || 'need_create' };
+                    grouped[key].rows.push(u.row);
+                });
+                html += '<div style="margin-top:6px;">';
+                html += '<div style="color:var(--red);font-size:0.78rem;margin-bottom:4px;">⚠️ 以下项目编码在项目信息表中未找到，需要手动建立：</div>';
+                html += '<table style="width:100%;border-collapse:collapse;font-size:0.78rem;">';
+                html += '<tr style="background:rgba(239,83,80,.06);color:var(--text-dim);"><th style="padding:4px 8px;text-align:left;">项目编码</th><th style="padding:4px 8px;text-align:right;">行数</th><th style="padding:4px 8px;">错误信息</th><th style="padding:4px 8px;text-align:center;">操作</th></tr>';
+                Object.values(grouped).forEach(function(g) {
+                    const btnId = 'view_qcbtn_' + g.code.replace(/[^a-zA-Z0-9]/g, '_');
+                    const isCreated = g.actual_status === 'created';
+                    const cellColor = isCreated ? 'var(--green)' : 'var(--red)';
+                    html += '<tr style="border-bottom:1px solid rgba(239,83,80,.1);">'
+                        + '<td style="padding:4px 8px;font-weight:600;color:' + cellColor + ';">' + g.code + '</td>'
+                        + '<td style="padding:4px 8px;text-align:right;">' + g.rows.length + ' 行</td>'
+                        + '<td style="padding:4px 8px;color:var(--text-dim);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + g.error + '</td>'
+                        + '<td style="padding:4px 8px;text-align:center;">'
+                        + (isCreated
+                            ? '<span style="background:var(--green);color:#fff;padding:3px 10px;border-radius:4px;font-size:0.72rem;display:inline-block;">✅ 已建立</span>'
+                            + ' <span style="font-size:0.65rem;color:var(--yellow);display:inline-block;margin-top:2px;">需重新导入</span>'
+                            : '<button id="' + btnId + '" class="btn btn-sm" style="background:var(--accent);color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.72rem;" onclick="quickCreateProject(\'' + g.code + '\',\'' + btnId + '\')">➕ 一键建立</button>')
+                        + '</td></tr>';
+                });
+                html += '</table>';
+                html += '<div style="font-size:0.72rem;color:var(--text-dim);margin-top:4px;">建立后需<span style="color:var(--yellow);">重新导入</span>该表以使清洗生效</div>';
+                html += '</div>';
+            }
+            html += '</div>';
+        }
+
+        document.getElementById("historyResultContent").innerHTML = html;
+    } catch (e) {
+        document.getElementById("historyResultContent").innerHTML = '<div style="color:var(--red);padding:12px;">加载失败: ' + e.message + '</div>';
+    }
+}
+
+// 折叠/展开列定义预览
+function toggleSchemaPreview() {
+    var body = document.getElementById("schemaColumnsBody");
+    var icon = document.getElementById("schemaToggleIcon");
+    if (body.style.display === "none" || body.style.display === "") {
+        body.style.display = "block";
+        icon.textContent = "▲ 收起";
+    } else {
+        body.style.display = "none";
+        icon.textContent = "▼ 展开";
+    }
+}
+
+function clearFile() {
+    selectedFile = null;
+    document.getElementById('fileInfo').style.display = 'none';
+    document.getElementById('uploadText').textContent = '点击选择文件或拖拽到此区域';
+    document.getElementById('uploadZone').style.borderColor = '';
+    document.getElementById('fileInput').value = '';
+    updateImportBtn();
+}
+
+function updateImportBtn() {
+    document.getElementById('importBtn').disabled = !selectedFile;
+}
+
+// 加载所有表
+async function loadTables() {
+    await checkPeriodStatus();
+    try {
+        const period = PERIOD_INPUT.value.trim();
+        const res = await fetch(`/api/engine/tables?period=${period}`);
+        allTables = await res.json();
+        updateModuleCounts();
+        renderCards();
+    } catch (e) {
+        console.error('加载失败:', e);
+        document.getElementById('tableCards').innerHTML = '<span style="color:var(--red)">加载失败: ' + e.message + '</span>';
+    }
+}
+
+function updateModuleCounts() {
+    const modules = { '材料费用': 0, '人工费用': 0, '制造费用': 0, '其他导入': 0 };
+    allTables.forEach(t => { if (modules[t.module] !== undefined) modules[t.module]++; });
+    document.getElementById('count-material').textContent = `(${modules['材料费用']})`;
+    document.getElementById('count-labor').textContent = `(${modules['人工费用']})`;
+    document.getElementById('count-overhead').textContent = `(${modules['制造费用']})`;
+    document.getElementById('count-other').textContent = `(${modules['其他导入']})`;
+}
+
+// 渲染卡片
+function renderCards() {
+    const container = document.getElementById('tableCards');
+    const moduleTables = allTables.filter(t => t.module === currentModule);
+
+    if (moduleTables.length === 0) {
+        container.innerHTML = `
+            <div class="empty-module">
+                <div class="icon">📭</div>
+                <div>「${currentModule}」模块暂无标准表</div>
+                <div style="font-size:0.8rem;margin-top:8px;">ERP 标准表正在逐步导入中，请耐心等待</div>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = moduleTables.map(t => renderCard(t)).join('');
+}
+
+function renderCard(t) {
+    const status = (t.table_status || 'NOT_IMPORTED').toUpperCase();
+    const statusLabels = {
+        'LOCKED':        { text: '🔒 已锁定', cls: 'status-locked' },
+        'CLEANED':       { text: '🧹 已清洗', cls: 'status-cleaned' },
+        'PASSED':        { text: '✅ 校验通过', cls: 'status-passed' },
+        'WARNING':       { text: '⚠️ 有警告', cls: 'status-warning' },
+        'FAILED':        { text: '❌ 有错误', cls: 'status-failed' },
+        'UPLOADED':      { text: '📤 已上传', cls: 'status-uploaded' },
+        'NOT_IMPORTED':  { text: '⬜ 未导入', cls: 'status-not_imported' },
+        'READY':         { text: '✅ 就绪', cls: 'status-ready' },
+        'VALIDATED':     { text: '✔️ 已校验', cls: 'status-validated' },
+        'IMPORTED':      { text: '⚠️ 已导入', cls: 'status-imported' },
+    };
+    const sl = statusLabels[status] || statusLabels['NOT_IMPORTED'];
+
+    const barWidth = {
+        'READY': '100%', 'CLEANED': '8%', 'VALIDATED': '6%', 'IMPORTED': '38%', 'NOT_IMPORTED': '10%'
+    };
+    const barCls = {
+        'READY': 'ready', 'CLEANED': 'validated', 'VALIDATED': 'validated', 'IMPORTED': 'imported', 'NOT_IMPORTED': 'not_imported'
+    };
+
+    const colInfo = t.column_count ? `${t.column_count}列 · ${t.required_count}必填` : '列定义待配置';
+    const rowInfo = t.row_count ? `${t.row_count.toLocaleString()} 行数据` : '暂无数据';
+    const timeInfo = t.imported_at ? new Date(t.imported_at).toLocaleString('zh-CN') : '';
+    const fileName = t.file_name || '';
+
+    // 操作按钮
+    let actions = '';
+    if (status === 'NOT_IMPORTED') {
+        actions = `<button class="btn btn-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">📥 导入数据</button>`;
+    } else if (status === 'FAILED') {
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">🔄 重新上传</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="downloadReport('${t.table_name}', true)">📥 标注版纠错报告</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="downloadReport('${t.table_name}')">📥 校验报告</button>`;
+        }
+        if (testMode.bypass_validation) {
+            actions += `<button class="btn btn-sm" style="background:var(--yellow);color:#111;border:none;font-weight:600;" onclick="bypassTable('${t.table_name}')">⏩ 放行</button>`;
+        }
+    } else if (status === 'WARNING') {
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">🔄 重新上传</button>`;
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="cleanTable('${t.table_name}')">🧹 清洗确认</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="downloadReport('${t.table_name}')">📥 校验报告</button>`;
+        }
+        if (testMode.bypass_validation) {
+            actions += `<button class="btn btn-sm" style="background:var(--yellow);color:#111;border:none;font-weight:600;" onclick="bypassTable('${t.table_name}')">⏩ 放行</button>`;
+        }
+    } else if (status === 'PASSED') {
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">🔄 重新上传</button>`;
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="cleanTable('${t.table_name}')">🧹 清洗确认</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="previewData('${t.table_name}')">👁️ 查看数据</button>`;
+        }
+    } else if (status === 'LOCKED') {
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="unlockTable('${t.table_name}')">🔓 解锁</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="previewData('${t.table_name}')">👁️ 查看数据</button>`;
+        }
+    } else if (status === 'CLEANED' || status === 'READY') {
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">🔄 重新导入</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="previewData('${t.table_name}')">👁️ 查看数据</button>`;
+        }
+        // V0.96: CLEANED但table_cfg_status为FAILED/WARNING时也显示放行按钮
+        if (testMode.bypass_validation && (t.table_cfg_status === 'FAILED' || t.table_cfg_status === 'WARNING')) {
+            actions += `<button class="btn btn-sm" style="background:var(--yellow);color:#111;border:none;font-weight:600;" onclick="bypassTable('${t.table_name}')">⏩ 放行</button>`;
+        }
+    } else {
+        // UPLOADED, VALIDATED, IMPORTED 等中间状态
+        actions += `<button class="btn btn-outline-accent btn-sm" onclick="openImportModal('${t.table_name}','${t.display_name}')">🔄 重新导入</button>`;
+        if (t.latest_import_id) {
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="viewImportResult(${t.latest_import_id})">📋 查看校验</button>`;
+            actions += `<button class="btn btn-outline-accent btn-sm" onclick="downloadReport('${t.table_name}')">📥 校验报告</button>`;
+        }
+    }
+
+    return `
+    <div class="table-card">
+        <div class="card-header">
+            <div class="card-title">${t.display_name || t.table_name}</div>
+            <span class="status-badge ${sl.cls}">${sl.text}</span>
+        </div>
+        <div class="status-bar"><div class="status-bar-fill ${barCls[status]}" style="width:${barWidth[status]}"></div></div>
+        <div class="info-row">
+            <span class="info-item">📊 <span class="info-value">${colInfo}</span></span>
+            <span class="info-item">📄 <span class="info-value">${rowInfo}</span></span>
+        </div>
+        ${fileName ? `<div class="info-row"><span class="info-item">📎 ${fileName}</span></div>` : ''}
+        ${timeInfo ? `<div class="info-row"><span class="info-item">🕐 ${timeInfo}</span></div>` : ''}
+        ${t.description ? `<div class="info-row"><span class="info-item" style="font-size:0.78rem;">💬 ${t.description}</span></div>` : ''}
+        <div class="card-actions">${actions}</div>
+    </div>`;
+}
+
+// 打开导入模态框
+async function openImportModal(tableName, displayName) {
+    currentTableName = tableName;
+    document.getElementById('modalTitle').textContent = `📥 ${displayName || tableName}`;
+    clearFile();
+    document.getElementById('resultContent').style.display = 'none';
+    document.getElementById('schemaPreview').style.display = 'none';
+    document.getElementById('conditionalRules').style.display = 'none';
+
+    // 加载列定义
+    try {
+        const res = await fetch(`/api/engine/schema/${tableName}`);
+        const cols = await res.json();
+        renderSchemaPreview(cols);
+        document.getElementById('schemaPreview').style.display = 'block';
+        
+        // 加载条件校验规则
+        loadConditionalRules(tableName);
+    } catch (e) {
+        console.error('加载列定义失败:', e);
+    }
+
+    document.getElementById("schemaToggle").onclick = toggleSchemaPreview;
+    importModal.show();
+}
+
+// 加载条件校验规则
+async function loadConditionalRules(tableName) {
+    try {
+        const res = await fetch('/api/engine/conditional-rules?table=' + encodeURIComponent(tableName));
+        const rules = await res.json();
+        if (!rules || rules.length === 0) return;
+        
+        const container = document.getElementById('conditionalRules');
+        const body = document.getElementById('conditionalRulesBody');
+        container.style.display = 'block';
+        
+        let html = '';
+        rules.forEach((r, idx) => {
+            const allowedList = r.allowed_values.split(',').map(v => v.trim()).join('、');
+            const levelBadge = r.level === 'block' ? '🔴 阻断' : r.level === 'warn' ? '🟠 警告' : '🟡 提示';
+            html += '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);">' +
+                '<span style="color:var(--yellow);font-weight:600;">规则 ' + (idx+1) + ' ' + levelBadge + '</span><br>' +
+                '<span style="color:var(--text-dim);">当 </span><strong>' + r.condition_column + '</strong> = 「<span style="color:var(--accent);">' + r.condition_value + '</span>」' +
+                '<span style="color:var(--text-dim);"> 时，</span><strong>' + r.target_column + '</strong>' +
+                '<span style="color:var(--text-dim);"> 仅允许：</span><span style="color:var(--green);">' + allowedList + '</span>' +
+                (r.description ? '<br><span style="color:var(--text-dim);font-size:0.78rem;">💡 ' + r.description + '</span>' : '') +
+                '</div>';
+        });
+        body.innerHTML = html;
+    } catch (e) {
+        console.error('加载条件规则失败:', e);
+    }
+}
+
+function renderSchemaPreview(columns) {
+    const div = document.getElementById('schemaColumnsBody');
+    if (columns.length === 0) {
+        div.innerHTML = '<span style="color:var(--text-dim)">该表未定义列结构</span>';
+        return;
+    }
+
+    const requiredCount = columns.filter(c => c.is_required).length;
+    let html = `<div style="margin-bottom:8px;font-size:0.82rem;color:var(--text-dim);">${columns.length} 列 · ${requiredCount} 必填</div>`;
+    html += '<table class="preview-table"><thead><tr><th>#</th><th>列名</th><th>类型</th><th>必填</th><th>规则</th></tr></thead><tbody>';
+    columns.forEach((col, i) => {
+        html += `<tr>
+            <td>${i + 1}</td><td><strong>${col.column_name}</strong></td>
+            <td>${col.column_type || 'NVARCHAR'}</td>
+            <td>${col.is_required ? '✅' : '—'}</td>
+            <td style="color:var(--yellow)">${col.validation_rule || '—'}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    div.innerHTML = html;
+    div.style.display = "none";
+    document.getElementById("schemaToggleIcon").textContent = "▼ 展开";
+  }
+
+// 执行导入
+async function doImport() {
+    if (!selectedFile || !currentTableName) return;
+
+    const period = PERIOD_INPUT.value.trim();
+    const btn = document.getElementById('importBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 校验中...';
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('table_name', currentTableName);
+    formData.append('period', period);
+
+    try {
+        const res = await fetch('/api/engine/import', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (data.error) {
+            showImportResult(false, null, data.error);
+        } else {
+            showImportResult(data.success, data);
+        }
+    } catch (e) {
+        showImportResult(false, null, '网络错误: ' + e.message);
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🚀 上传并校验';
+    loadTables(); // 刷新卡片
+}
+
+function showImportResult(success, data, errorMsg) {
+    const content = document.getElementById('resultContent');
+    content.style.display = 'block';
+
+    if (errorMsg) {
+        content.innerHTML = `<div style="color:var(--red);padding:12px;background:rgba(239,83,80,.1);border-radius:8px;margin-top:12px;">❌ ${errorMsg}</div>`;
+        return;
+    }
+
+    const summary = data.validation.summary;
+    let html = '<hr style="border-color:var(--border);margin:16px 0;">';
+    html += '<div style="font-weight:600;margin-bottom:8px;">📊 校验结果</div>';
+
+    html += `<div class="result-summary">`;
+    html += `<div class="summary-card" style="border-color:${success?'var(--green)':'var(--red)'};">
+        <div class="value" style="color:${success?'var(--green)':'var(--red)'};">${success ? '✅ 通过' : '❌ 阻断'}</div>
+        <div class="label">校验结果</div>
+    </div>`;
+    html += `<div class="summary-card"><div class="value" style="color:var(--red);">${summary.block_count}</div><div class="label">🔴 阻断</div></div>`;
+    html += `<div class="summary-card"><div class="value" style="color:var(--yellow);">${summary.warn_count}</div><div class="label">🟠 警告</div></div>`;
+    html += `<div class="summary-card"><div class="value" style="color:var(--accent);">${summary.info_count}</div><div class="label">🟡 提示</div></div>`;
+    html += `<div class="summary-card"><div class="value" style="color:var(--green);">${summary.valid_rows}</div><div class="label">有效 / ${summary.total_rows} 总行</div></div>`;
+    html += `</div>`;
+
+    html += `<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:8px;">
+        📊 解析: ${data.parsed.rowCount} 行 · Sheet「${data.parsed.sheet}」
+        ${data.import ? ` · <span style="color:var(--green);">✓ 已入库</span>` : ' · <span style="color:var(--red);">阻断未入库</span>'}
+    </div>`;
+
+    // V0.94: 项目编码清洗报告
+    if (data.cleanup && data.cleanup.project_code_column) {
+        const cl = data.cleanup;
+        html += `<div style="margin-top:8px;padding:10px 14px;background:rgba(171,71,188,.08);border:1px solid rgba(171,71,188,.25);border-radius:8px;font-size:0.82rem;">`;
+        html += `<div style="font-weight:600;color:var(--purple);margin-bottom:4px;">🧹 项目编码清洗报告</div>`;
+        html += `<div style="color:var(--text-dim);">列「${cl.project_code_column}」→ `;
+        let parts = [];
+        if (cl.cleaned_count > 0) parts.push(`<span style="color:var(--green);">${cl.cleaned_count} 条清洗</span>`);
+        if (cl.unchanged_count > 0) parts.push(`${cl.unchanged_count} 条一致`);
+        if (cl.skipped_count > 0) parts.push(`<span style="color:var(--yellow);">${cl.skipped_count} 条空值跳过</span>`);
+        if (cl.unmatched_count > 0) parts.push(`<span style="color:var(--red);">${cl.unmatched_count} 条无法匹配</span>`);
+        html += parts.join(' · ') + `</div>`;
+        if (cl.has_unmatched && cl.unmatched_details) {
+            // V0.161: 按项目编码聚合，显示一键建立按钮
+            const grouped = {};
+            cl.unmatched_details.forEach(u => {
+                const key = u.raw;
+                if (!grouped[key]) grouped[key] = { code: key, rows: [], error: u.error };
+                grouped[key].rows.push(u.row);
+            });
+            html += `<div style="margin-top:6px;">`;
+            html += `<div style="color:var(--red);font-size:0.78rem;margin-bottom:4px;">⚠️ 以下项目编码在项目信息表中未找到，需要手动建立：</div>`;
+            html += `<table style="width:100%;border-collapse:collapse;font-size:0.78rem;">`;
+            html += `<tr style="background:rgba(239,83,80,.06);color:var(--text-dim);"><th style="padding:4px 8px;text-align:left;">项目编码</th><th style="padding:4px 8px;text-align:right;">行数</th><th style="padding:4px 8px;">错误信息</th><th style="padding:4px 8px;text-align:center;">操作</th></tr>`;
+            Object.values(grouped).forEach(g => {
+                const btnId = 'qcbtn_' + g.code.replace(/[^a-zA-Z0-9]/g, '_');
+                html += `<tr style="border-bottom:1px solid rgba(239,83,80,.1);">
+                    <td style="padding:4px 8px;font-weight:600;color:var(--red);">${g.code}</td>
+                    <td style="padding:4px 8px;text-align:right;">${g.rows.length} 行</td>
+                    <td style="padding:4px 8px;color:var(--text-dim);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${g.error}</td>
+                    <td style="padding:4px 8px;text-align:center;">
+                        <button id="${btnId}" class="btn btn-sm" style="background:var(--accent);color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:0.72rem;" onclick="quickCreateProject('${g.code}','${btnId}')">➕ 一键建立</button>
+                    </td>
+                </tr>`;
+            });
+            html += `</table>`;
+            html += `<div style="font-size:0.72rem;color:var(--text-dim);margin-top:4px;">建立后需<span style="color:var(--yellow);">重新导入</span>该表以使清洗生效</div>`;
+            html += `</div>`;
+        }
+        html += `</div>`;
+    }
+
+    if (data.validation.error_count > 0) {
+        const preview = data.validation.errors_preview || [];
+        // 条件规则阻断独立展示
+        const condErrors = preview.filter(e => e.message && e.message.includes('不在允许范围'));
+        const otherErrors = preview.filter(e => !condErrors.includes(e));
+        
+        if (condErrors.length > 0) {
+            html += '<div style="margin-top:8px;padding:8px 12px;background:rgba(239,83,80,.08);border-left:3px solid var(--red);border-radius:4px;font-size:0.85rem;">' +
+                '<div style="font-weight:600;color:var(--red);margin-bottom:4px;">⚡ 条件规则冲突（需手动处理）</div>';
+            condErrors.forEach(e => {
+                html += '<div style="color:var(--text-dim);padding:2px 0;">第' + e.row + '行「' + e.column + '」=' + (e.current_value || '(空)') + '，期望：' + (e.expected || '') + '</div>';
+            });
+            html += '</div>';
+        }
+        
+        if (otherErrors.length > 0) {
+        html += `<div style="max-height:300px;overflow-y:auto;"><table class="error-table"><thead><tr>
+            <th>级别</th><th>行</th><th>列</th><th>当前值</th><th>说明</th>
+        </tr></thead><tbody>`;
+        preview.forEach(e => {
+            const badge = e.level === 'block' ? 'badge-block' : e.level === 'warn' ? 'badge-warn' : '';
+            const levelText = e.level === 'block' ? '🔴阻断' : e.level === 'warn' ? '🟠警告' : '🟡';
+            html += `<tr>
+                <td><span class="${badge}">${levelText}</span></td>
+                <td>${e.row}</td><td>${e.column}</td>
+                <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.current_value || ''}</td>
+                <td>${e.message}</td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>`;
+        if (data.validation.error_count > preview.length) {
+            html += `<div style="font-size:0.8rem;color:var(--text-dim);margin-top:6px;">... 还有 ${data.validation.error_count - preview.length} 条，请下载完整报告</div>`;
+        }
+        } // end otherErrors
+    }
+
+    if (data.report_file) {
+        html += `<div style="margin-top:12px;">
+            <a href="/api/engine/errors/${data.period}/${data.table_name}" class="btn btn-accent btn-sm">📥 下载完整纠错报告</a>
+        </div>`;
+    }
+
+    content.innerHTML = html;
+}
+
+// 下载纠错报告（annotated=true 返回标注版 Excel）
+function downloadReport(tableName, annotated) {
+    const period = PERIOD_INPUT.value.trim();
+    const url = `/api/engine/errors/${period}/${tableName}` + (annotated ? '?annotated=1' : '');
+    window.open(url, '_blank');
+}
+
+// V0.95: 测试放行按钮 - 对非严重错误予以放行
+async function bypassTable(tableName) {
+    if (!confirm(
+        '⏩ 确认放行「' + tableName + '」？\n\n' +
+        '⚠️ 此操作会跳过部分校验错误，将表状态标记为"校验通过"。\n' +
+        '⚠️ 仅用于测试阶段，正式上线前请确保数据经过严格校验。\n\n' +
+        '确定继续吗？'
+    )) return;
+
+    try {
+        const period = PERIOD_INPUT.value.trim();
+        const res = await fetch(`/api/engine/tables/${tableName}/bypass-validation`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ period })
+        });
+        const data = await res.json();
+        if (data.error) {
+            alert('放行失败: ' + data.error + (data.hint ? '\n\n提示: ' + data.hint : ''));
+        } else {
+            alert(data.message + '\n\n' + data.note);
+            loadTables(); // 刷新
+        }
+    } catch (e) {
+        alert('放行失败: ' + e.message);
+    }
+}
+
+// 清洗确认（PASSED/WARNING → 直接锁定 LOCKED）
+async function cleanTable(tableName) {
+    if (!confirm(`确认将「${tableName}」清洗并锁定？\n\n⚠️ 锁定后无法修改数据。如需重新导入，需先点击「解锁」。`)) return;
+
+    try {
+        const period = PERIOD_INPUT.value.trim();
+        const res = await fetch(`/api/engine/tables/${tableName}/clean`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({period}) });
+        const data = await res.json();
+        if (data.error) {
+            alert('操作失败: ' + data.error);
+        } else {
+            loadTables(); // 刷新
+        }
+    } catch (e) {
+        alert('操作失败: ' + e.message);
+    }
+}
+
+// 解除锁定（LOCKED → NOT_IMPORTED，允许重新导入）
+async function unlockTable(tableName) {
+    if (!confirm(`确认解锁「${tableName}」？\n\n⚠️ 解锁后状态回到「未导入」，可重新上传数据。`)) return;
+
+    try {
+        const period = PERIOD_INPUT.value.trim();
+        const res = await fetch(`/api/engine/tables/${tableName}/unlock`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({period}) });
+        const data = await res.json();
+        if (data.error) {
+            alert('解锁失败: ' + data.error);
+        } else {
+            loadTables(); // 刷新
+        }
+    } catch (e) {
+        alert('操作失败: ' + e.message);
+    }
+}
+
+// 查看清洗后数据预览
+async function previewData(tableName) {
+    const period = PERIOD_INPUT.value.trim();
+    try {
+        const res = await fetch(`/api/engine/tables/${tableName}/preview?period=${period}&limit=20`);
+        const data = await res.json();
+        if (data.rows.length === 0) {
+            alert('该表暂无数据');
+            return;
+        }
+
+        // 构建预览弹窗
+        let html = `<div style="max-height:60vh;overflow:auto;"><h5>${tableName} — 数据预览</h5>`;
+        html += `<p style="color:var(--text-dim);">共 ${data.total.toLocaleString()} 行 · 显示前 ${data.rows.length} 行</p>`;
+        html += '<table class="preview-table"><thead><tr>';
+        data.columns.forEach(col => { html += `<th>${col}</th>`; });
+        html += '</tr></thead><tbody>';
+        data.rows.forEach(row => {
+            html += '<tr>';
+            data.columns.forEach(col => {
+                html += `<td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${row[col] || ''}</td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+
+        // 使用模态框展示
+        document.getElementById('resultContent').innerHTML = html;
+        document.getElementById('resultContent').style.display = 'block';
+        document.getElementById("schemaToggle").onclick = toggleSchemaPreview;
+    importModal.show();
+    } catch (e) {
+        alert('加载预览失败: ' + e.message);
+    }
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + 'B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + 'KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + 'MB';
+}
+
+// V0.161: 一键建立缺失项目编码
+async function quickCreateProject(code, btnId) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = '⏳ 建立中...';
+
+    try {
+        const resp = await fetch('/api/projects/quick-create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ project_code: code })
+        });
+        const result = await resp.json();
+
+        if (resp.ok && result.success) {
+            btn.textContent = '✅ 已建立';
+            btn.style.background = 'var(--green)';
+            btn.style.cursor = 'default';
+            // V0.163: 如果在查看校验弹窗中，2秒后自动刷新弹窗内容
+            setTimeout(() => {
+                if (currentViewImportId) {
+                    viewImportResult(currentViewImportId);
+                } else {
+                    // 导入结果弹窗中：提示用户重新导入
+                    btn.textContent = '✅ 已建立 需重新导入';
+                    btn.style.background = 'var(--accent)';
+                    btn.disabled = false;
+                    btn.onclick = () => location.reload();
+                }
+            }, 1500);
+        } else if (result.existed) {
+            btn.textContent = '⚠️ 已存在';
+            btn.style.background = 'var(--yellow)';
+            btn.style.color = '#333';
+            btn.disabled = false;
+            setTimeout(() => { btn.textContent = '➕ 一键建立'; btn.style.background = 'var(--accent)'; btn.style.color = '#fff'; }, 2000);
+        } else {
+            btn.textContent = '❌ 失败';
+            btn.style.background = 'var(--red)';
+            btn.disabled = false;
+            setTimeout(() => { btn.textContent = '➕ 重试'; btn.style.background = 'var(--accent)'; }, 2000);
+            console.error('quick-create failed:', result.error);
+        }
+    } catch (e) {
+        btn.textContent = '❌ 网络错误';
+        btn.style.background = 'var(--red)';
+        btn.disabled = false;
+        setTimeout(() => { btn.textContent = '➕ 重试'; btn.style.background = 'var(--accent)'; }, 2000);
+    }
+}
+</script>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

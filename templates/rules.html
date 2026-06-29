@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校验规则编辑器 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root, [data-theme="dark"] {
+    --bg: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #21262d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --orange: #d2991d;
+    --red: #da3633;
+    --border: #30363d;
+    --radius: 6px;
+}
+
+[data-theme="light"] {
+    --bg: #f5f7fa;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #e9ecef;
+    --text: #212529;
+    --text-dim: #6c757d;
+    --green: #2da44e;
+    --blue: #0969da;
+    --orange: #bf8700;
+    --red: #cf222e;
+    --border: #dee2e6;
+    --radius: 6px;
+}
+
+/* Main Layout */
+.main-layout {
+    display: flex; height: calc(100vh - 48px - 50px);
+}
+.left-panel {
+    width: 260px; background: var(--bg-secondary);
+    border-right: 1px solid var(--border); overflow-y: auto;
+}
+.right-panel {
+    flex: 1; overflow-y: auto; padding: 16px;
+}
+
+/* Table List */
+.table-list-item {
+    padding: 10px 14px 10px 28px; cursor: pointer;
+    border-bottom: 1px solid #1a1f2b; transition: background .15s;
+    display: flex; justify-content: space-between; align-items: center;
+    border-left: 3px solid transparent;
+    font-size: 13px;
+}
+.table-list-item:hover { background: var(--bg-tertiary); }
+.table-list-item.active {
+    background: #132238; border-left: 3px solid var(--blue);
+}
+.table-name { font-size: 13px; font-weight: 500; }
+.table-info { font-size: 11px; color: var(--text-dim); }
+.table-col-count { font-size: 11px; color: var(--text-dim); background: var(--bg-tertiary); padding: 2px 8px; border-radius: 10px; }
+
+/* Empty state */
+.empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: var(--text-dim);
+}
+.empty-state i { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
+.empty-state p { font-size: 14px; }
+
+/* Schema Table */
+.schema-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.schema-table th {
+    text-align: left; padding: 8px 10px; background: var(--bg-tertiary);
+    color: var(--text-dim); font-weight: 600; font-size: 12px;
+    position: sticky; top: 0; z-index: 5;
+    border-bottom: 2px solid var(--border);
+}
+.schema-table td {
+    padding: 6px 10px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.schema-table tr:hover td { background: rgba(255,255,255,0.02); }
+.col-name { font-family: 'Consolas', monospace; font-size: 12px; color: var(--blue); }
+.col-type-select {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 6px; border-radius: 4px; font-size: 12px; outline: none;
+}
+.col-type-select:focus { border-color: var(--blue); }
+.check-required {
+    width: 16px; height: 16px; cursor: pointer; accent-color: var(--blue);
+}
+.rule-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px; font-size: 12px; width: 140px; outline: none;
+    font-family: 'Consolas', monospace;
+}
+.rule-input:focus { border-color: var(--blue); }
+.rule-input.has-rule { border-color: #2d6a3f; background: #0d1f11; }
+.desc-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px; font-size: 12px; width: 140px; outline: none;
+}
+.desc-input:focus { border-color: var(--blue); }
+
+/* V0.59: New column-rule fields */
+.check-calc {
+    width: 16px; height: 16px; cursor: pointer; accent-color: #3fb950;
+}
+.requirement-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px; font-size: 12px; width: 200px; outline: none;
+    resize: vertical; min-height: 28px;
+}
+.requirement-input:focus { border-color: var(--blue); }
+.requirement-input.has-requirement { border-color: #2d6a3f; background: #0d1f11; }
+.check-enabled {
+    width: 16px; height: 16px; cursor: pointer; accent-color: #3fb950;
+}
+.severity-select {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 6px; border-radius: 4px; font-size: 12px; outline: none;
+}
+.severity-select:focus { border-color: var(--blue); }
+.severity-select.sev-critical { color: var(--red); border-color: #6b2c30; }
+.severity-select.sev-warning { color: var(--orange); border-color: #6b4a1a; }
+.severity-select.sev-info { color: var(--blue); border-color: #1a3a5c; }
+
+/* wider table for V0.59 */
+.schema-table-v2 { min-width: 1100px; }
+
+/* edit mode toggle */
+.edit-mode-toggle {
+    background: var(--bg-tertiary); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: var(--radius); font-size: 12px;
+    cursor: pointer; color: var(--text-dim); transition: all .15s;
+    display: flex; align-items: center; gap: 5px;
+}
+.edit-mode-toggle:hover { border-color: var(--blue); color: var(--blue); }
+.edit-mode-toggle.active { background: #1a3a5c; border-color: var(--blue); color: var(--text); }
+
+/* Rule Template Dropdown */
+.rule-template-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.rule-tpl-btn {
+    background: none; border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 4px; padding: 2px 5px; font-size: 11px; cursor: pointer;
+    transition: all .15s;
+}
+.rule-tpl-btn:hover { color: var(--blue); border-color: var(--blue); }
+.rule-tpl-menu {
+    display: none; position: absolute; top: 100%; left: 0; z-index: 10;
+    background: var(--bg-tertiary); border: 1px solid var(--border);
+    border-radius: var(--radius); min-width: 160px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.rule-tpl-menu.show { display: block; }
+.rule-tpl-option {
+    padding: 6px 12px; cursor: pointer; font-size: 12px;
+    white-space: nowrap; display: flex; justify-content: space-between; gap: 12px;
+}
+.rule-tpl-option:hover { background: rgba(255,255,255,0.05); }
+.rule-tpl-option .tpl-code { font-family: 'Consolas', monospace; color: var(--green); font-size: 11px; }
+
+/* Unsaved indicator */
+.unsaved-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--orange);
+    display: none; margin-left: 6px;
+}
+.unsaved-dot.show { display: inline-block; }
+
+/* Toast */
+.toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    padding: 10px 24px; border-radius: 8px; font-size: 13px; z-index: 9999;
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+    font-weight: 500;
+}
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+
+.toast.show { opacity: 1; }
+.toast.success { background: #1a3f24; color: #7ee787; border: 1px solid #2d6a3f; }
+.toast.error { background: #3d1418; color: #f7787d; border: 1px solid #6b2c30; }
+
+/* Loading */
+.loading { text-align: center; padding: 40px; color: var(--text-dim); }
+.spin { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--text-dim); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; vertical-align: middle; }
+
+/* Left Nav Items */
+.section-header {
+    padding: 10px 14px 6px; font-size: 11px; font-weight: 600;
+    color: var(--text-dim); letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+    background: transparent;
+}
+.section-header i { font-size: 12px; opacity: 0.7; }
+.nav-item {
+    padding: 10px 14px; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+    transition: all .15s; border-left: 3px solid transparent;
+    border-bottom: 1px solid #1a1f2b;
+    position: relative;
+}
+.nav-item:hover { background: var(--bg-tertiary); }
+.nav-item.active {
+    border-left-color: var(--blue);
+    background: #132238;
+}
+.nav-item.global.active { border-left-color: var(--green); background: #122618; }
+.nav-item.conditional.active { border-left-color: #bc8cff; background: #1a1530; }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-label { font-size: 13px; font-weight: 500; }
+.nav-badge {
+    font-size: 10px; color: var(--text-dim); background: var(--bg-tertiary);
+    padding: 1px 8px; border-radius: 10px; margin-left: auto; font-weight: 600;
+}
+.nav-sub { padding-left: 14px; }
+/* legacy compat */
+.global-list-item { display: none; }
+.global-icon { font-size: 16px; }
+.global-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.global-table th {
+    text-align: left; padding: 8px 10px; background: var(--bg-tertiary);
+    color: var(--text-dim); font-weight: 600; font-size: 12px;
+    border-bottom: 2px solid var(--border);
+}
+.global-table td {
+    padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle;
+}
+.global-table tr:hover td { background: rgba(255,255,255,0.02); }
+.rule-name-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 4px; font-size: 12px; width: 130px; outline: none;
+}
+.rule-name-input:focus { border-color: var(--blue); }
+.field-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 4px; font-size: 12px; width: 110px; outline: none;
+    font-family: 'Consolas', monospace;
+}
+.field-input:focus { border-color: var(--blue); }
+.type-select {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 6px; border-radius: 4px; font-size: 12px; outline: none;
+}
+.type-select:focus { border-color: var(--blue); }
+.rule-value-input {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 4px; font-size: 12px; width: 200px; outline: none;
+    font-family: 'Consolas', monospace;
+}
+.rule-value-input:focus { border-color: var(--blue); }
+.desc-input-g {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 4px; font-size: 12px; outline: none;
+    width: 100%; resize: vertical; font-family: inherit; line-height: 1.5;
+    min-height: 58px;
+}
+.desc-input-g:focus { border-color: var(--blue); }
+.toggle-rule {
+    width: 16px; height: 16px; cursor: pointer; accent-color: var(--green);
+}
+.btn-add-rule {
+    background: none; border: 1px dashed var(--border); color: var(--text-dim);
+    padding: 6px 16px; border-radius: var(--radius); font-size: 12px;
+    cursor: pointer; margin-top: 12px; width: 100%; transition: all .15s;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.btn-add-rule:hover { border-color: var(--blue); color: var(--blue); }
+.btn-del-rule {
+    background: none; border: none; color: var(--red); cursor: pointer;
+    font-size: 16px; padding: 2px 6px; border-radius: 4px; opacity: 0.6;
+    transition: all .15s; line-height: 1;
+}
+.btn-del-rule:hover { opacity: 1; background: rgba(218,54,51,0.15); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rule-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;transition:border-color .2s}
+.rule-card:hover{border-color:#4a6a8a}
+.rule-card.validated{border-left:3px solid var(--green)}
+.rule-card.not-validated{border-left:3px solid var(--orange)}
+.rule-card-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border)}
+.rule-card-title{display:flex;align-items:center;gap:10px}
+.rule-card-name{font-size:14px;font-weight:600}
+.rule-type-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.rule-type-badge.regex{background:#1a3a5c;color:var(--blue)}
+.rule-type-badge.foreign_key{background:#3d1a5c;color:#bc8cff}
+.rule-type-badge.range{background:#3d2a0a;color:var(--orange)}
+.rule-type-badge.required{background:#3d1418;color:var(--red)}
+.rule-card-actions{display:flex;align-items:center;gap:8px}
+.toggle-switch{position:relative;display:inline-block;width:40px;height:22px}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--bg-tertiary);border-radius:22px;transition:.3s;border:1px solid var(--border)}
+.toggle-slider:before{position:absolute;content:"";height:16px;width:16px;left:2px;top:2px;background:var(--text-dim);border-radius:50%;transition:.3s}
+.toggle-switch input:checked+.toggle-slider{background:#1a3f24;border-color:var(--green)}
+.toggle-switch input:checked+.toggle-slider:before{background:var(--green);transform:translateX(18px)}
+.rule-card-body{padding:10px 14px;border-bottom:1px solid var(--border)}
+.rule-card-field{font-size:12px;color:var(--text-dim);margin-bottom:6px}
+.rule-card-field code{background:var(--bg-tertiary);padding:1px 6px;border-radius:3px;font-size:11px;color:var(--blue)}
+.rule-card-desc{font-size:12px;color:var(--text);line-height:1.5;max-height:36px;overflow:hidden}
+.rule-card-value-preview{font-size:11px;font-family:Consolas,monospace;color:var(--green);margin-top:4px;word-break:break-all}
+.rule-card-footer{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+
+.validation-status{font-size:11px}
+.validation-status.valid{color:var(--green)}
+.validation-status.invalid{color:var(--red)}
+.validation-status.pending{color:var(--orange)}
+.validation-status.unknown{color:var(--text-dim)}
+.btn-card-edit{background:none;border:1px solid var(--border);color:var(--blue);padding:4px 14px;border-radius:var(--radius);font-size:12px;cursor:pointer;transition:all .15s}
+.btn-card-edit:hover{background:rgba(88,166,255,0.1);border-color:var(--blue)}
+.btn-card-delete{background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;padding:2px 8px;border-radius:4px;opacity:0.6;transition:all .15s}
+.btn-card-delete:hover{opacity:1;background:rgba(218,54,51,0.15)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal-dialog{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;width:680px;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,#1a3a5c 0%,#0d2137 100%);border-radius:12px 12px 0 0}
+.modal-header h3{margin:0;font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;color:var(--text-dim);font-size:24px;cursor:pointer;padding:0 4px;line-height:1;transition:color .15s}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px}
+.modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border)}
+.modal-footer .btn-save:disabled{opacity:0.4;cursor:not-allowed}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:6px}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-size:13px;outline:none;font-family:inherit}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue)}
+.form-textarea.code{font-family:Consolas,monospace;font-size:13px}
+.form-textarea{resize:vertical;min-height:60px}
+.helper-buttons{display:flex;gap:8px;margin-top:8px}
+.btn-helper{background:var(--bg-tertiary);color:var(--text-dim);border:1px solid var(--border);padding:4px 12px;border-radius:var(--radius);font-size:12px;cursor:pointer;transition:all .15s}
+.btn-helper:hover{color:var(--blue);border-color:var(--blue)}
+.btn-helper.active{color:var(--green);border-color:var(--green);background:#0d1f11}
+.builder-section{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px}
+.builder-section h4{font-size:13px;margin:0 0 12px 0;color:var(--blue)}
+.builder-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.builder-row label{font-size:12px;color:var(--text-dim);white-space:nowrap;min-width:60px}
+.builder-char-checkboxes{display:flex;gap:6px;flex-wrap:wrap}
+.builder-char-checkboxes label{display:flex;align-items:center;gap:3px;font-size:12px;cursor:pointer;padding:3px 8px;border-radius:4px;background:var(--bg-tertiary);transition:all .15s}
+.builder-char-checkboxes label.checked{background:#1a3a5c;color:var(--blue)}
+.builder-char-checkboxes input{display:none}
+.builder-select{background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:var(--radius);font-size:12px}
+.builder-input{background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:var(--radius);font-size:12px;width:80px;text-align:center}
+.builder-preview{font-family:Consolas,monospace;font-size:13px;padding:8px 12px;background:#0d1f11;border:1px solid #2d6a3f;border-radius:var(--radius);color:var(--green);word-break:break-all}
+.builder-preview-title{font-size:11px;color:var(--text-dim);margin-bottom:4px}
+.test-section{margin-bottom:16px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius)}
+.test-section label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:8px}
+.test-row{display:flex;gap:8px;margin-bottom:8px}
+.test-row .form-input{flex:1}
+.btn-test{background:var(--bg-tertiary);color:var(--blue);border:1px solid var(--blue);padding:6px 16px;border-radius:var(--radius);font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-test:hover{background:rgba(88,166,255,0.1)}
+.test-result{font-size:12px;padding:6px 10px;border-radius:4px}
+.test-result.match{background:#0d1f11;color:var(--green)}
+.test-result.no-match{background:#3d1418;color:var(--red)}
+.test-result.error{background:#3d2a0a;color:var(--orange)}
+.btn-validate{background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);padding:6px 16px;border-radius:var(--radius);font-size:13px;cursor:pointer;transition:all .15s}
+.btn-validate:hover{border-color:var(--blue);color:var(--blue)}
+.btn-cancel{background:none;color:var(--text-dim);border:1px solid var(--border);padding:6px 16px;border-radius:var(--radius);font-size:13px;cursor:pointer}
+.btn-cancel:hover{color:var(--text)}
+.template-list{display:none;flex-direction:column;gap:4px;margin-bottom:12px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius)}
+.template-list.show{display:flex}
+.template-item{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:12px;transition:background .15s}
+.template-item:hover{background:var(--bg-tertiary)}
+.template-item .tpl-name{color:var(--text)}
+.template-item .tpl-code{font-family:Consolas,monospace;font-size:11px;color:var(--green)}
+.rule-count-badge{font-size:11px;color:var(--text-dim);background:var(--bg-tertiary);padding:2px 10px;border-radius:10px}
+#modalValidationStatus{font-size:12px;margin-right:auto}
+#modalValidationStatus.valid{color:var(--green)}
+#modalValidationStatus.invalid{color:var(--red)}
+#modalValidationStatus.pending{color:var(--orange)}
+
+/* 清洗规则面板 */
+.cleaning-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.cleaning-header h5{margin:0;color:var(--blue)}
+.cleaning-tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid var(--border)}
+.cleaning-tab{padding:8px 16px;font-size:12px;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.cleaning-tab:hover{color:var(--text)}
+.cleaning-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.cleaning-tab.placeholder{color:#666;cursor:not-allowed}
+.pipeline-wrap{margin-bottom:20px}
+.pipeline-box{display:flex;flex-wrap:wrap;gap:4px}
+.pipeline-step{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;font-size:11px;border:1px solid var(--border);transition:all .2s;cursor:default;position:relative}
+.pipeline-step:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+.pipeline-step .step-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0}
+.pipeline-step .step-num.green{background:#1a3f24;color:var(--green)}
+.pipeline-step .step-num.amber{background:#3d2a0a;color:var(--orange)}
+.pipeline-step .step-num.red{background:#3d1418;color:var(--red)}
+.pipeline-step .step-info{line-height:1.3}
+.pipeline-step .step-name{font-weight:600;font-size:11px}
+.pipeline-step .step-desc{font-size:10px;color:var(--text-dim);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pipeline-step.priority-step{border-color:var(--orange);background:rgba(210,153,29,0.05)}
+.pipeline-step.priority-step .step-name{color:var(--orange)}
+.cleaning-stats{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:100px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+.stat-card .stat-value{font-size:24px;font-weight:600;color:var(--blue)}
+.stat-card .stat-label{font-size:11px;color:var(--text-dim);margin-top:4px}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.amber .stat-value{color:var(--orange)}
+.code-tester{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.code-tester h6{margin:0 0 8px 0;font-size:13px;color:var(--blue)}
+.tester-row{display:flex;gap:8px;margin-bottom:12px}
+.tester-input{flex:1;background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;font-family:Consolas,monospace;outline:none}
+.tester-input:focus{border-color:var(--blue)}
+.btn-tester{background:var(--bg-tertiary);color:var(--blue);border:1px solid var(--blue);padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-tester:hover{background:rgba(88,166,255,0.1)}
+.btn-tester:disabled{opacity:0.4;cursor:not-allowed}
+.test-result-table{width:100%;border-collapse:collapse;font-size:12px}
+.test-result-table th{text-align:left;padding:6px 10px;background:var(--bg-tertiary);color:var(--text-dim);font-weight:600;border-bottom:2px solid var(--border)}
+.test-result-table td{padding:6px 10px;border-bottom:1px solid var(--border)}
+.test-result-table tr:hover td{background:rgba(255,255,255,0.02)}
+.test-result-table code{background:var(--bg-tertiary);padding:1px 6px;border-radius:3px;font-size:11px}
+.badge-match{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:600}
+.badge-match.exact{background:#1a3a5c;color:var(--blue)}
+.badge-match.fixed_code{background:#3d2a0a;color:var(--orange)}
+.badge-match.rd_strip{background:#1a3f24;color:var(--green)}
+.badge-match.hyphen_strip{background:#1a3f24;color:var(--green)}
+.badge-match.numeric{background:#3d1a5c;color:#bc8cff}
+.badge-match.skip{background:var(--bg-tertiary);color:var(--text-dim)}
+.badge-match.unmatched{background:#3d1418;color:var(--red)}
+.tester-hint{font-size:11px;color:var(--text-dim);margin-bottom:8px}
+.nav-sub-item{padding:8px 14px 8px 32px;cursor:pointer;font-size:12px;transition:all .15s;color:var(--text-dim);border-left:3px solid transparent}
+.nav-sub-item:hover{background:var(--bg-tertiary);color:var(--text)}
+.nav-sub-item.active{background:#132238;border-left-color:var(--blue);color:var(--text)}
+.nav-sub-item.placeholder{color:#555;cursor:not-allowed}
+.nav-item.cleaning.active{border-left-color:var(--blue);background:#132238}
+
+
+/* 条件规则表格 */
+.cond-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cond-table th {
+    text-align: left; padding: 8px 10px; background: var(--bg-tertiary);
+    color: var(--text-dim); font-weight: 600; font-size: 12px;
+    border-bottom: 2px solid var(--border); white-space: nowrap;
+}
+.cond-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.cond-table tr:hover td { background: rgba(255,255,255,0.02); }
+.cond-table .editable { cursor: pointer; border-bottom: 1px dashed var(--border); padding: 2px 4px; border-radius: 2px; transition: all .15s; min-width: 40px; display: inline-block; }
+.cond-table .editable:hover { background: rgba(88,166,255,0.1); border-bottom-color: var(--blue); }
+.cond-table .editable.editing { background: var(--bg-tertiary); border: 1px solid var(--blue); border-radius: 4px; cursor: text; }
+.cond-table .editable.editing input,.cond-table .editable.editing select { background: transparent; border: none; color: var(--text); font-size: 12px; padding: 2px; outline: none; width: 100%; font-family: inherit; }
+.cond-table .editable.editing select option { background: var(--bg-tertiary); color: var(--text); }
+.cond-badge { font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 600; }
+.cond-badge.block { background: #3d1418; color: var(--red); }
+.cond-badge.warning { background: #3d2a0a; color: var(--orange); }
+.cond-badge.info { background: #1a3a5c; color: var(--blue); }
+.btn-cond-action {
+    background: none; border: 1px solid var(--border); color: var(--text-dim);
+    padding: 3px 10px; border-radius: 4px; font-size: 11px; cursor: pointer;
+    transition: all .15s; white-space: nowrap;
+}
+.btn-cond-action:hover { border-color: var(--blue); color: var(--blue); }
+.btn-cond-action.danger:hover { border-color: var(--red); color: var(--red); }
+.cond-table-group { margin-bottom: 18px; }
+.cond-table-group-title {
+    font-size: 13px; font-weight: 600; padding: 6px 0; margin-bottom: 6px;
+    color: var(--green); border-bottom: 1px solid #1a3f24;
+    display: flex; align-items: center; gap: 8px;
+}
+.cond-table-group-title code { font-size: 12px; background: var(--bg-tertiary); padding: 2px 8px; border-radius: 4px; color: var(--blue); }
+
+</style>
+</head>
+<body>
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom active"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom" title="关系规则编辑器"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<!-- Toolbar -->
+<div class="toolbar">
+    <div class="toolbar-left">
+        <span class="toolbar-title">校验规则编辑器</span>
+        <span class="toolbar-desc" id="tableInfo">—</span>
+        <span class="unsaved-dot" id="unsavedDot" title="有未保存的修改"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <input type="text" class="search-input" id="searchInput" placeholder="搜索表名..." oninput="filterTables()">
+        <button class="btn-save" id="btnSave" onclick="saveRules()" disabled>
+            <i class="bi bi-check-lg"></i> 保存规则
+        </button>
+    </div>
+</div>
+
+<!-- Main Layout -->
+<div class="main-layout">
+    <!-- Left Panel: Table List -->
+    <div class="left-panel" id="tableList">
+        <!-- 系统规则 -->
+        <div class="section-header"><i class="bi bi-shield-check"></i> 系统规则</div>
+        <div class="nav-item global active" id="globalItem" onclick="selectGlobal()">
+            <i class="bi bi-globe2 nav-icon" style="color:#3fb950"></i>
+            <span class="nav-label">全局规则</span>
+        </div>
+
+        <div class="nav-item cleaning" id="cleaningItem" onclick="selectCleaningRules()">
+            <i class="bi bi-droplet nav-icon" style="color:#58a6ff"></i>
+            <span class="nav-label">清洗规则</span>
+        </div>
+        <div class="nav-sub" id="cleaningSubItems" hidden>
+            <div class="nav-sub-item active" id="cleaner_project" onclick="selectCleaner('project_code_cleaner')">项目编码清洗 (V3.0)</div>
+            <div class="nav-sub-item placeholder" id="cleaner_dept">部门编码清洗 (规划)</div>
+            <div class="nav-sub-item placeholder" id="cleaner_account">科目编码清洗 (规划)</div>
+        </div>
+
+        <div class="nav-item conditional" id="condRulesItem" onclick="selectConditionalRules()">
+            <i class="bi bi-link-45deg nav-icon" style="color:#bc8cff"></i>
+            <span class="nav-label">条件规则</span>
+            <span id="condRuleCount" class="nav-badge">0条</span>
+        </div>
+        <div class="nav-sub" id="condRuleFilterArea" hidden>
+            <select id="condRuleTableFilter" onchange="loadConditionalRules()" style="width:100%;background:var(--bg-tertiary);color:var(--text);border:1px solid var(--border);padding:6px 10px;border-radius:4px;font-size:12px;margin:4px 0 8px;">
+                <option value="">全部标准表</option>
+            </select>
+        </div>
+
+        <!-- 标准表规则 -->
+        <div class="section-header"><i class="bi bi-grid-3x3-gap"></i> 标准表规则</div>
+        <div id="tableItemList" class="loading"><span class="spin"></span>加载中...</div>
+    </div>
+
+    <!-- Right Panel: Schema Editor -->
+    <div class="right-panel" id="schemaPanel">
+        <div class="empty-state">
+            <i class="bi bi-arrow-left-circle"></i>
+            <p>请从左侧选择一张标准表</p>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Rule Edit Modal -->
+<div class="modal-overlay" id="ruleModal" onclick="if(event.target===this)closeRuleModal()">
+<div class="modal-dialog" onclick="event.stopPropagation()">
+<div class="modal-header"><h3>编辑规则：<span id="modalRuleName">-</span></h3><button class="modal-close" onclick="closeRuleModal()">&times;</button></div>
+<div class="modal-body">
+<div class="form-group"><label>规则名称 <span style="color:var(--red)">*</span></label><input type="text" id="modalName" class="form-input" placeholder="如：项目编码格式"></div>
+<div class="form-row">
+<div class="form-group"><label>规则类型</label><select id="modalType" class="form-select" onchange="onModalTypeChange()"><option value="regex">正则表达式 (regex)</option><option value="foreign_key">外键校验 (foreign_key)</option><option value="range">范围校验 (range)</option><option value="required">必填校验 (required)</option></select></div>
+<div class="form-group"><label>应用字段 <span style="color:var(--red)">*</span></label><input type="text" id="modalField" class="form-input" placeholder="project_code"></div>
+</div>
+<div class="form-group" id="modalValueGroup"><label>规则值</label><textarea id="modalValue" class="form-textarea code" rows="2" placeholder="如: /^KW[PFT]\d{5}$/"></textarea>
+<div class="helper-buttons" id="regexHelpers" style="display:none"><button class="btn-helper" id="btnToggleBuilder" onclick="toggleBuilder()">可视化构建</button><button class="btn-helper" onclick="toggleTemplates()">常用模板</button></div></div>
+<div class="form-row" id="modalFKGroup" style="display:none">
+<div class="form-group"><label>参照表 (ref_table)</label><input type="text" id="modalRefTable" class="form-input" placeholder="如: materials"></div>
+<div class="form-group"><label>参照列 (ref_column)</label><input type="text" id="modalRefColumn" class="form-input" placeholder="如: material_code"></div>
+</div>
+<div class="template-list" id="templateList">
+<div class="template-item" onclick="applyTemplateItem('/^KW[PFMTWSH]\d{5}[LR]?$/i')"><span class="tpl-name">KW项目编码格式</span><span class="tpl-code">/^KW[PFMTWSH]\d{5}[LR]?$/i</span></div>
+<div class="template-item" onclick="applyTemplateItem('/^KWP\d{5}[LR]?$/i')"><span class="tpl-name">KWP光伏编码</span><span class="tpl-code">/^KWP\d{5}[LR]?$/i</span></div>
+<div class="template-item" onclick="applyTemplateItem('/^KWF\d{5}[LR]?$/i')"><span class="tpl-name">KWF面板编码</span><span class="tpl-code">/^KWF\d{5}[LR]?$/i</span></div>
+<div class="template-item" onclick="applyTemplateItem('>0')"><span class="tpl-name">金额大于0</span><span class="tpl-code">&gt;0</span></div>
+<div class="template-item" onclick="applyTemplateItem('>=0')"><span class="tpl-name">金额大于等于0</span><span class="tpl-code">&gt;=0</span></div>
+<div class="template-item" onclick="applyTemplateItem('length:50')"><span class="tpl-name">字段长度50</span><span class="tpl-code">length:50</span></div>
+<div class="template-item" onclick="applyTemplateItem('length:100')"><span class="tpl-name">字段长度100</span><span class="tpl-code">length:100</span></div>
+</div>
+<div class="builder-section" id="regexBuilder" style="display:none">
+<h4>正则表达式可视化构建器</h4>
+<div class="builder-row"><label>前缀</label><input type="text" class="builder-input" id="rbPrefix" value="KW" oninput="buildRegexFromUI()" style="width:80px"></div>
+<div class="builder-row"><label>产品类型</label><div class="builder-char-checkboxes" id="rbChars">
+<label class="checked" data-char="P"><span>P(光伏)</span></label>
+<label class="checked" data-char="F"><span>F(面板)</span></label>
+<label class="checked" data-char="M"><span>M(售后)</span></label>
+<label class="checked" data-char="T"><span>T(涂布)</span></label>
+<label class="checked" data-char="W"><span>W(半导体)</span></label>
+<label class="checked" data-char="S"><span>S(半导体)</span></label>
+<label class="checked" data-char="H"><span>H(佛山)</span></label>
+</div></div>
+<div class="builder-row"><label>数字位数</label><input type="number" class="builder-input" id="rbDigits" value="5" min="1" max="10" oninput="buildRegexFromUI()"></div>
+<div class="builder-row"><label>方向后缀</label><select class="builder-select" id="rbDirection" onchange="buildRegexFromUI()">
+<option value="[LR]?" selected>L或R(可选)</option><option value="L">仅L(左件)</option><option value="R">仅R(右件)</option><option value="">无方向</option>
+</select></div>
+<div class="builder-row"><label>大小写</label><select class="builder-select" id="rbCase" onchange="buildRegexFromUI()">
+<option value="i" selected>不区分大小写 (/i)</option><option value="">区分大小写</option>
+</select></div>
+<div class="builder-preview-title">实时预览</div><div class="builder-preview" id="rbPreview">/^KW[PFMTWSH]\d{5}[LR]?$/i</div>
+</div>
+<div class="builder-section" id="rangeBuilder" style="display:none">
+<h4>范围值设置</h4>
+<div class="form-row"><div class="form-group"><label>最小值</label><input type="number" id="rbMin" class="form-input" placeholder="如: 0" oninput="buildRangeFromUI()"></div>
+<div class="form-group"><label>最大值</label><input type="number" id="rbMax" class="form-input" placeholder="如: 999999" oninput="buildRangeFromUI()"></div></div>
+<div class="builder-preview-title">预览</div><div class="builder-preview" id="rbRangePreview">0,999999</div>
+</div>
+<div class="test-section" id="testSection">
+<label>规则测试</label>
+<div class="test-row"><input type="text" id="testInput" class="form-input" placeholder="输入测试值（多个值用逗号分隔）"><button class="btn-test" onclick="testRule()">测试</button></div>
+<div id="testResult" class="test-result" style="display:none"></div>
+</div>
+<div class="form-group"><label>规则说明 <span style="color:var(--text-dim);font-weight:400;">（管理员维护用）</span></label><textarea id="modalDesc" class="form-textarea" rows="4" placeholder="用自然语言描述该规则的判断逻辑"></textarea></div>
+</div>
+<div class="modal-footer"><span id="modalValidationStatus" class="validation-status unknown">尚未验证</span><button class="btn-validate" onclick="validateCurrentRule()">验证规则</button><button class="btn-save" id="btnModalSave" onclick="saveModalRule()" disabled>保存</button><button class="btn-cancel" onclick="closeRuleModal()">取消</button></div>
+</div></div>
+<script>
+// ===== DIAGNOSTIC: show loading stage =====
+window._diag=document.getElementById('tableItemList');if(window._diag)window._diag.innerHTML='<div class="empty-state" style="padding:20px"><p style="color:#0a0">JS已加载</p><p style="font-size:11px;color:var(--text-dim);">正在初始化...</p></div>';
+window.onerror=function(m,s,l,c,e){var d=document.getElementById('tableItemList');if(d)d.innerHTML='<div class="empty-state" style="padding:10px"><p style="color:var(--red);font-size:13px;font-weight:bold">JS 错误</p><p style="font-size:11px;color:var(--text-dim);word-break:break-all">'+m+'</p><p style="font-size:10px;color:#888">'+s+':'+l+'</p></div>';return false};
+
+let allTables=[],currentTable=null,currentView='table',currentSchema=null,originalSchema=null,hasChanges=!1
+let globalRules=[],originalGlobalRules=null,hasGlobalChanges=!1,modalRuleIndex=-1,modalRule=null,modalValidated=!1
+let currentColumnRules={},editMode=!1 // V0.59: column rules data + edit mode
+window._ruleValidationResults = {}
+
+function updateSaveButton(){var e=document.getElementById('btnSave'),t=document.getElementById('unsavedDot'),n='global'===currentView&&hasGlobalChanges||'table'===currentView&&hasChanges;e.disabled=!n,n?t.classList.add('show'):t.classList.remove('show')}
+function toggleEditMode(){editMode=!editMode;var e=document.getElementById('btnEditMode');e&&(e.classList.toggle('active',editMode),e.innerHTML=editMode?'<i class="bi bi-pencil-square"></i> 编辑中':'<i class="bi bi-eye"></i> 查看模式');renderSchema()}
+
+async function loadTables(){try{var n=document.getElementById('tableItemList');n.innerHTML='<div class="empty-state" style="padding:20px"><p>正在请求 API...</p></div>';var e=await fetch('/api/rules/tables');if(!e.ok)throw new Error('HTTP '+e.status);allTables=await e.json();n.innerHTML='<div class="empty-state" style="padding:20px"><p style="color:#0a0">数据已加载: '+allTables.length+' 张表</p></div>';renderTableList()}catch(e){var t=document.getElementById('tableItemList');t.innerHTML='<div class="empty-state" style="padding:20px"><p style="color:var(--red);font-size:13px;">加载失败</p><p style="font-size:12px;color:var(--text-dim);">'+e.message+'</p><button class="btn-save" style="margin-top:8px" onclick="loadTables()">重试</button></div>',showToast('加载表清单失败: '+e.message,'error')}}
+function renderTableList(){var e=document.getElementById('searchInput').value.toLowerCase(),t=allTables.filter(function(t){return t.table_name.toLowerCase().includes(e)||(t.display_name||'').toLowerCase().includes(e)}),n=document.getElementById('tableItemList');if(0===t.length){n.innerHTML='<div class="empty-state" style="padding:30px"><p>无匹配结果</p></div>';return}var a='';t.forEach(function(e){var t=e.table_name===currentTable&&'table'===currentView?' active':'';a+='<div class="table-list-item'+t+'" onclick="selectTable(\''+e.table_name+'\')"><div><div class="table-name">'+(e.display_name||e.table_name)+'</div><div class="table-info">'+(e.module||'')+'</div></div><span class="table-col-count">'+e.column_count+'列</span></div>'}),n.innerHTML=a}
+function filterTables(){renderTableList()}
+async function selectTable(e){if(currentView='table',document.getElementById('globalItem').classList.remove('active'),document.getElementById('condRulesItem').classList.remove('active'),document.getElementById('condRuleFilterArea').hidden=!0,hasChanges&&!confirm('当前表有未保存的修改，切换将丢失。确定切换吗？'))return;currentTable=e,hasChanges=!1,updateSaveButton(),renderTableList();try{var t=await fetch('/api/rules/schema/'+encodeURIComponent(e));currentSchema=await t.json(),originalSchema=JSON.parse(JSON.stringify(currentSchema));var n=await fetch('/api/column-rules/'+encodeURIComponent(e));var cr=await n.json();currentColumnRules={};(cr.rules||[]).forEach(function(r){currentColumnRules[r.column_name]=r});currentSchema.forEach(function(c){var r=currentColumnRules[c.column_name];if(r){c.include_in_calc=r.include_in_calc!==!1;c.validation_requirement=r.validation_requirement||'';c.rule_enabled=r.rule_enabled===!0;c.severity=r.severity||'warning'}else{c.include_in_calc=!0;c.validation_requirement='';c.rule_enabled=!1;c.severity='warning'}});document.getElementById('tableInfo').textContent=e+' ('+currentSchema.length+'列)',renderSchema()}catch(e){showToast('加载列定义失败: '+e.message,'error')}}
+function renderSchema(){var e=document.getElementById('schemaPanel');if(!currentSchema||0===currentSchema.length){e.innerHTML='<div class="empty-state"><p>该表无列定义</p></div>';return}
+var h='<div style="overflow-x:auto"><table class="schema-table schema-table-v2"><thead><tr>';
+h+='<th style="width:130px">列名</th><th style="width:110px">数据类型</th><th style="width:45px">必填</th>';
+h+='<th style="width:55px">纳入计算</th><th style="width:170px">校验规则</th>';
+h+='<th style="width:210px">校验要求</th><th style="width:45px">启用</th><th style="width:80px">严重度</th><th>描述</th></tr></thead><tbody>';
+var types=['NVARCHAR','VARCHAR','INT','FLOAT','DECIMAL','MONEY','DATE','DATETIME','BIT'];
+var tpls=[{l:'金额>0',c:'>0'},{l:'金额>=0',c:'>=0'},{l:'金额非零',c:'!=0'},{l:'长度<=50',c:'length:50'},{l:'长度<=100',c:'length:100'},{l:'KWF编码格式',c:'/^KWF[0-9]{5}[LR]?$/'}];
+var disabled=editMode?'':' disabled';
+currentSchema.forEach(function(c,i){
+h+='<tr>';
+h+='<td><span class="col-name">'+(c.column_name||'')+'</span></td>';
+h+='<td><select class="col-type-select" onchange="onFieldChange('+i+')" data-field="column_type" data-idx="'+i+'"'+disabled+'>';
+types.forEach(function(t){h+='<option value="'+t+'"'+(c.column_type===t?' selected':'')+'>'+t+'</option>'});
+h+='</select></td>';
+h+='<td style="text-align:center"><input type="checkbox" class="check-required" onchange="onFieldChange('+i+')" data-field="is_required" data-idx="'+i+'"'+(c.is_required?' checked':'')+disabled+'></td>';
+h+='<td style="text-align:center"><input type="checkbox" class="check-calc" onchange="onFieldChange('+i+')" data-field="include_in_calc" data-idx="'+i+'"'+(c.include_in_calc?' checked':'')+disabled+'></td>';
+var hasRule=c.validation_rule&&c.validation_rule.trim(),ruleCls=hasRule?' has-rule':'';
+h+='<td><div class="rule-template-wrap"><input type="text" class="rule-input'+ruleCls+'" value="'+(c.validation_rule||'')+'" oninput="onFieldChange('+i+')" data-field="validation_rule" data-idx="'+i+'" placeholder="如: >0"'+disabled+'><button class="rule-tpl-btn" onclick="toggleRuleMenu(event,'+i+')" title="规则模板"'+(editMode?'':' disabled')+'>VT</button><div class="rule-tpl-menu" id="ruleMenu_'+i+'">';
+tpls.forEach(function(t){h+='<div class="rule-tpl-option" onclick="applyTemplate('+i+',\''+t.c+'\');closeAllMenus();"><span>'+t.l+'</span><span class="tpl-code">'+t.c+'</span></div>'});
+h+='</div></div></td>';
+var hasReq=c.validation_requirement&&c.validation_requirement.trim(),reqCls=hasReq?' has-requirement':'';
+h+='<td><textarea class="requirement-input'+reqCls+'" oninput="onFieldChange('+i+')" data-field="validation_requirement" data-idx="'+i+'" placeholder="如：金额必须>0，不能为空"'+disabled+'>'+(c.validation_requirement||'')+'</textarea></td>';
+h+='<td style="text-align:center"><input type="checkbox" class="check-enabled" onchange="onFieldChange('+i+')" data-field="rule_enabled" data-idx="'+i+'"'+(c.rule_enabled?' checked':'')+disabled+'></td>';
+var sev=c.severity||'warning',sevCls=' sev-'+sev;
+h+='<td><select class="severity-select'+sevCls+'" onchange="onFieldChange('+i+')" data-field="severity" data-idx="'+i+'"'+disabled+'>';
+h+='<option value="critical"'+(sev==='critical'?' selected':'')+'>critical 严重</option>';
+h+='<option value="warning"'+(sev==='warning'?' selected':'')+'>warning 提醒</option>';
+h+='<option value="info"'+(sev==='info'?' selected':'')+'>info 信息</option>';
+h+='</select></td>';
+h+='<td><input type="text" class="desc-input" value="'+(c.description||'')+'" oninput="onFieldChange('+i+')" data-field="description" data-idx="'+i+'" placeholder="列说明"'+disabled+'></td>';
+h+='</tr>'});
+h+='</tbody></table></div>';
+var toolbar='<div style="margin-bottom:10px;display:flex;align-items:center;gap:10px"><button class="edit-mode-toggle'+(editMode?' active':'')+'" id="btnEditMode" onclick="toggleEditMode()">'+(editMode?'<i class="bi bi-pencil-square"></i> 编辑中':'<i class="bi bi-eye"></i> 查看模式')+'</button></div>';
+e.innerHTML=toolbar+h}
+function onFieldChange(e){var t=document.querySelectorAll('.schema-table tbody tr')[e];if(!t)return;var n=t.querySelector('[data-field="column_type"]'),a=t.querySelector('[data-field="is_required"]'),o=t.querySelector('[data-field="validation_rule"]'),i=t.querySelector('[data-field="description"]'),l=t.querySelector('[data-field="include_in_calc"]'),r=t.querySelector('[data-field="validation_requirement"]'),u=t.querySelector('[data-field="rule_enabled"]'),s=t.querySelector('[data-field="severity"]');currentSchema[e].column_type=n?n.value:currentSchema[e].column_type,currentSchema[e].is_required=a?a.checked:currentSchema[e].is_required,currentSchema[e].validation_rule=o?o.value:currentSchema[e].validation_rule,currentSchema[e].description=i?i.value:currentSchema[e].description,currentSchema[e].include_in_calc=l?l.checked:currentSchema[e].include_in_calc,currentSchema[e].validation_requirement=r?r.value:currentSchema[e].validation_requirement,currentSchema[e].rule_enabled=u?u.checked:currentSchema[e].rule_enabled;if(s){currentSchema[e].severity=s.value;s.className='severity-select sev-'+s.value}r&&r.classList.toggle('has-requirement',!!r.value.trim()),o&&o.classList.toggle('has-rule',!!o.value.trim()),checkChanges()}
+function checkChanges(){hasChanges=originalSchema?JSON.stringify(currentSchema)!==JSON.stringify(originalSchema):!1,updateSaveButton()}
+function toggleRuleMenu(e,t){e.stopPropagation(),closeAllMenus();var n=document.getElementById('ruleMenu_'+t);n&&n.classList.toggle('show')}
+function applyTemplate(e,t){var n=document.querySelectorAll('.schema-table tbody tr')[e];if(n){var a=n.querySelector('[data-field="validation_rule"]');a&&(a.value=t,onFieldChange(e))}}
+function closeAllMenus(){document.querySelectorAll('.rule-tpl-menu.show').forEach(function(e){return e.classList.remove('show')})}
+
+async function saveRules(){if(!hasChanges||!currentTable)return;var e=document.getElementById('btnSave');e.disabled=!0,e.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:1.5px;"></span> 保存中...';try{var t=await fetch('/api/rules/schema/'+encodeURIComponent(currentTable),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({columns:currentSchema})}),n=await t.json();if(!t.ok){showToast('保存列定义失败: '+(n.error||'未知错误'),'error');return}var cRules=currentSchema.map(function(c){return{table_name:currentTable,column_name:c.column_name,include_in_calc:c.include_in_calc!==!1,validation_requirement:c.validation_requirement||'',calc_formula:c.validation_rule||'',rule_enabled:c.rule_enabled===!0,severity:c.severity||'warning'}});var r=await fetch('/api/column-rules/'+encodeURIComponent(currentTable),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rules:cRules})}),m=await r.json();r.ok?(originalSchema=JSON.parse(JSON.stringify(currentSchema)),hasChanges=!1,updateSaveButton(),showToast('规则已保存（'+n.column_count+'列定义 + '+m.count+'列规则）','success')):showToast('保存列规则失败: '+(m.error||'未知错误'),'error')}catch(e){showToast('保存失败: '+e.message,'error')}e.disabled=!hasChanges,e.innerHTML='<i class="bi bi-check-lg"></i> 保存规则'}
+
+
+// ========== GLOBAL RULES - CARD UI ==========
+function selectGlobal(){if(hasChanges&&'table'===currentView){if(!confirm('当前表有未保存的修改，切换将丢失。确定切换吗？'))return;hasChanges=!1,updateSaveButton()}currentView='global',currentTable=null,currentSchema=null,document.getElementById('globalItem').classList.add('active'),document.getElementById('condRulesItem').classList.remove('active'),document.getElementById('condRuleFilterArea').hidden=!0,document.querySelectorAll('#tableItemList .table-list-item.active').forEach(function(e){e.classList.remove('active')}),document.getElementById('tableInfo').textContent='全局校验规则',loadGlobalRules()}
+
+async function loadGlobalRules(){try{var e=await fetch('/api/rules/global'),t=await e.json();globalRules=t.rules||[],originalGlobalRules=JSON.parse(JSON.stringify(globalRules)),hasGlobalChanges=!1,updateSaveButton(),renderGlobalCards()}catch(e){document.getElementById('schemaPanel').innerHTML='<div class="empty-state"><p style="color:var(--red);font-size:13px;">加载失败</p><p style="font-size:12px;color:var(--text-dim);">'+e.message+'</p><button class="btn-save" style="margin-top:8px" onclick="loadGlobalRules()">重试</button></div>',showToast('加载全局规则失败: '+e.message,'error')}}
+
+function escHtml(e){if(!e)return'';return e.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function getValidationStatus(e){var t=window._ruleValidationResults&&window._ruleValidationResults[e];if(!t)return{cls:'unknown',text:'未验证'};return t.valid?{cls:'valid',text:'已验证通过'}:{cls:'invalid',text:'验证失败: '+(t.errors||[]).join('; ')}}
+
+function getTypeBadge(e){var t={regex:'正则',foreign_key:'外键',range:'范围',required:'必填'};return'<span class="rule-type-badge '+e+'">'+(t[e]||e)+'</span>'}
+
+function renderGlobalCards(){var e=document.getElementById('schemaPanel');if(!e)return;var t='<div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;"><h5 style="margin:0;color:var(--green);">全局校验规则</h5><span class="rule-count-badge">'+globalRules.length+'条</span></div>';0===globalRules.length?t+='<div class="empty-state"><i class="bi bi-shield-check"></i><p>暂无全局规则，点击下方添加</p></div>':globalRules.forEach(function(e,n){var a=e.enabled!==!1,o=getValidationStatus(e.id||'rule_'+n),i=e.rule_value||'';i.length>60&&(i=i.substring(0,60)+'...'),t+='<div class="rule-card'+(o.cls==='valid'?' validated':'')+(o.cls==='invalid'?' not-validated':'')+'"><div class="rule-card-header"><div class="rule-card-title"><span class="rule-card-name">'+(e.name||'未命名规则')+'</span>'+getTypeBadge(e.rule_type)+'</div><div class="rule-card-actions"><label class="toggle-switch"><input type="checkbox"'+(a?' checked':'')+' onchange="toggleGlobalRule('+n+')"><span class="toggle-slider"></span></label><button class="btn-card-delete" onclick="deleteGlobalRule('+n+')" title="删除">&times;</button></div></div><div class="rule-card-body"><div class="rule-card-field">应用字段: <code>'+(e.field_name||'-')+'</code></div><div class="rule-card-desc">'+(e.description||'无描述')+'</div>'+(i?'<div class="rule-card-value-preview">'+escHtml(i)+'</div>':'')+'</div><div class="rule-card-footer"><span class="validation-status '+o.cls+'">'+o.text+'</span><button class="btn-card-edit" onclick="openRuleModal('+n+')">编辑详情</button></div></div>'}),t+='<button class="btn-add-rule" onclick="addGlobalRule()"><i class="bi bi-plus-lg"></i> 添加规则</button>',e.innerHTML=t}
+
+function toggleGlobalRule(e){globalRules[e].enabled=!globalRules[e].enabled,checkGlobalChanges()}
+
+// ========== MODAL ==========
+function openRuleModal(e){modalRuleIndex=e,modalRule=JSON.parse(JSON.stringify(globalRules[e]));var t=modalRule.rule_type||'regex';modalValidated=!!(window._ruleValidationResults&&window._ruleValidationResults[modalRule.id||'rule_'+e]&&window._ruleValidationResults[modalRule.id||'rule_'+e].valid),document.getElementById('modalRuleName').textContent=modalRule.name||'未命名',document.getElementById('modalName').value=modalRule.name||'',document.getElementById('modalType').value=t,document.getElementById('modalField').value=modalRule.field_name||'',document.getElementById('modalValue').value=modalRule.rule_value||'',document.getElementById('modalDesc').value=modalRule.description||'',document.getElementById('modalRefTable').value=modalRule.ref_table||'',document.getElementById('modalRefColumn').value=modalRule.ref_column||'',onModalTypeChange(),'regex'===t&&modalRule.rule_value&&parseRegexToBuilder(modalRule.rule_value),'range'===t&&modalRule.rule_value&&parseRangeToBuilder(modalRule.rule_value),updateModalValidationUI(),updateModalSaveBtn(),document.getElementById('ruleModal').classList.add('show')}
+
+function closeRuleModal(){document.getElementById('ruleModal').classList.remove('show'),modalRuleIndex=-1,modalRule=null,modalValidated=!1}
+
+function onModalTypeChange(){var e=document.getElementById('modalType').value,t=document.getElementById('modalValueGroup'),n=document.getElementById('regexHelpers'),a=document.getElementById('modalFKGroup'),o=document.getElementById('regexBuilder'),i=document.getElementById('rangeBuilder'),l=document.getElementById('testSection');'foreign_key'===e?(t.style.display='none',a.style.display='flex',o.style.display='none',i.style.display='none',l.style.display='none'):'required'===e?(t.style.display='none',a.style.display='none',o.style.display='none',i.style.display='none',l.style.display='none'):'range'===e?(t.style.display='block',n.style.display='none',a.style.display='none',o.style.display='none',i.style.display='flex',l.style.display='block'):(t.style.display='block',n.style.display='flex',a.style.display='none',o.style.display='none',i.style.display='none',l.style.display='block')}
+
+function updateModalValidationUI(){var e=document.getElementById('modalValidationStatus'),t=modalRule.id||'rule_'+modalRuleIndex,n=window._ruleValidationResults&&window._ruleValidationResults[t];n?n.valid?(e.className='validation-status valid',e.textContent='已验证通过'):(e.className='validation-status invalid',e.textContent='验证失败: '+(n.errors||[]).join('; ')):(e.className='validation-status unknown',e.textContent='尚未验证')}
+
+function updateModalSaveBtn(){document.getElementById('btnModalSave').disabled=!modalValidated}
+
+function readModalValues(){var e=document.getElementById('modalType').value;modalRule.name=document.getElementById('modalName').value.trim(),modalRule.field_name=document.getElementById('modalField').value.trim(),modalRule.rule_type=e,modalRule.description=document.getElementById('modalDesc').value.trim(),'foreign_key'===e?(modalRule.rule_value='',modalRule.ref_table=document.getElementById('modalRefTable').value.trim(),modalRule.ref_column=document.getElementById('modalRefColumn').value.trim()):'required'===e?(modalRule.rule_value='',modalRule.ref_table='',modalRule.ref_column=''):'range'===e?(modalRule.rule_value=document.getElementById('modalValue').value.trim(),modalRule.ref_table='',modalRule.ref_column=''):(modalRule.rule_value=document.getElementById('modalValue').value.trim(),modalRule.ref_table='',modalRule.ref_column='')}
+
+async function validateCurrentRule(){readModalValues();var e=document.getElementById('btnModalSave'),t=document.getElementById('modalValidationStatus');e.disabled=!0,t.className='validation-status pending',t.textContent='验证中...';try{var n=await fetch('/api/rules/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rule:modalRule})}),a=await n.json();if(a.valid){modalValidated=!0;var o=modalRule.id||'rule_'+modalRuleIndex;window._ruleValidationResults=window._ruleValidationResults||{},window._ruleValidationResults[o]=a,t.className='validation-status valid',t.textContent='验证通过!'}else modalValidated=!1,t.className='validation-status invalid',t.textContent='验证失败: '+(a.errors||[]).join('; ');updateModalSaveBtn()}catch(e){modalValidated=!1,t.className='validation-status invalid',t.textContent='验证异常: '+e.message,updateModalSaveBtn()}}
+
+function saveModalRule(){if(!modalValidated)return showToast('请先验证规则','error'),void 0;if(modalRuleIndex<0)return;readModalValues(),globalRules[modalRuleIndex]=JSON.parse(JSON.stringify(modalRule)),checkGlobalChanges(),renderGlobalCards(),closeRuleModal(),showToast('规则已更新','success')}
+
+function addGlobalRule(){var e={id:'rule_'+Date.now(),name:'新规则',description:'',field_name:'project_code',rule_type:'regex',rule_value:'',enabled:!0,ref_table:'',ref_column:''};globalRules.push(e),checkGlobalChanges(),renderGlobalCards(),setTimeout(function(){openRuleModal(globalRules.length-1)},100)}
+
+function deleteGlobalRule(e){if(!confirm('确定要删除规则 \\\"'+(globalRules[e].name||'未命名')+'\\\" 吗？'))return;globalRules.splice(e,1),checkGlobalChanges(),renderGlobalCards()}
+
+// ========== VISUAL REGEX BUILDER ==========
+function toggleBuilder(){var e=document.getElementById('regexBuilder');e.style.display='none'===e.style.display?'block':'none'}
+
+function toggleTemplates(){var e=document.getElementById('templateList');e.classList.toggle('show')}
+
+function applyTemplateItem(e){document.getElementById('modalValue').value=e;try{parseRegexToBuilder(e)}catch(t){}}
+
+function buildRegexFromUI(){var e=document.getElementById('rbPrefix').value||'',t=[],n=document.querySelectorAll('#rbChars label.checked');n.forEach(function(e){t.push(e.getAttribute('data-char'))});var a='['+t.join('')+']',o=document.getElementById('rbDigits').value||'5',i=document.getElementById('rbDirection').value,l=document.getElementById('rbCase').value,r='/^'+e+a+'\\\\d{'+o+'}'+i+'$/'+l;document.getElementById('rbPreview').textContent=r,document.getElementById('modalValue').value=r}
+
+function parseRegexToBuilder(e){if(!e||!e.startsWith('/'))return;var t=e;try{var n=e.match(/^\/(.+)\/([a-z]*)$/);n&&(t=n[1])}catch(e){}var a=t.match(/^\^([A-Za-z]+)/);a&&(document.getElementById('rbPrefix').value=a[1]);var o=t.match(/\[([^\]]+)\]/);if(o){var i=o[1].split('');document.querySelectorAll('#rbChars label').forEach(function(e){e.classList.remove('checked')}),i.forEach(function(e){var t=document.querySelector('#rbChars label[data-char="'+e+'"]');t&&t.classList.add('checked')})}var l=t.match(/\\d\{(\d+)\}/);l&&(document.getElementById('rbDigits').value=l[1]);var r=t.match(/(\[LR\]\?|L|R)\$$/);r?document.getElementById('rbDirection').value=r[1]:document.getElementById('rbDirection').value='';var s=e.match(/\/([a-z]*)$/);s&&s[1].includes('i')?document.getElementById('rbCase').value='i':document.getElementById('rbCase').value='';buildRegexFromUI()}
+
+function buildRangeFromUI(){var e=document.getElementById('rbMin').value,t=document.getElementById('rbMax').value,n=e+','+t;document.getElementById('rbRangePreview').textContent=n,document.getElementById('modalValue').value=n}
+
+function parseRangeToBuilder(e){if(!e)return;var t=e.split(',');t.length>=2&&(document.getElementById('rbMin').value=t[0].trim(),document.getElementById('rbMax').value=t[1].trim(),buildRangeFromUI())}
+
+// ========== REGEX BUILDER CLICK ==========
+document.addEventListener('click',function(e){var t=e.target.closest('#rbChars label');t&&(e.preventDefault(),t.classList.toggle('checked'),buildRegexFromUI())})
+
+// ========== TEST ==========
+async function testRule(){var e=document.getElementById('testInput').value.trim();if(!e)return;readModalValues();var t=document.getElementById('testResult');t.style.display='block',t.className='test-result',t.textContent='测试中...';try{var n=await fetch('/api/rules/test-regex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pattern:modalRule.rule_value||'',value:e})}),a=await n.json();if(a.error){t.className='test-result error',t.textContent='错误: '+a.error;return}var o=a.results||[],i='';o.forEach(function(e){i+='<div style="margin-bottom:4px"><strong>'+escHtml(e.value)+'</strong> &rarr; '+(e.match?'<span style="color:var(--green)">MATCH</span>':'<span style="color:var(--red)">NO MATCH</span>')+'</div>'}),t.innerHTML=i,t.className=o.every(function(e){return e.match})?'test-result match':'test-result no-match'}catch(e){t.className='test-result error',t.textContent='错误: '+e.message}}
+
+// ========== CHECK CHANGES ==========
+function checkGlobalChanges(){hasGlobalChanges=JSON.stringify(globalRules)!==JSON.stringify(originalGlobalRules),updateSaveButton()}
+
+// ========== SAVE GLOBAL RULES ==========
+async function saveGlobalRules(){if(!hasGlobalChanges)return;var e=document.getElementById('btnSave');e.disabled=!0,e.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:1.5px;"></span> 保存中...';try{var t=await fetch('/api/rules/global',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rules:globalRules})}),n=await t.json();t.ok?(originalGlobalRules=JSON.parse(JSON.stringify(globalRules)),hasGlobalChanges=!1,updateSaveButton(),showToast('全局规则已保存（'+n.count+'条）','success')):showToast('保存失败: '+(n.error||'未知错误'),'error')}catch(e){showToast('保存失败: '+e.message,'error')}updateSaveButton()}
+
+// ========== SAVE OVERRIDE ==========
+var _origSaveRules=saveRules;saveRules=function(){return'global'===currentView?saveGlobalRules():'table'===currentView?_origSaveRules():null}
+
+
+// ========== 清洗规则管理 ==========
+let cleaningConfig=null,cleaningStats=null,currentCleaner='project_code_cleaner'
+
+async function selectCleaningRules(){if(hasChanges&&'table'===currentView){if(!confirm('当前表有未保存的修改，切换将丢失。确定切换吗？'))return;hasChanges=!1,updateSaveButton()}
+currentView='cleaning',currentTable=null,currentSchema=null,document.getElementById('cleaningItem').classList.add('active'),document.getElementById('globalItem').classList.remove('active'),document.getElementById('condRulesItem').classList.remove('active'),document.getElementById('condRuleFilterArea').hidden=!0,document.querySelectorAll('#tableItemList .table-list-item.active').forEach(function(e){e.classList.remove('active')}),document.getElementById('tableInfo').textContent='清洗规则 — 数据编码标准化',document.getElementById('cleaningSubItems').hidden=!1,loadCleaningRules()}
+
+async function loadCleaningRules(){var e=document.getElementById('schemaPanel');e.innerHTML='<div class="loading"><span class="spin"></span>加载中...</div>';try{var t=await fetch('/api/rules/cleaning/pipeline'),n=await t.json();cleaningConfig=n.config,cleaningStats=n.stats,renderCleaningRules()}catch(e){document.getElementById('schemaPanel').innerHTML='<div class="empty-state"><p style="color:var(--red);font-size:13px;">加载失败</p><p style="font-size:12px;color:var(--text-dim);">'+e.message+'</p><button class="btn-save" style="margin-top:8px" onclick="loadCleaningRules()">重试</button></div>',showToast('加载清洗规则失败: '+e.message,'error')}}
+
+function renderCleaningRules(){var e=cleaningConfig.rules.find(function(r){return r.id===currentCleaner});if(!e){document.getElementById('schemaPanel').innerHTML='<div class="empty-state"><p>未找到清洗规则</p></div>';return}if(e.placeholder){document.getElementById('schemaPanel').innerHTML='<div class="cleaning-header"><h5>'+e.name+'</h5><span class="rule-count-badge">规划中</span></div><div class="empty-state"><i class="bi bi-droplet"></i><p>'+e.description+'</p><p style="font-size:11px;color:var(--text-dim);margin-top:6px">该清洗规则尚未配置，将在未来版本中实现</p></div>'}else{renderProjectCodeCleaner(e)}}
+
+function renderProjectCodeCleaner(r){var h='';h+='<div class="cleaning-header"><h5>'+r.name+'</h5><span class="rule-count-badge">管道 '+r.pipeline_version+'</span></div>';h+='<div class="cleaning-tabs"><div class="cleaning-tab active" onclick="selectCleaner(\'project_code_cleaner\')">项目编码清洗</div><div class="cleaning-tab placeholder">部门编码清洗 (规划)</div><div class="cleaning-tab placeholder">科目编码清洗 (规划)</div></div>';h+='<div class="pipeline-wrap"><h6 style="font-size:13px;margin:0 0 8px 0;color:var(--text-dim)">'+r.steps.length+'步降级管道</h6><div class="pipeline-box">';r.steps.forEach(function(s){var c='green',pc='';if(s.priority){c='amber';pc=' priority-step'}if(s.step>=8)c='red';h+='<div class="pipeline-step'+pc+'" title="'+s.description+'"><span class="step-num '+c+'">'+s.step+'</span><div class="step-info"><div class="step-name">'+(s.priority?'★ ':'')+s.name+'</div><div class="step-desc">'+s.description+'</div></div></div>'});h+='</div></div>';if(cleaningStats){h+='<div class="cleaning-stats"><div class="stat-card green"><div class="stat-value">'+cleaningStats.total_materials+'</div><div class="stat-label">项目信息记录</div></div><div class="stat-card"><div class="stat-value">'+cleaningStats.total_fixed_codes+'</div><div class="stat-label">固定编码 (唯一)</div></div><div class="stat-card amber"><div class="stat-value">'+cleaningStats.total_number_index+'</div><div class="stat-label">数字索引条目</div></div></div>'}h+='<div class="code-tester"><h6>编码测试器</h6><div class="tester-hint">输入编码（多个用逗号或换行分隔），查看经过 9 步管道后每一步的匹配结果</div><div class="tester-row"><textarea class="tester-input" id="testCodeInput" rows="2" placeholder="如: KWT24X13, KW23008L, KWM258129N"></textarea><button class="btn-tester" id="btnTestCode" onclick="testProjectCode()">测试</button></div><div id="testCodeResult"></div></div>';document.getElementById('schemaPanel').innerHTML=h}
+
+async function testProjectCode(){var i=document.getElementById('testCodeInput'),b=document.getElementById('btnTestCode'),r=document.getElementById('testCodeResult');if(!i.value.trim())return;b.disabled=!0,b.innerHTML='<span class="spin" style="width:12px;height:12px;border-width:1px;"></span> 测试中...';r.innerHTML='';try{var codes=i.value.split(/[,，\n]+/).map(function(c){return c.trim()}).filter(Boolean);if(!codes.length){r.innerHTML='<p style="color:var(--red);font-size:12px;">请输入有效的编码</p>';return}var t=await fetch('/api/rules/cleaning/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codes:codes})}),d=await t.json();if(!d.success){r.innerHTML='<p style="color:var(--red);font-size:12px;">'+d.error+'</p>';return}var h='<p style="font-size:12px;color:var(--text-dim);margin:8px 0 4px">匹配 '+d.summary.matched+' / '+d.summary.total+' (跳过 '+d.summary.skipped+', 未匹配 '+d.summary.unmatched+')</p>';h+='<div style="overflow-x:auto"><table class="test-result-table"><thead><tr><th>输入编码</th><th>匹配方法</th><th>清洗结果</th><th>固定编码</th><th>状态</th></tr></thead><tbody>';d.results.forEach(function(o){var m=o.method||'unknown',cl='badge-match '+(m.startsWith('fixed')?'fixed_code':m==='exact'?'exact':m.startsWith('rd')||m.startsWith('hyphen')?'rd_strip':m.match(/numeric|middle/)||m==='ambiguous'?'numeric':m==='skip'?'skip':m==='unmatched'?'unmatched':'numeric'),badge='<span class="'+cl+'">'+m+'</span>',out=o.output||'-',fc=o.fixed_code||'-',status=o.error?'<span style="color:var(--red)">'+escHtml(o.error)+'</span>':o.skipped?'<span style="color:var(--text-dim)">跳过</span>':'<span style="color:var(--green)">✓ 匹配</span>';h+='<tr><td><code>'+escHtml(o.input)+'</code></td><td>'+badge+'</td><td><code>'+escHtml(out)+'</code></td><td><code style="color:var(--orange)">'+escHtml(fc)+'</code></td><td>'+status+'</td></tr>'});h+='</tbody></table></div>',r.innerHTML=h}catch(e){r.innerHTML='<p style="color:var(--red);font-size:12px;">'+e.message+'</p>'}b.disabled=!1,b.innerHTML='测试'}
+
+function selectCleaner(e){currentCleaner=e;var t=document.querySelectorAll('#cleaningSubItems .nav-sub-item');t.forEach(function(n){n.classList.remove('active')});var n=document.getElementById('cleaner_'+e.replace(/_.*$/,''));n&&n.classList.add('active'),renderCleaningRules()}
+
+// ========== 条件规则管理 ==========
+let condRules=[],condView='',editingCondId=null
+
+async function selectConditionalRules(){if(hasChanges&&'table'===currentView){if(!confirm('当前表有未保存的修改，切换将丢失。确定切换吗？'))return;hasChanges=!1,updateSaveButton()}currentView='cond',currentTable=null,currentSchema=null,document.getElementById('condRulesItem').classList.add('active'),document.getElementById('globalItem').classList.remove('active'),document.querySelectorAll('#tableItemList .table-list-item.active').forEach(function(e){e.classList.remove('active')}),document.getElementById('tableInfo').textContent='条件规则（跨列校验）',document.getElementById('condRuleFilterArea').hidden=!1,updateSaveButton(),loadConditionalRules()}
+
+async function loadConditionalRules(){try{var t=document.getElementById('condRuleTableFilter').value,e=document.getElementById('schemaPanel');e.innerHTML='<div class="loading"><span class="spin"></span>加载中...</div>';var u='/api/conditional-rules'+(t?'?table='+encodeURIComponent(t):''),r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);condRules=await r.json(),document.getElementById('condRuleCount').textContent=condRules.length+'条',populateTableFilter(),renderConditionalRules()}catch(e){document.getElementById('schemaPanel').innerHTML='<div class="empty-state"><p style="color:var(--red);font-size:13px;">加载失败</p><p style="font-size:12px;color:var(--text-dim);">'+e.message+'</p><button class="btn-save" style="margin-top:8px" onclick="loadConditionalRules()">重试</button></div>',showToast('加载条件规则失败: '+e.message,'error')}}
+
+function populateTableFilter(){var s=document.getElementById('condRuleTableFilter'),v=s.value,tbls={};allTables.forEach(function(t){tbls[t.table_name]=t.display_name||t.table_name});s.innerHTML='<option value="">全部标准表</option>';Object.keys(tbls).sort().forEach(function(k){s.innerHTML+='<option value="'+k+'"'+(k===v?' selected':'')+'>'+tbls[k]+' ('+k+')</option>'})}
+
+function renderConditionalRules(){var e=document.getElementById('schemaPanel');if(!e)return;var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><h5 style="margin:0;color:#3fb950;">条件校验规则</h5><span class="rule-count-badge">'+condRules.length+'条</span></div>';if(0===condRules.length){h+='<div class="empty-state"><i class="bi bi-shield-shaded"></i><p>暂无条件规则，点击下方添加</p></div>'}else{var groups={};condRules.forEach(function(r){var t=r.table_name||'未知表';(groups[t]=groups[t]||[]).push(r)});Object.keys(groups).sort().forEach(function(t){var list=groups[t],tbl=t+'';h+='<div class="cond-table-group"><div class="cond-table-group-title">标准表: <code>'+tbl+'</code><span class="rule-count-badge">'+list.length+'条</span></div><div style="overflow-x:auto"><table class="cond-table"><thead><tr><th style="width:105px">条件列</th><th style="width:135px">条件值</th><th style="width:105px">目标列</th><th style="width:165px">允许值</th><th style="width:55px">级别</th><th style="width:55px">启用</th><th style="width:160px">描述/备注</th><th style="width:65px">操作</th></tr></thead><tbody>';list.forEach(function(r){var en=r.enabled!==0;h+='<tr><td><span class="editable" data-id="'+r.id+'" data-field="condition_column" ondblclick="startEditCond(this)">'+escHtml(r.condition_column||'-')+'</span></td><td><span class="editable" data-id="'+r.id+'" data-field="condition_value" ondblclick="startEditCond(this)">'+escHtml(r.condition_value||'-')+'</span></td><td><span class="editable" data-id="'+r.id+'" data-field="target_column" ondblclick="startEditCond(this)">'+escHtml(r.target_column||'-')+'</span></td><td><span class="editable" data-id="'+r.id+'" data-field="allowed_values" ondblclick="startEditCond(this)">'+escHtml(r.allowed_values||'-')+'</span></td><td><span class="editable" data-id="'+r.id+'" data-field="level" ondblclick="startEditCond(this)"><span class="cond-badge '+(r.level||'block')+'">'+(r.level||'block')+'</span></span></td><td style="text-align:center"><label class="toggle-switch" style="width:36px;height:20px"><input type="checkbox"'+ (en?' checked':'')+' onchange="toggleCondRule('+r.id+',this.checked)"><span class="toggle-slider" style="width:36px;height:20px"></span></label></td><td><span class="editable" data-id="'+r.id+'" data-field="description" ondblclick="startEditCond(this)" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(r.description||'-')+'</span></td><td><button class="btn-cond-action danger" onclick="deleteCondRule('+r.id+')" title="删除"><i class="bi bi-trash"></i></button></td></tr>'});h+='</tbody></table></div></div>'})}h+='<button class="btn-add-rule" onclick="addCondRule()"><i class="bi bi-plus-lg"></i> 添加规则</button>',e.innerHTML=h,document.addEventListener('click',onCondClickOutside)}
+
+function onCondClickOutside(e){var t=e.target.closest('.editable.editing');if(!t&&editingCondId){var el=document.querySelector('.editable.editing');el&&el.classList.remove('editing'),editingCondId=null}}
+
+function startEditCond(el){if(editingCondId&&editingCondId!==el.dataset.id){var prev=document.querySelector('.editable.editing');prev&&prev.classList.remove('editing')}el.classList.add('editing'),editingCondId=el.dataset.id;var f=el.dataset.field,v=el.textContent.trim();if(f==='level'){el.innerHTML='<select onchange="saveCondEdit(this)" onblur="saveCondEdit(this)" onkeydown="if(event.key===\'Escape\')cancelCondEdit()"><option value="block"'+(v==='block'?' selected':'')+'>block 阻断</option><option value="warning"'+(v==='warning'?' selected':'')+'>warning 提醒</option><option value="info"'+(v==='info'?' selected':'')+'>info 信息</option></select>',el.querySelector('select').focus()}else{el.innerHTML='<input value="'+escHtml(v==='-'?'':v)+'" onblur="saveCondEdit(this)" onkeydown="if(event.key===\'Enter\')saveCondEdit(this);if(event.key===\'Escape\')cancelCondEdit()">',el.querySelector('input').focus()}}
+
+function cancelCondEdit(){var el=document.querySelector('.editable.editing');el&&el.classList.remove('editing'),editingCondId=null}
+
+async function saveCondEdit(input){var el=input.closest('.editable');if(!el)return;var id=parseInt(el.dataset.id),field=el.dataset.field,val=el.querySelector('select')?el.querySelector('select').value:el.querySelector('input').value.trim();el.classList.remove('editing'),editingCondId=null;if(el.querySelector('select'))el.innerHTML='<span class="cond-badge '+val+'">'+val+'</span>';else el.textContent=val||'-';try{var r=await fetch('/api/conditional-rules/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({[field]:field==='level'?val.replace(/ .*/,''):val})});if(!r.ok)throw new Error(await r.text());showToast('已更新','success')}catch(e){showToast('保存失败: '+e.message,'error')}}
+
+async function toggleCondRule(id,enabled){try{var r=await fetch('/api/conditional-rules/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:enabled})});if(!r.ok)throw new Error(await r.text());showToast(enabled?'已启用':'已禁用','success')}catch(e){showToast('操作失败: '+e.message,'error'),loadConditionalRules()}}
+
+async function deleteCondRule(id){if(!confirm('确定要删除这条条件规则吗？'))return;try{var r=await fetch('/api/conditional-rules/'+id,{method:'DELETE'});if(!r.ok)throw new Error(await r.text());showToast('已删除','success'),loadConditionalRules()}catch(e){showToast('删除失败: '+e.message,'error')}}
+
+async function addCondRule(){var t=document.getElementById('condRuleTableFilter').value||(allTables.length>0?allTables[0].table_name:'');if(!t)return showToast('请先选择标准表','error'),void 0;var defaults={table_name:t,condition_column:'单据名称',condition_value:'示例值',target_column:'目标列',allowed_values:'值1,值2',level:'block',description:'',enabled:!0};try{var r=await fetch('/api/conditional-rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(defaults)});if(!r.ok)throw new Error(await r.text());showToast('规则已添加，请编辑各字段','success'),loadConditionalRules()}catch(e){showToast('添加失败: '+e.message,'error')}}
+
+// ========== TOAST ==========
+function showToast(e,t){var n=document.getElementById('toast');n.textContent=e,n.className='toast '+t+' show',setTimeout(function(){n.classList.remove('show')},2500)}
+
+// ========== INIT ==========
+var _diag2=document.getElementById('tableItemList');if(_diag2)_diag2.innerHTML='<div class="empty-state" style="padding:20px"><p style="color:#0a0">页面就绪，开始加载...</p></div>';
+document.addEventListener('DOMContentLoaded',function(){var d=document.getElementById('tableItemList');if(d)d.innerHTML='<div class="empty-state" style="padding:20px"><p style="color:#06c">DOMContentLoaded 触发</p></div>';loadTables()})
+document.addEventListener('click',closeAllMenus)
+window.addEventListener('beforeunload',function(e){(hasChanges||hasGlobalChanges)&&(e.preventDefault(),e.returnValue='')})
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

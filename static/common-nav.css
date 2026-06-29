@@ -1,0 +1,265 @@
+/* ===========================
+   统一导航栏样式 — 成本分析系统 V0.176
+   所有页面共享此文件 · 支持明暗主题 · 统一主题按钮在导航栏
+   =========================== */
+
+/* 导航栏（始终保持深色风格，作为系统 chrome） */
+.navbar-custom {
+    background: linear-gradient(135deg, #1a3a5c 0%, #0d2137 100%);
+    border-bottom: 1px solid #2d4a6b;
+    padding: 0 20px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+.navbar-brand {
+    font-size: 15px;
+    font-weight: 600;
+    color: #e6edf3;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.navbar-brand:hover { color: #fff; }
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: nowrap;
+}
+
+.nav-link-custom {
+    color: #a0c4e8;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.nav-link-custom:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.nav-link-custom.active { color: #fff; background: rgba(255,255,255,0.12); font-weight: 600; }
+
+/* 下拉菜单 */
+.nav-links .dropdown { position: relative; }
+.nav-links .dropdown-menu { position: absolute; top: 100%; left: 0; z-index: 1000; display: none; }
+.nav-links .dropdown-menu.show { display: block; }
+.nav-links .dropdown-toggle::after {
+    display: inline-block;
+    margin-left: 2px;
+    vertical-align: middle;
+    font-size: 9px;
+}
+.dropdown-menu-dark {
+    background: #1c2a3a;
+    border: 1px solid #2d4a6b;
+    border-radius: 6px;
+    padding: 4px 0;
+    min-width: 170px;
+}
+.dropdown-menu-dark .dropdown-item {
+    color: #e6edf3;
+    font-size: 13px;
+    padding: 7px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+}
+.dropdown-menu-dark .dropdown-item:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+}
+.dropdown-menu-dark .dropdown-item i { font-size: 14px; width: 18px; text-align: center; }
+
+/* 工具栏（跟随页面主题） */
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--toolbar-bg, #161b22);
+    border-bottom: 1px solid var(--toolbar-border, #30363d);
+    height: 50px;
+    flex-shrink: 0;
+}
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.toolbar-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--toolbar-text, #e6edf3);
+}
+.toolbar-desc {
+    font-size: 12px;
+    color: var(--toolbar-desc, #8b949e);
+}
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 搜索框（跟随主题） */
+.search-input {
+    background: var(--input-bg, #21262d);
+    border: 1px solid var(--input-border, #30363d);
+    color: var(--input-text, #e6edf3);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    width: 200px;
+    outline: none;
+}
+.search-input:focus { border-color: #58a6ff; }
+.search-input::placeholder { color: var(--input-placeholder, #8b949e); }
+
+/* 保存按钮 */
+.btn-save {
+    background: #3fb950;
+    color: #fff;
+    border: none;
+    padding: 6px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.btn-save:hover { opacity: 0.85; }
+.btn-save:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* 通用按钮（跟随主题） */
+.btn-toolbar {
+    background: var(--btn-toolbar-bg, #21262d);
+    color: var(--btn-toolbar-text, #c9d1d9);
+    border: 1px solid var(--btn-toolbar-border, #30363d);
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.btn-toolbar:hover { filter: brightness(1.15); }
+
+.btn-toolbar-primary {
+    background: #1f6feb;
+    color: #fff;
+    border: 1px solid #1f6feb;
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.btn-toolbar-primary:hover { opacity: 0.85; }
+
+/* ===== 导航栏主题切换按钮 ===== */
+.nav-theme-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 8px;
+    height: 30px;
+    width: 32px;
+}
+.nav-theme-btn:hover {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border-color: rgba(255,255,255,0.4);
+}
+
+/* 页面 body 基础 — 使用变量支持主题，页面可覆盖 */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: var(--body-bg, #0d1117);
+    color: var(--body-text, #e6edf3);
+    height: 100vh;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===== 明暗主题变量 ===== */
+/* 工具栏变量（所有页面通用） */
+:root, [data-theme="light"] {
+    --body-bg: #f5f7fa;
+    --body-text: #212529;
+    --toolbar-bg: #fff;
+    --toolbar-border: #dee2e6;
+    --toolbar-text: #212529;
+    --toolbar-desc: #666;
+    --input-bg: #fff;
+    --input-border: #dee2e6;
+    --input-text: #212529;
+    --input-placeholder: #999;
+    --btn-toolbar-bg: #e9ecef;
+    --btn-toolbar-text: #333;
+    --btn-toolbar-border: #dee2e6;
+    /* 页面内容通用变量 */
+    --surface: #fff;
+    --surface-border: #dee2e6;
+    --card-bg: #fff;
+    --card-border: #dee2e6;
+    --table-stripe: #f8f9fa;
+    --table-hover: #f0f3f5;
+    --modal-bg: #fff;
+    --modal-border: #dee2e6;
+    --text-secondary: #6c757d;
+    --accent: #1f6feb;
+}
+
+[data-theme="dark"] {
+    --body-bg: #0d1117;
+    --body-text: #e6edf3;
+    --toolbar-bg: #161b22;
+    --toolbar-border: #30363d;
+    --toolbar-text: #e6edf3;
+    --toolbar-desc: #8b949e;
+    --input-bg: #21262d;
+    --input-border: #30363d;
+    --input-text: #e6edf3;
+    --input-placeholder: #8b949e;
+    --btn-toolbar-bg: #21262d;
+    --btn-toolbar-text: #c9d1d9;
+    --btn-toolbar-border: #30363d;
+    /* 页面内容通用变量 */
+    --surface: #161b22;
+    --surface-border: #30363d;
+    --card-bg: #161b22;
+    --card-border: #30363d;
+    --table-stripe: rgba(255,255,255,0.03);
+    --table-hover: rgba(88,166,255,0.05);
+    --modal-bg: #161b22;
+    --modal-border: #30363d;
+    --text-secondary: #8b949e;
+    --accent: #58a6ff;
+}

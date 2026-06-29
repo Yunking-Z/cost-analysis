@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KZ-成本分析系统服务端启动器</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #212529;
+            --text-secondary: #6c757d;
+            --primary: #1976d2;
+            --success: #2e7d32;
+            --danger: #d32f2f;
+            --warning: #f57c00;
+            --border: #dee2e6;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        body { 
+            background: var(--bg); color: var(--text); font-size: 14px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .navbar { 
+            background: linear-gradient(135deg, #1565c0, #1976d2) !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .status-card {
+            border: none; border-radius: 12px; box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+        .status-card:hover { transform: translateY(-2px); }
+        .status-indicator {
+            width: 14px; height: 14px; border-radius: 50%;
+            display: inline-block; margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .status-indicator.running { background: var(--success); box-shadow: 0 0 8px rgba(46,125,50,0.5); }
+        .status-indicator.stopped { background: var(--danger); animation: none; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .btn-action {
+            padding: 8px 20px; border-radius: 8px; font-weight: 600;
+            font-size: 14px; transition: all 0.2s; border: none;
+        }
+        .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .btn-start { background: var(--success); color: white; }
+        .btn-stop { background: var(--danger); color: white; }
+        .btn-restart { background: var(--warning); color: white; }
+        .lan-url { font-size: 16px; font-weight: 700; color: var(--primary); word-break: break-all; }
+        .log-viewer {
+            background: #1a1a1a; color: #00ff00; font-family: 'Courier New', monospace;
+            font-size: 12px; padding: 12px; border-radius: 8px;
+            height: 380px; overflow-y: auto; white-space: pre-wrap;
+        }
+        .log-viewer .log-line { margin-bottom: 1px; line-height: 1.3; }
+        .log-viewer .log-INFO { color: #00ff00; }
+        .log-viewer .log-ERROR { color: #ff4444; }
+        .log-viewer .log-WARN { color: #ffaa00; }
+        .log-viewer .log-DEBUG { color: #888888; }
+        .log-viewer .log-LOG { color: #cccccc; }
+        .quick-link {
+            display: block; padding: 10px 14px; background: var(--card-bg);
+            border: 1px solid var(--border); border-radius: 8px;
+            color: var(--text); text-decoration: none; margin-bottom: 6px;
+            transition: all 0.2s;
+        }
+        .quick-link:hover { background: #e3f2fd; border-color: var(--primary); color: var(--primary); transform: translateX(4px); }
+        .qr-box { background: white; padding: 12px; border-radius: 10px; display: inline-block; }
+        .section-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-hdd-rack"></i> KZ-成本分析系统服务端启动器
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-white-50" id="currentTime"></span>
+                <button class="btn btn-sm btn-outline-light ms-2" onclick="shutdownLauncher()" title="关闭启动器（后台进程）">
+                    <i class="bi bi-power"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-3" style="max-width: 1400px;">
+        <!-- 状态行 -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="status-card card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-secondary mb-1" style="font-size: 12px;">主服务状态</div>
+                            <div class="d-flex align-items-center">
+                                <span class="status-indicator stopped" id="statusDot"></span>
+                                <span class="fw-bold" id="statusText" style="font-size: 16px;">检测中...</span>
+                            </div>
+                            <div class="text-secondary mt-1" style="font-size: 11px;" id="statusDetail"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="status-card card h-100">
+                    <div class="card-body">
+                        <div class="text-secondary mb-1" style="font-size: 12px;">访问地址</div>
+                        <div class="lan-url" id="lanUrl" style="font-size: 14px;">--</div>
+                        <div class="text-secondary mt-1" style="font-size: 11px;">
+                            <i class="bi bi-wifi"></i> IP: <span id="lanIP">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="status-card card h-100">
+                    <div class="card-body">
+                        <div class="text-secondary mb-1" style="font-size: 12px;">快捷操作</div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-action btn-start btn-sm" id="btnStart" onclick="startServer()">
+                                <i class="bi bi-play-fill"></i> 启动
+                            </button>
+                            <button class="btn btn-action btn-stop btn-sm" id="btnStop" onclick="stopServer()">
+                                <i class="bi bi-stop-fill"></i> 停止
+                            </button>
+                            <button class="btn btn-action btn-restart btn-sm" id="btnRestart" onclick="restartServer()">
+                                <i class="bi bi-arrow-clockwise"></i> 重启
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="openMain()">
+                                <i class="bi bi-box-arrow-up-right"></i> 打开
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容 -->
+        <div class="row g-3">
+            <!-- 左侧：日志 -->
+            <div class="col-md-7">
+                <div class="card" style="border:none; border-radius:12px; box-shadow:var(--shadow);">
+                    <div class="card-body">
+                        <div class="section-title d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-terminal"></i> 服务日志</span>
+                            <div class="d-flex gap-2">
+                                <select class="form-select form-select-sm" style="width:auto;" id="logType" onchange="loadLogs()">
+                                    <option value="server">server.log</option>
+                                    <option value="error">error.log</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="loadLogs()">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary" id="btnAutoRefresh" onclick="toggleAutoRefresh()">
+                                    自动:关
+                                </button>
+                            </div>
+                        </div>
+                        <div class="log-viewer" id="logViewer"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧 -->
+            <div class="col-md-5">
+                <!-- 快捷链接 -->
+                <div class="card mb-3" style="border:none; border-radius:12px; box-shadow:var(--shadow);">
+                    <div class="card-body">
+                        <div class="section-title"><i class="bi bi-link-45deg"></i> 快捷链接</div>
+                        <a class="quick-link" href="#" onclick="openPath('/');return false;">
+                            <i class="bi bi-speedometer2"></i> 管理看板
+                        </a>
+                        <a class="quick-link" href="#" onclick="openPath('/rules');return false;">
+                            <i class="bi bi-diagram-3"></i> 规则编辑
+                        </a>
+                        <a class="quick-link" href="#" onclick="openPath('/workspace');return false;">
+                            <i class="bi bi-briefcase"></i> 工作区
+                        </a>
+                        <a class="quick-link" href="#" onclick="openPath('/logs');return false;">
+                            <i class="bi bi-journal-text"></i> 系统日志
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 局域网分享 -->
+                <div class="card" style="border:none; border-radius:12px; box-shadow:var(--shadow);">
+                    <div class="card-body">
+                        <div class="section-title"><i class="bi bi-wifi"></i> 局域网访问</div>
+                        <div class="mb-2">
+                            <label class="form-label text-secondary" style="font-size: 12px;">分享地址</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" id="shareUrl" readonly style="font-weight:600; color:var(--primary);">
+                                <button class="btn btn-outline-primary" onclick="copyUrl()">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label text-secondary" style="font-size: 12px;">二维码</label>
+                            <div class="qr-box">
+                                <div id="qrcode" style="width:120px;height:120px;"></div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info p-2" style="font-size:12px;line-height:1.4;">
+                            <i class="bi bi-info-circle"></i> 将地址或二维码分享给同事，确保同一局域网内即可访问。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastArea" style="position:fixed;bottom:20px;right:20px;z-index:9999;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let autoRefreshTimer = null;
+        let isAutoRefresh = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshAll();
+            setInterval(() => {
+                document.getElementById('currentTime').textContent = new Date().toLocaleString();
+            }, 1000);
+            loadLogs();
+        });
+
+        async function refreshAll() {
+            await refreshStatus();
+            await refreshLauncherInfo();
+        }
+
+        async function refreshStatus() {
+            try {
+                const r = await fetch('/api/status');
+                const d = await r.json();
+                const dot = document.getElementById('statusDot');
+                const txt = document.getElementById('statusText');
+                const det = document.getElementById('statusDetail');
+                if (d.running) {
+                    dot.className = 'status-indicator running';
+                    txt.textContent = '运行中';
+                    det.textContent = d.pid ? 'PID: ' + d.pid : '';
+                } else {
+                    dot.className = 'status-indicator stopped';
+                    txt.textContent = '已停止';
+                    det.textContent = '点击"启动"按钮';
+                }
+            } catch (e) {
+                showToast('error', '状态刷新失败: ' + e.message);
+            }
+        }
+
+        async function refreshLauncherInfo() {
+            try {
+                const r = await fetch('/api/launcher-info');
+                const d = await r.json();
+                document.getElementById('lanUrl').textContent = d.lanAppURL;
+                document.getElementById('lanIP').textContent = d.lanIP;
+                document.getElementById('shareUrl').value = d.lanAppURL;
+                document.getElementById('qrcode').innerHTML =
+                    '<img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(d.lanAppURL) +
+                    '" style="width:120px;height:120px;border-radius:6px;">';
+            } catch (e) {
+                console.error('刷新启动器信息失败', e);
+            }
+        }
+
+        async function startServer() {
+            setBtns(true);
+            showToast('info', '正在启动...');
+            try {
+                const r = await fetch('/api/start', {method:'POST'});
+                const d = await r.json();
+                showToast(d.success?'success':'error', d.message);
+                setTimeout(refreshAll, 2000);
+            } catch (e) {
+                showToast('error', '启动失败: ' + e.message);
+            } finally { setBtns(false); }
+        }
+
+        async function stopServer() {
+            setBtns(true);
+            showToast('info', '正在停止...');
+            try {
+                const r = await fetch('/api/stop', {method:'POST'});
+                const d = await r.json();
+                showToast(d.success?'success':'error', d.message);
+                setTimeout(refreshAll, 1000);
+            } catch (e) {
+                showToast('error', '停止失败: ' + e.message);
+            } finally { setBtns(false); }
+        }
+
+        async function restartServer() {
+            setBtns(true);
+            showToast('info', '正在重启...');
+            try {
+                const r = await fetch('/api/restart', {method:'POST'});
+                const d = await r.json();
+                showToast(d.success?'success':'error', d.message);
+                setTimeout(refreshAll, 3000);
+            } catch (e) {
+                showToast('error', '重启失败: ' + e.message);
+            } finally { setBtns(false); }
+        }
+
+        function setBtns(dis) {
+            ['btnStart','btnStop','btnRestart'].forEach(id => document.getElementById(id).disabled = dis);
+        }
+
+        async function loadLogs() {
+            const type = document.getElementById('logType').value;
+            try {
+                const r = await fetch('/api/logs?type=' + type + '&lines=150');
+                const d = await r.json();
+                const viewer = document.getElementById('logViewer');
+                viewer.innerHTML = '';
+                (d.logs||[]).forEach(log => {
+                    const div = document.createElement('div');
+                    div.className = 'log-line';
+                    const t = (log.time||'').split('T')[1]||'';
+                    const lv = log.level||'LOG';
+                    div.innerHTML = '<span style="color:#888;">[' + t.slice(0,12) + ']</span> <span class="log-' + lv + '">[' + lv + ']</span> ' + escapeHtml(log.msg||'');
+                    viewer.appendChild(div);
+                });
+                viewer.scrollTop = viewer.scrollHeight;
+            } catch (e) { console.error('加载日志失败', e); }
+        }
+
+        function escapeHtml(s) {
+            const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+        }
+
+        function toggleAutoRefresh() {
+            isAutoRefresh = !isAutoRefresh;
+            document.getElementById('btnAutoRefresh').textContent = '自动:' + (isAutoRefresh?'开':'关');
+            if (isAutoRefresh) {
+                autoRefreshTimer = setInterval(() => { loadLogs(); refreshStatus(); }, 3000);
+            } else {
+                clearInterval(autoRefreshTimer);
+            }
+        }
+
+        function openMain() { window.open('http://localhost:9530', '_blank'); }
+        function openPath(p) { window.open('http://localhost:9530' + p, '_blank'); }
+        function copyUrl() {
+            const input = document.getElementById('shareUrl');
+            input.select(); document.execCommand('copy');
+            showToast('success', '已复制');
+        }
+        function showToast(type, msg) {
+            const area = document.getElementById('toastArea');
+            const id = 't' + Date.now();
+            const bg = type==='success'?'bg-success':type==='error'?'bg-danger':'bg-primary';
+            area.insertAdjacentHTML('beforeend',
+                '<div id="' + id + '" class="toast align-items-center text-white ' + bg + ' border-0" role="alert">' +
+                '<div class="d-flex"><div class="toast-body small">' + msg + '</div>' +
+                '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>');
+            new bootstrap.Toast(document.getElementById(id), {delay:3000}).show();
+            setTimeout(() => { try { document.getElementById(id).remove(); } catch(e){} }, 4000);
+        }
+        async function shutdownLauncher() {
+            if (!confirm('确定关闭启动器吗？\n关闭后需要重新双击桌面图标才能再次启动。')) return;
+            try {
+                await fetch('/api/shutdown', { method: 'POST' });
+                showToast('success', '启动器已关闭');
+                setTimeout(() => { document.body.innerHTML = '<div style="text-align:center;padding:80px 20px;color:#78909c;"><h3><i class="bi bi-power"></i></h3><p>启动器已关闭，请关闭此页面。</p></div>'; }, 1500);
+            } catch(e) {
+                showToast('error', '关闭失败: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>

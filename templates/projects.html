@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目信息管理 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+    :root, [data-theme="dark"] {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #c9d1d9;
+        --text-secondary: #8b949e;
+        --text-dim: #6e7681;
+        --green: #3fb950;
+        --red: #f85149;
+        --amber: #d2991d;
+        --blue: #58a6ff;
+        --purple: #bc8cff;
+        --cyan: #39d353;
+        --tab-active: #1f6feb;
+        --entry-hover: #1c2129;
+    }
+
+    [data-theme="light"] {
+        --bg: #f5f7fa;
+        --surface: #ffffff;
+        --border: #dee2e6;
+        --text: #212529;
+        --text-secondary: #495057;
+        --text-dim: #6c757d;
+        --green: #2da44e;
+        --red: #cf222e;
+        --amber: #bf8700;
+        --blue: #0969da;
+        --purple: #8250df;
+        --cyan: #1a7f37;
+        --tab-active: #0969da;
+        --entry-hover: rgba(0,0,0,0.04);
+    }
+    .nav-link-custom {
+        color: var(--text-secondary);
+        text-decoration: none;
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        transition: all 0.2s;
+    }
+    .nav-link-custom:hover { color: var(--text); background: var(--entry-hover); }
+    .nav-link-custom.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        font-size: 13px;
+        line-height: 1.6;
+        min-height: 100vh;
+    }
+    .toolbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 20px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        position: sticky;
+        top: 41px;
+        z-index: 99;
+    }
+    .toolbar input, .toolbar select {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-family: inherit;
+    }
+    .toolbar input:focus, .toolbar select:focus {
+        outline: none;
+        border-color: var(--tab-active);
+    }
+    .toolbar input { width: 200px; }
+    .toolbar select { min-width: 100px; }
+    .btn-sm-custom {
+        background: var(--tab-active);
+        border: none;
+        color: #fff;
+        padding: 5px 14px;
+        border-radius: 5px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .btn-sm-custom:hover { opacity: 0.85; }
+    .btn-sm-custom.outline {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+    }
+    .btn-sm-custom.outline:hover { border-color: var(--text-secondary); color: var(--text); }
+    .btn-sm-custom.green { background: #238636; }
+    .btn-sm-custom.red { background: #da3633; }
+
+    .stats-row {
+        display: flex;
+        gap: 16px;
+        padding: 10px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--text-secondary);
+        flex-wrap: wrap;
+    }
+    .stat-chip {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+    }
+    .stat-chip .val { color: var(--text); font-weight: 500; }
+
+    .table-wrap {
+        padding: 0 20px;
+        overflow-x: auto;
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    th {
+        background: var(--surface);
+        color: var(--text-secondary);
+        padding: 8px 10px;
+        text-align: left;
+        border-bottom: 2px solid var(--border);
+        white-space: nowrap;
+        font-weight: 500;
+    }
+    td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+    }
+    tr:hover td { background: var(--entry-hover); }
+    .code-cell { color: var(--blue); font-family: 'Consolas', monospace; cursor: pointer; }
+    .code-cell:hover { text-decoration: underline; }
+    .fixed-cell { color: var(--purple); font-family: 'Consolas', monospace; }
+    .alias-cell { color: var(--text-dim); font-size: 11px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    .badge-dept { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; background: var(--entry-hover); border: 1px solid var(--border); }
+    .badge-status { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+    .badge-active { background: rgba(63,185,80,0.15); color: var(--green); }
+    .badge-closed { background: rgba(248,81,73,0.15); color: var(--red); }
+    .badge-pending { background: rgba(210,153,29,0.15); color: var(--amber); }
+    .actions-cell { display: flex; gap: 4px; }
+    .act-btn {
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .act-btn:hover { color: var(--text); border-color: var(--text-dim); }
+    .act-btn.edit:hover { border-color: var(--blue); color: var(--blue); }
+
+    .pagination {
+        display: flex;
+        gap: 4px;
+        padding: 10px 20px;
+        justify-content: center;
+        align-items: center;
+    }
+    .pagination button {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .pagination button:hover:not(:disabled) { color: var(--text); border-color: var(--text-dim); }
+    .pagination button:disabled { opacity: 0.3; cursor: default; }
+    .pagination button.active { background: var(--tab-active); border-color: var(--tab-active); color: #fff; }
+    .pagination .page-info { color: var(--text-dim); font-size: 11px; margin: 0 8px; }
+
+    /* Modal */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        width: 600px;
+        max-width: 95vw;
+        max-height: 85vh;
+        overflow-y: auto;
+        padding: 20px;
+    }
+    .modal-box h3 {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text);
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+    }
+    .form-group {
+        margin-bottom: 12px;
+    }
+    .form-group label {
+        display: block;
+        font-size: 11px;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+        font-weight: 500;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+        outline: none;
+        border-color: var(--tab-active);
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+    .modal-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+    }
+    .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        z-index: 2000;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+
+    .toast.show { opacity: 1; }
+    .toast.success { background: #238636; color: #fff; }
+    .toast.error { background: #da3633; color: #fff; }
+
+    /* V0.158: 项目名称规则管理 */
+    .name-rules-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin: 10px 20px;
+        display: none;
+    }
+    .name-rules-panel.show { display: block; }
+    .name-rules-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .name-rules-header .btn-action {
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--green);
+        padding: 3px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .name-rules-header .btn-action:hover { border-color: var(--green); }
+    .name-rules-table { width: 100%; font-size: 11px; }
+    .name-rules-table th {
+        background: var(--bg);
+        padding: 5px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+    .name-rules-table td {
+        padding: 5px 10px;
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
+    }
+    .name-rules-table tr:hover td { background: var(--entry-hover); }
+    .rule-prefix { color: var(--blue); font-family: 'Consolas', monospace; font-weight: 500; }
+    .rule-name { font-weight: 500; }
+    .rule-toggle {
+        width: 32px; height: 18px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        cursor: pointer;
+        position: relative;
+        transition: all 0.2s;
+    }
+    .rule-toggle.on { background: var(--green); border-color: var(--green); }
+    .rule-toggle::after {
+        content: '';
+        position: absolute;
+        top: 2px; left: 2px;
+        width: 12px; height: 12px;
+        border-radius: 50%;
+        background: var(--text-dim);
+        transition: all 0.2s;
+    }
+    .rule-toggle.on::after { left: 16px; background: #fff; }
+    .rule-act-btn {
+        background: none; border: none;
+        color: var(--text-dim);
+        padding: 2px 6px;
+        cursor: pointer;
+        font-size: 13px;
+        font-family: inherit;
+        border-radius: 3px;
+    }
+    .rule-act-btn:hover { color: var(--text); background: var(--entry-hover); }
+    .rule-act-btn.danger:hover { color: var(--red); }
+
+    /* V0.159: Import progress modal */
+    #importProgressModal .modal-box { max-width: 440px; text-align: center; }
+    .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-dim); }
+    .progress-bar-track { width: 100%; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 5px; transition: width 0.3s ease; }
+    .progress-stats { display: flex; justify-content: center; gap: 20px; font-size: 11px; color: var(--text-dim); }
+    .progress-stats b { color: var(--text); }
+    .progress-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 768px) {
+        .toolbar { padding: 8px 12px; gap: 6px; }
+        .toolbar input { width: 120px; }
+        .stats-row { padding: 8px 12px; gap: 10px; }
+        .table-wrap { padding: 0 8px; }
+        .modal-box { padding: 14px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item active" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<!-- 工具栏 -->
+<div class="toolbar">
+    <input type="text" id="searchInput" placeholder="搜索项目编码/名称/固定编码..." oninput="debounceSearch()">
+    <select id="prefixFilter" onchange="loadData()">
+        <option value="">全部前缀</option>
+    </select>
+    <select id="deptFilter" onchange="loadData()">
+        <option value="">全部部门</option>
+    </select>
+    <select id="statusFilter" onchange="loadData()">
+        <option value="">全部状态</option>
+        <option value="进行中">进行中</option>
+        <option value="已结案">已结案</option>
+        <option value="暂停">暂停</option>
+    </select>
+    <button class="btn-sm-custom green" onclick="openAddModal()">+ 新增项目</button>
+    <button class="btn-sm-custom outline" onclick="downloadTemplate()" title="下载标准导入模板">📥 模板</button>
+    <button class="btn-sm-custom outline" onclick="exportProjects()" title="导出当前项目信息">📤 导出</button>
+    <label class="btn-sm-custom outline" style="cursor:pointer; margin:0;" title="从Excel导入项目信息">
+        📥 导入 <input type="file" id="importFile" accept=".xlsx,.xls" style="display:none" onchange="importProjects(this)">
+    </label>
+    <span style="color: var(--text-dim); font-size: 11px; margin-left: auto;" id="lastRefresh"></span>
+</div>
+
+<!-- 统计条 -->
+<div class="stats-row">
+    <div class="stat-chip">项目总数 <span class="val" id="statTotal">--</span></div>
+    <div class="stat-chip">进行中 <span class="val" style="color: var(--green)" id="statActive">--</span></div>
+    <div class="stat-chip">已结案 <span class="val" style="color: var(--red)" id="statClosed">--</span></div>
+    <div class="stat-chip">有成本数据 <span class="val" id="statCost">--</span></div>
+    <button class="btn-sm-custom outline" style="margin-left: auto; font-size: 11px;" onclick="toggleNameRules()" title="项目名称自动匹配规则">
+        📋 命名规则
+    </button>
+</div>
+
+<!-- V0.158: 项目名称规则面板 -->
+<div class="name-rules-panel" id="nameRulesPanel">
+    <div class="name-rules-header">
+        <span>📋 项目名称自动匹配规则 <span style="color: var(--text-dim); font-weight: 400;">（编码前缀 → 项目名称，导入时自动匹配，编辑/新增项目时也可手动输入覆盖）</span></span>
+        <button class="btn-action" onclick="openNameRuleModal()">+ 新增规则</button>
+    </div>
+    <table class="name-rules-table">
+        <thead>
+            <tr>
+                <th style="width: 100px;">编码前缀</th>
+                <th style="width: 120px;">项目名称</th>
+                <th>说明</th>
+                <th style="width: 60px;">启用</th>
+                <th style="width: 80px;">操作</th>
+            </tr>
+        </thead>
+        <tbody id="nameRulesBody">
+            <tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 20px;">加载中...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- 表格 -->
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>项目编码</th>
+                <th>项目名称</th>
+                <th>固定编码</th>
+                <th>部门</th>
+                <th>状态</th>
+                <th>责任人员</th>
+                <th>开始日期</th>
+                <th>成本记录</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <tr><td colspan="9" style="text-align: center; color: var(--text-dim); padding: 40px;">加载中...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- 分页 -->
+<div class="pagination" id="pagination"></div>
+
+<!-- 编辑/新增 Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <h3 id="modalTitle">新增项目</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>项目编码 *</label>
+                <input type="text" id="fMaterialCode" placeholder="如 KWF24033R" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label>固定编码</label>
+                <input type="text" id="fFixedCode" placeholder="自动提取" maxlength="20">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>项目名称</label>
+            <input type="text" id="fMaterialName" placeholder="项目名称" maxlength="200">
+        </div>
+        <div class="form-group">
+            <label>项目描述</label>
+            <input type="text" id="fDescription" placeholder="项目描述（可选）" maxlength="400">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>责任部门</label>
+                <select id="fDepartment">
+                    <option value="">-- 选择 --</option>
+                    <option value="生产部">生产部</option>
+                    <option value="研发部">研发部</option>
+                    <option value="售后部">售后部</option>
+                    <option value="质量部">质量部</option>
+                    <option value="采购部">采购部</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>项目状态</label>
+                <select id="fProjectStatus">
+                    <option value="">-- 选择 --</option>
+                    <option value="未结案">未结案</option>
+                    <option value="指定结案">指定结案</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>开始日期</label>
+                <input type="date" id="fStartDate">
+            </div>
+            <div class="form-group">
+                <label>截止日期</label>
+                <input type="date" id="fEndDate">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>责任人员</label>
+                <input type="text" id="fRespPerson" placeholder="负责人" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label>结案人员</label>
+                <input type="text" id="fClosePerson" placeholder="结案人" maxlength="50">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>结案日期</label>
+                <input type="date" id="fCloseDate">
+            </div>
+            <div class="form-group">
+                <label>结案说明</label>
+                <input type="text" id="fCloseNote" placeholder="结案说明" maxlength="200">
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-sm-custom outline" onclick="closeModal()">取消</button>
+            <button class="btn-sm-custom green" id="btnSave" onclick="saveProject()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认 Modal -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal-box" style="max-width: 420px;">
+        <h3>确认删除</h3>
+        <p style="margin: 20px 0; line-height: 1.6;">
+            确定要删除项目 <strong id="confirmCode" style="color: #e74c3c;"></strong> 吗？
+        </p>
+        <p style="color: var(--text-dim); font-size: 13px;">此操作不可恢复（测试阶段可直接操作，未来需高权限）</p>
+        <div class="modal-actions" style="margin-top: 20px;">
+            <button class="btn-sm-custom outline" onclick="closeConfirmModal()">取消</button>
+            <button class="btn-sm-custom red" onclick="doDelete()">确认删除</button>
+        </div>
+    </div>
+</div>
+
+<!-- V0.158: 命名规则编辑 Modal -->
+<div class="modal-overlay" id="nameRuleModal">
+    <div class="modal-box" style="max-width: 450px;">
+        <h3 id="nameRuleTitle">新增命名规则</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>编码前缀 *</label>
+                <input type="text" id="fRulePrefix" placeholder="如 KWP、KWT" maxlength="10" style="font-family: Consolas, monospace;">
+            </div>
+            <div class="form-group">
+                <label>项目名称 *</label>
+                <input type="text" id="fRuleName" placeholder="如 光伏、涂布" maxlength="100">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>说明（可选）</label>
+            <input type="text" id="fRuleDesc" placeholder="简要说明" maxlength="200">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-sm-custom outline" onclick="closeNameRuleModal()">取消</button>
+            <button class="btn-sm-custom green" id="btnSaveRule" onclick="saveNameRule()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- V0.159: Import progress modal -->
+<div class="modal-overlay" id="importProgressModal">
+    <div class="modal-box">
+        <h3><span class="progress-spinner"></span> 正在导入...</h3>
+        <div class="progress-info">
+            <span id="progressLabel">正在处理...</span>
+            <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-stats">
+            <span>已处理: <b id="progressProcessed">0</b></span>
+            <span>新增: <b id="progressInserted">0</b></span>
+            <span>更新: <b id="progressUpdated">0</b></span>
+            <span>错误: <b id="progressErrors" style="color:var(--red)">0</b></span>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let currentPage = 1, totalPages = 1, limit = 50;
+let editingCode = null;
+let searchTimer = null;
+
+function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentPage = 1; loadData(); }, 400);
+}
+
+async function loadData() {
+    const search = document.getElementById('searchInput').value.trim();
+    const dept = document.getElementById('deptFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const prefix = document.getElementById('prefixFilter').value;
+
+    const params = new URLSearchParams({ page: currentPage, limit, search, department: dept, project_status: status, prefix });
+    try {
+        const resp = await fetch('/api/projects?' + params);
+        const result = await resp.json();
+        renderTable(result.data);
+        renderPagination(result.total);
+        document.getElementById('statTotal').textContent = result.total;
+        document.getElementById('lastRefresh').textContent = new Date().toLocaleTimeString();
+    } catch (e) {
+        showToast('加载失败: ' + e.message, 'error');
+    }
+}
+
+async function loadStats() {
+    try {
+        const resp = await fetch('/api/projects?page=1&limit=1');
+        const r = await resp.json();
+        const allResp = await fetch('/api/projects?page=1&limit=10000');
+        const all = await allResp.json();
+        const active = all.data.filter(d => d.project_status === '进行中').length;
+        const closed = all.data.filter(d => d.project_status === '已结案').length;
+        const withCost = all.data.filter(d => d.cost_count > 0).length;
+        document.getElementById('statActive').textContent = active;
+        document.getElementById('statClosed').textContent = closed;
+        document.getElementById('statCost').textContent = withCost;
+    } catch (e) {}
+}
+
+async function loadFilters() {
+    try {
+        const resp = await fetch('/api/projects/filters');
+        const f = await resp.json();
+        const prefixSel = document.getElementById('prefixFilter');
+        f.prefixes.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; prefixSel.appendChild(o); });
+        const deptSel = document.getElementById('deptFilter');
+        f.departments.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; deptSel.appendChild(o); });
+    } catch (e) {}
+}
+
+function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-dim); padding: 40px;">没有匹配的项目</td></tr>';
+        return;
+    }
+    let html = '';
+    data.forEach(d => {
+        let statusBadge = '';
+        if (d.project_status === '进行中') statusBadge = '<span class="badge-status badge-active">进行中</span>';
+        else if (d.project_status === '已结案') statusBadge = '<span class="badge-status badge-closed">已结案</span>';
+        else if (d.project_status === '暂停') statusBadge = '<span class="badge-status badge-pending">暂停</span>';
+        else statusBadge = '<span style="color: var(--text-dim)">--</span>';
+
+        html += '<tr>' +
+            '<td><span class="code-cell" onclick="openEditModal(\'' + (d.material_code || '').replace(/'/g, "\\'") + '\')" title="点击编辑">' + (d.material_code || '') + '</span></td>' +
+            '<td>' + (d.material_name || '--') + '</td>' +
+            '<td><span class="fixed-cell">' + (d.fixed_code || '--') + '</span></td>' +
+            '<td><span class="badge-dept">' + (d.department || '--') + '</span></td>' +
+            '<td>' + statusBadge + '</td>' +
+            '<td>' + (d.responsibility_person || '--') + '</td>' +
+            '<td>' + (d.start_date ? d.start_date.slice(0,10) : '--') + '</td>' +
+            '<td>' + (d.cost_count > 0 ? '<span style="color: var(--green)">' + d.cost_count + '条</span>' : '<span style="color: var(--text-dim)">0</span>') + '</td>' +
+            '<td><div class="actions-cell">' +
+                '<button class="act-btn edit" onclick="openEditModal(\'' + (d.material_code || '').replace(/'/g, "\\'") + '\')" title="编辑">✎</button>' +
+                '<button class="act-btn delete" onclick="event.stopPropagation(); confirmDelete(\'' + (d.material_code || '').replace(/'/g, "\\'") + '\')" title="删除">🗑</button>' +
+            '</div></td>' +
+            '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function renderPagination(total) {
+    totalPages = Math.ceil(total / limit);
+    const pg = document.getElementById('pagination');
+    if (totalPages <= 1) { pg.innerHTML = ''; return; }
+    let html = '<button ' + (currentPage <= 1 ? 'disabled' : '') + ' onclick="goPage(' + (currentPage - 1) + ')">上一页</button>';
+    const start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, currentPage + 2);
+    for (let i = start; i <= end; i++) {
+        html += '<button class="' + (i === currentPage ? 'active' : '') + '" onclick="goPage(' + i + ')">' + i + '</button>';
+    }
+    html += '<button ' + (currentPage >= totalPages ? 'disabled' : '') + ' onclick="goPage(' + (currentPage + 1) + ')">下一页</button>';
+    html += '<span class="page-info">共 ' + total + ' 条</span>';
+    pg.innerHTML = html;
+}
+
+function goPage(p) {
+    if (p < 1 || p > totalPages) return;
+    currentPage = p;
+    loadData();
+    document.querySelector('.table-wrap').scrollTop = 0;
+}
+
+function openAddModal() {
+    editingCode = null;
+    document.getElementById('modalTitle').textContent = '新增项目';
+    document.getElementById('fMaterialCode').value = '';
+    document.getElementById('fMaterialCode').disabled = false;
+    document.getElementById('fMaterialName').value = '';
+    document.getElementById('fFixedCode').value = '';
+    document.getElementById('fDescription').value = '';
+    document.getElementById('fDepartment').value = '';
+    document.getElementById('fProjectStatus').value = '';
+    document.getElementById('fStartDate').value = '';
+    document.getElementById('fEndDate').value = '';
+    document.getElementById('fRespPerson').value = '';
+    document.getElementById('fClosePerson').value = '';
+    document.getElementById('fCloseDate').value = '';
+    document.getElementById('fCloseNote').value = '';
+    document.getElementById('editModal').classList.add('show');
+}
+
+async function openEditModal(code) {
+    try {
+        const resp = await fetch('/api/projects/' + encodeURIComponent(code));
+        if (!resp.ok) throw new Error('项目不存在');
+        const d = await resp.json();
+        editingCode = code;
+        document.getElementById('modalTitle').textContent = '编辑项目: ' + code;
+        document.getElementById('fMaterialCode').value = d.material_code || '';
+        document.getElementById('fMaterialCode').disabled = true;
+        document.getElementById('fMaterialName').value = d.material_name || '';
+        document.getElementById('fFixedCode').value = d.fixed_code || '';
+        document.getElementById('fDescription').value = d.description || '';
+        document.getElementById('fDepartment').value = d.department || '';
+        document.getElementById('fProjectStatus').value = d.project_status || '';
+        document.getElementById('fStartDate').value = d.start_date ? d.start_date.slice(0, 10) : '';
+        document.getElementById('fEndDate').value = d.end_date ? d.end_date.slice(0, 10) : '';
+        document.getElementById('fRespPerson').value = d.responsibility_person || '';
+        document.getElementById('fClosePerson').value = d.close_person || '';
+        document.getElementById('fCloseDate').value = d.close_date ? d.close_date.slice(0, 10) : '';
+        document.getElementById('fCloseNote').value = d.close_note || '';
+        document.getElementById('editModal').classList.add('show');
+    } catch (e) {
+        showToast('加载失败: ' + e.message, 'error');
+    }
+}
+
+function closeModal() {
+    document.getElementById('editModal').classList.remove('show');
+}
+
+async function saveProject() {
+    const btn = document.getElementById('btnSave');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const data = {
+        material_code: document.getElementById('fMaterialCode').value.trim(),
+        material_name: document.getElementById('fMaterialName').value.trim(),
+        fixed_code: document.getElementById('fFixedCode').value.trim(),
+        department: document.getElementById('fDepartment').value,
+        project_status: document.getElementById('fProjectStatus').value,
+        start_date: document.getElementById('fStartDate').value || null,
+        end_date: document.getElementById('fEndDate').value || null,
+        description: document.getElementById('fDescription').value.trim(),
+        responsibility_person: document.getElementById('fRespPerson').value.trim(),
+        close_person: document.getElementById('fClosePerson').value.trim(),
+        close_date: document.getElementById('fCloseDate').value || null,
+        close_note: document.getElementById('fCloseNote').value.trim()
+    };
+
+    if (!data.material_code) {
+        showToast('项目编码必填', 'error');
+        btn.disabled = false;
+        btn.textContent = '保存';
+        return;
+    }
+
+    try {
+        let resp;
+        if (editingCode) {
+            resp = await fetch('/api/projects/' + encodeURIComponent(editingCode), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+        } else {
+            resp = await fetch('/api/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+        }
+
+        const result = await resp.json();
+        if (!resp.ok) throw new Error(result.error);
+
+        showToast(editingCode ? '项目已更新' : '项目已创建', 'success');
+        closeModal();
+        loadData();
+        loadStats();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+
+    btn.disabled = false;
+    btn.textContent = '保存';
+}
+
+function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    setTimeout(() => { toast.classList.remove('show'); }, 2500);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadFilters();
+    loadData();
+    loadStats();
+});
+
+// Close modal on overlay click
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// ESC to close
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeModal(); closeConfirmModal(); closeNameRuleModal(); }
+});
+
+// ============ V0.158: 项目命名规则管理 ============
+let editingRuleId = null;
+
+function toggleNameRules() {
+    const panel = document.getElementById('nameRulesPanel');
+    if (panel.classList.contains('show')) {
+        panel.classList.remove('show');
+    } else {
+        panel.classList.add('show');
+        loadNameRules();
+    }
+}
+
+async function loadNameRules() {
+    try {
+        const resp = await fetch('/api/project-name-rules');
+        const rules = await resp.json();
+        const tbody = document.getElementById('nameRulesBody');
+        if (!rules.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 20px;">暂无规则，点击「新增规则」添加</td></tr>';
+            return;
+        }
+        let html = '';
+        rules.forEach(r => {
+            html += '<tr>' +
+                '<td><span class="rule-prefix">' + escHtml(r.prefix) + '</span></td>' +
+                '<td><span class="rule-name">' + escHtml(r.project_name) + '</span></td>' +
+                '<td style="color: var(--text-dim);">' + escHtml(r.description || '-') + '</td>' +
+                '<td><button class="rule-toggle ' + (r.enabled !== false ? 'on' : '') + '" onclick="toggleNameRule(' + r.id + ', ' + (r.enabled !== false) + ')" title="' + (r.enabled !== false ? '已启用' : '已停用') + '"></button></td>' +
+                '<td>' +
+                    '<button class="rule-act-btn" onclick="openNameRuleEdit(' + r.id + ',\'' + escJs(r.prefix) + '\',\'' + escJs(r.project_name) + '\',\'' + escJs(r.description || '') + '\')" title="编辑">✎</button>' +
+                    '<button class="rule-act-btn danger" onclick="deleteNameRule(' + r.id + ', \'' + escJs(r.prefix) + '\')" title="删除">🗑</button>' +
+                '</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    } catch (e) {
+        showToast('加载规则失败: ' + e.message, 'error');
+    }
+}
+
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function escJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"'); }
+
+function openNameRuleModal() {
+    editingRuleId = null;
+    document.getElementById('nameRuleTitle').textContent = '新增命名规则';
+    document.getElementById('fRulePrefix').value = '';
+    document.getElementById('fRuleName').value = '';
+    document.getElementById('fRuleDesc').value = '';
+    document.getElementById('nameRuleModal').classList.add('show');
+}
+
+function openNameRuleEdit(id, prefix, name, desc) {
+    editingRuleId = id;
+    document.getElementById('nameRuleTitle').textContent = '编辑命名规则';
+    document.getElementById('fRulePrefix').value = prefix;
+    document.getElementById('fRuleName').value = name;
+    document.getElementById('fRuleDesc').value = desc;
+    document.getElementById('nameRuleModal').classList.add('show');
+}
+
+function closeNameRuleModal() {
+    document.getElementById('nameRuleModal').classList.remove('show');
+}
+
+async function saveNameRule() {
+    const prefix = document.getElementById('fRulePrefix').value.trim();
+    const project_name = document.getElementById('fRuleName').value.trim();
+    const description = document.getElementById('fRuleDesc').value.trim();
+
+    if (!prefix) { showToast('编码前缀不能为空', 'error'); return; }
+    if (!project_name) { showToast('项目名称不能为空', 'error'); return; }
+
+    const btn = document.getElementById('btnSaveRule');
+    btn.disabled = true; btn.textContent = '保存中...';
+
+    try {
+        let resp;
+        if (editingRuleId) {
+            resp = await fetch('/api/project-name-rules/' + editingRuleId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prefix, project_name, description })
+            });
+        } else {
+            resp = await fetch('/api/project-name-rules', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prefix, project_name, description })
+            });
+        }
+        const result = await resp.json();
+        if (result.success) {
+            showToast(editingRuleId ? '规则已更新' : '规则已创建', 'success');
+            closeNameRuleModal();
+            loadNameRules();
+        } else {
+            showToast('保存失败: ' + (result.error || '未知错误'), 'error');
+        }
+    } catch (e) {
+        showToast('保存失败: ' + e.message, 'error');
+    }
+    btn.disabled = false; btn.textContent = '保存';
+}
+
+async function toggleNameRule(id, currentEnabled) {
+    try {
+        const resp = await fetch('/api/project-name-rules/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: !currentEnabled })
+        });
+        if (resp.ok) {
+            loadNameRules();
+        }
+    } catch (e) {
+        showToast('操作失败: ' + e.message, 'error');
+    }
+}
+
+async function deleteNameRule(id, prefix) {
+    if (!confirm('确定要删除前缀 "' + prefix + '" 的命名规则吗？')) return;
+    try {
+        const resp = await fetch('/api/project-name-rules/' + id, { method: 'DELETE' });
+        const result = await resp.json();
+        if (result.success) {
+            showToast('规则已删除', 'success');
+            loadNameRules();
+        } else {
+            showToast('删除失败: ' + (result.error || '未知错误'), 'error');
+        }
+    } catch (e) {
+        showToast('删除失败: ' + e.message, 'error');
+    }
+}
+
+// Modal overlay click to close
+document.getElementById('nameRuleModal').addEventListener('click', function(e) {
+    if (e.target === this) closeNameRuleModal();
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let pendingDelete = null;
+
+// Close confirm modal on overlay click
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+    if (e.target === this) closeConfirmModal();
+});
+
+function confirmDelete(code) {
+  pendingDelete = code;
+  document.getElementById('confirmCode').textContent = code;
+  document.getElementById('confirmModal').style.display = 'flex';
+}
+function closeConfirmModal() {
+  document.getElementById('confirmModal').style.display = 'none';
+  pendingDelete = null;
+}
+async function doDelete() {
+  if (!pendingDelete) return;
+  const code = pendingDelete;
+  try {
+    const resp = await fetch('/api/projects/' + encodeURIComponent(code), { method: 'DELETE' });
+    const result = await resp.json();
+    if (resp.ok) {
+      showToast('已删除: ' + code, 'success');
+      closeConfirmModal();
+      loadData();
+    } else {
+      showToast('删除失败: ' + (result.error || '未知错误'), 'error');
+    }
+  } catch (e) {
+    showToast('网络错误: ' + e.message, 'error');
+  }
+}
+
+// ============ 导入/导出/模板功能 ============
+
+function downloadTemplate() {
+    window.open('/api/projects/template', '_blank');
+}
+
+function exportProjects() {
+    window.open('/api/projects/export', '_blank');
+}
+
+function importProjects(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (!confirm('即将从文件 "' + file.name + '" 导入项目信息。\n\n已存在的项目编码将被更新，新编码将新增。\n\n确认导入？')) {
+        input.value = '';
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+        try {
+            const base64 = e.target.result.split(',')[1];
+
+            // Start import (returns immediately with taskId)
+            const resp = await fetch('/api/projects/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ file_data: base64 })
+            });
+            const result = await resp.json();
+
+            if (result.taskId) {
+                showImportProgress(result.total);
+                await pollImportProgress(result.taskId);
+            } else {
+                showToast('导入失败: ' + (result.error || '未知错误'), 'error');
+            }
+        } catch (e) {
+            closeImportProgress();
+            showToast('导入失败: ' + e.message, 'error');
+        }
+        input.value = '';
+    };
+    reader.readAsDataURL(file);
+}
+
+// V0.159: Import progress UI
+let pollTimer = null;
+
+function showImportProgress(total) {
+    document.getElementById('progressPercent').textContent = '0%';
+    document.getElementById('progressBarFill').style.width = '0%';
+    document.getElementById('progressLabel').textContent = '正在处理 0 / ' + total + ' ...';
+    document.getElementById('progressProcessed').textContent = '0';
+    document.getElementById('progressInserted').textContent = '0';
+    document.getElementById('progressUpdated').textContent = '0';
+    document.getElementById('progressErrors').textContent = '0';
+    document.getElementById('importProgressModal').classList.add('show');
+}
+
+function closeImportProgress() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    document.getElementById('importProgressModal').classList.remove('show');
+}
+
+async function pollImportProgress(taskId) {
+    pollTimer = setInterval(async () => {
+        try {
+            const resp = await fetch('/api/import/progress/' + taskId);
+            const p = await resp.json();
+
+            if (p.status === 'not_found') {
+                clearInterval(pollTimer);
+                closeImportProgress();
+                showToast('导入任务未找到', 'error');
+                return;
+            }
+
+            const pct = p.total > 0 ? Math.round(p.processed * 100 / p.total) : 0;
+            document.getElementById('progressPercent').textContent = pct + '%';
+            document.getElementById('progressBarFill').style.width = pct + '%';
+            document.getElementById('progressLabel').textContent = '正在处理 ' + p.processed + ' / ' + p.total + ' ...';
+            document.getElementById('progressProcessed').textContent = p.processed;
+            document.getElementById('progressInserted').textContent = p.inserted;
+            document.getElementById('progressUpdated').textContent = p.updated;
+            document.getElementById('progressErrors').textContent = p.errors;
+
+            if (p.status === 'done' || p.status === 'error') {
+                clearInterval(pollTimer);
+                closeImportProgress();
+                if (p.status === 'done') {
+                    showToast('导入完成！新增 ' + p.inserted + ' 条，更新 ' + p.updated + ' 条', 'success');
+                    loadData();
+                } else {
+                    showToast('导入失败: ' + (p.error || '未知错误'), 'error');
+                }
+            }
+        } catch (e) {
+            clearInterval(pollTimer);
+            closeImportProgress();
+            showToast('进度查询失败: ' + e.message, 'error');
+        }
+    }, 500);
+}
+</script>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

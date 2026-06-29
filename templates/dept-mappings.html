@@ -1,0 +1,872 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部门中心对应表 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+
+<style>
+    :root, [data-theme="dark"] {
+        --bg: #0d1117; --surface: #161b22; --surface2: #1c2128; --border: #30363d;
+        --text: #e6edf3; --text-secondary: #8b949e; --text-dim: #6e7681;
+        --green: #3fb950; --red: #f85149; --amber: #d2991d; --blue: #58a6ff;
+        --purple: #a371f7; --cyan: #39c5cf;
+        --tab-active: #1f6feb; --entry-hover: #1c2129;
+        --card-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    [data-theme="light"] {
+        --bg: #f5f7fa; --surface: #ffffff; --surface2: #e9ecef; --border: #dee2e6;
+        --text: #212529; --text-secondary: #495057; --text-dim: #6c757d;
+        --green: #2da44e; --red: #cf222e; --amber: #bf8700; --blue: #0969da;
+        --purple: #8250df; --cyan: #1a7f37;
+        --tab-active: #0969da; --entry-hover: rgba(0,0,0,0.04);
+        --card-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI','Microsoft YaHei',sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; overflow: auto; display: block; height: auto; }
+
+    /* Page Header */
+    .page-header { padding: 16px 24px 12px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 12px; }
+    .page-header h2 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0; letter-spacing: -0.3px; }
+    .page-header .subtitle { font-size: 13px; color: var(--text-dim); }
+
+    /* Info Banner */
+    .info-banner { margin: 12px 24px; padding: 10px 16px; background: rgba(88,166,255,0.06); border: 1px solid rgba(88,166,255,0.15); border-radius: 8px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+    .info-banner i { color: var(--blue); font-size: 16px; }
+
+    /* Stats Cards Row */
+    .stats-row { display: flex; gap: 12px; padding: 0 24px; margin-bottom: 12px; flex-wrap: wrap; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; min-width: 120px; flex: 1; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--card-shadow); transition: border-color 0.2s; }
+    .stat-card:hover { border-color: var(--tab-active); }
+    .stat-card .label { font-size: 12px; color: var(--text-dim); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card .val { font-size: 22px; font-weight: 700; line-height: 1.2; }
+    .stat-card .sub { font-size: 11px; color: var(--text-dim); }
+    .stat-card.total .val { color: var(--text); }
+    .stat-card.mapped .val { color: var(--green); }
+    .stat-card.unmapped .val { color: var(--text-dim); }
+    .stat-card.cs .val { color: var(--amber); }
+    .stat-card.mfg .val { color: var(--blue); }
+    .stat-card.rd .val { color: var(--purple); }
+
+    /* Toolbar */
+    .toolbar { margin: 0 24px 12px; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .toolbar input, .toolbar select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 6px; font-size: 13px; font-family: inherit; transition: border-color 0.2s; }
+    .toolbar input:focus, .toolbar select:focus { outline: none; border-color: var(--tab-active); box-shadow: 0 0 0 3px rgba(31,111,235,0.15); }
+    .toolbar input { width: 240px; } .toolbar select { min-width: 160px; }
+    .btn-custom { background: var(--tab-active); border: none; color: #fff; padding: 7px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; transition: all 0.2s; }
+    .btn-custom:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-custom.outline { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+    .btn-custom.outline:hover { border-color: var(--blue); color: var(--blue); transform: none; }
+    .btn-custom.green { background: #238636; } .btn-custom.red { background: #da3633; }
+    .btn-custom.warn { background: var(--amber); color: #000; }
+
+    /* Table */
+    .table-wrap { margin: 0 24px; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--card-shadow); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { position: sticky; top: 0; z-index: 10; }
+    th { background: var(--surface); color: var(--text-secondary); padding: 11px 14px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; font-weight: 600; font-size: 12px; letter-spacing: 0.3px; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--entry-hover); }
+    .code-cell { color: var(--blue); font-family: 'Cascadia Code','Consolas',monospace; font-weight: 500; cursor: pointer; font-size: 13px; }
+    .code-cell:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .center-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .center-badge.cs { background: rgba(210,153,29,0.15); color: var(--amber); }
+    .center-badge.mfg { background: rgba(88,166,255,0.15); color: var(--blue); }
+    .center-badge.rd { background: rgba(163,113,247,0.15); color: var(--purple); }
+    .center-badge.none { background: rgba(110,118,129,0.1); color: var(--text-dim); }
+    .path-cell { color: var(--cyan); font-family: 'Cascadia Code','Consolas',monospace; font-size: 12px; }
+    .actions-cell { display: flex; gap: 6px; }
+    .act-btn { background: none; border: 1px solid var(--border); color: var(--text-secondary); padding: 3px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .act-btn:hover { color: var(--text); } .act-btn.edit:hover { border-color: var(--blue); color: var(--blue); background: rgba(88,166,255,0.08); }
+
+    /* Pagination */
+    .pagination { display: flex; gap: 4px; padding: 14px 24px 20px; justify-content: center; align-items: center; }
+    .pagination button { background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.15s; min-width: 36px; }
+    .pagination button:hover:not(:disabled) { color: var(--text); background: var(--entry-hover); border-color: var(--tab-active); }
+    .pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .pagination button.current { background: var(--tab-active); border-color: var(--tab-active); color: #fff; font-weight: 600; }
+    .pagination .page-info { color: var(--text-dim); font-size: 12px; margin: 0 12px; }
+    .pagination select { background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); padding: 5px 8px; border-radius: 6px; font-size: 12px; font-family: inherit; margin-left: 8px; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: 680px; max-width: 95vw; max-height: 85vh; overflow-y: auto; padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+    .modal-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+    .modal-box h3 .code-preview { font-size: 13px; color: var(--blue); font-weight: 400; }
+    .form-group { margin-bottom: 14px; } .form-group label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; font-weight: 500; letter-spacing: 0.3px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-family: inherit; transition: border-color 0.2s; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--tab-active); box-shadow: 0 0 0 3px rgba(31,111,235,0.12); }
+    .form-group textarea { resize: vertical; min-height: 60px; } .form-row { display: flex; gap: 12px; } .form-row .form-group { flex: 1; }
+    .form-group .hint { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 2000; opacity: 0; transition: opacity 0.3s; font-weight: 500; }
+    .toast.show { opacity: 1; } .toast.success { background: #238636; color: #fff; } .toast.error { background: #da3633; color: #fff; }
+
+    /* Loading */
+    .loading-row td { text-align: center; color: var(--text-dim); padding: 50px; }
+    .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* V0.159: Import progress modal */
+    #importProgressModal .modal-box { max-width: 440px; text-align: center; }
+    .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-dim); }
+    .progress-bar-track { width: 100%; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 5px; transition: width 0.3s ease; }
+    .progress-stats { display: flex; justify-content: center; gap: 20px; font-size: 11px; color: var(--text-dim); }
+    .progress-stats b { color: var(--text); }
+    .progress-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Responsive */
+    @media (max-width: 768px) {
+        .stats-row { gap: 8px; padding: 0 12px; }
+        .stat-card { min-width: 100px; padding: 10px 12px; }
+        .stat-card .val { font-size: 18px; }
+        .toolbar { margin: 0 12px 12px; flex-direction: column; align-items: stretch; }
+        .toolbar input { width: 100%; }
+        .table-wrap { margin: 0 12px; }
+        .pagination { padding: 10px 12px 16px; }
+    }
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item active" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="page-header">
+    <h2><i class="bi bi-building" style="color:var(--blue);"></i> 部门中心对应表</h2>
+    <span class="subtitle">源数据：部门中心对应表.xlsx · 用于对照引用，7 列只读</span>
+</div>
+
+<div class="info-banner">
+    <i class="bi bi-info-circle-fill"></i>
+    <span><strong>客服中心 = 售后中心</strong> — 标准表中两列名称含义相同，本页面已自动合并统计。标准表过滤时请使用行政单元编码（如 KZ040101）。</span>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card total">
+        <span class="label">总记录</span>
+        <span class="val" id="statTotal">--</span>
+        <span class="sub">全部部门映射</span>
+    </div>
+    <div class="stat-card mapped">
+        <span class="label">已归集</span>
+        <span class="val" id="statMapped">--</span>
+        <span class="sub">已指定归集中心</span>
+    </div>
+    <div class="stat-card unmapped">
+        <span class="label">未归集</span>
+        <span class="val" id="statUnmapped">--</span>
+        <span class="sub">待分配</span>
+    </div>
+    <div class="stat-card cs">
+        <span class="label">客服/售后中心</span>
+        <span class="val" id="statCS">--</span>
+        <span class="sub">其他出库归集</span>
+    </div>
+    <div class="stat-card mfg">
+        <span class="label">生产中心</span>
+        <span class="val" id="statMfg">--</span>
+        <span class="sub">其他出库归集</span>
+    </div>
+    <div class="stat-card rd">
+        <span class="label">研发中心</span>
+        <span class="val" id="statRD">--</span>
+        <span class="sub">其他出库归集</span>
+    </div>
+</div>
+
+<div class="toolbar">
+    <input type="text" id="searchInput" placeholder="搜索编码或名称...">
+    <select id="oobFilter">
+        <option value="">全部归集中心(出库)</option>
+        <option value="_CS_">客服/售后</option>
+        <option value="生产中心">生产中心</option>
+        <option value="研发中心">研发中心</option>
+    </select>
+    <select id="expFilter">
+        <option value="">全部归集中心(制费)</option>
+        <option value="_CS_">客服/售后</option>
+        <option value="生产中心">生产中心</option>
+        <option value="研发中心">研发中心</option>
+    </select>
+    <select id="prodFilter">
+        <option value="">全部分细</option>
+        <option value="生产中心-直接">直接</option>
+        <option value="生产中心-间接">间接</option>
+        <option value="生产中心-其他">其他</option>
+        <option value="_NONE_">未分配</option>
+    </select>
+    <button class="btn-custom green" id="btnAdd"><i class="bi bi-plus-lg"></i> 新增</button>
+    <button class="btn-custom warn outline" id="btnReimport" title="从 Excel 重新导入全部数据"><i class="bi bi-arrow-repeat"></i> 刷新导入</button>
+    <button class="btn-custom outline" id="btnTemplate" title="下载空白模板"><i class="bi bi-download"></i> 模板</button>
+    <button class="btn-custom outline" id="btnExport" title="导出当前数据为Excel"><i class="bi bi-upload"></i> 导出</button>
+    <label class="btn-custom outline" style="cursor:pointer; margin:0; font-weight:500;" title="从Excel导入数据" id="lblImport"><input type="file" accept=".xlsx" id="fImport" style="display:none;"><i class="bi bi-file-earmark-arrow-up"></i> 导入</label>
+    <span style="color: var(--text-dim); font-size: 12px; margin-left: auto;" id="lastRefresh"></span>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr>
+            <th>行政单元编码</th>
+            <th>行政单元名称</th>
+            <th>上级行政单元</th>
+            <th>行政单元阶层编码</th>
+            <th>其他出库部门归集中心</th>
+            <th>制费分摊部门归集</th>
+            <th>生产中心细分</th>
+            <th style="width: 60px;">操作</th>
+        </tr></thead>
+        <tbody id="tableBody">
+            <tr class="loading-row"><td colspan="8"><span class="spinner"></span> 加载中...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="pagination" id="pagination"></div>
+
+<!-- Edit/Add Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <h3 id="modalTitle">新增记录</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>行政单元编码 <span style="color:var(--red)">*</span></label>
+                <input type="text" id="fDeptCode" placeholder="如 KZ040101" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label>行政单元名称</label>
+                <input type="text" id="fDeptName" placeholder="部门名称" maxlength="100">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>上级行政单元</label>
+                <input type="text" id="fParentDeptName" placeholder="上级部门名称" maxlength="100">
+            </div>
+            <div class="form-group">
+                <label>行政单元阶层编码</label>
+                <input type="text" id="fDeptLevelPath" placeholder="如 10402" maxlength="200">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>其他出库部门归集中心 (N列)</label>
+                <select id="fOobCenter">
+                    <option value="">-- 无 --</option>
+                    <option value="客服中心">客服中心/售后中心</option>
+                    <option value="售后中心">客服中心/售后中心</option>
+                    <option value="生产中心">生产中心</option>
+                    <option value="研发中心">研发中心</option>
+                </select>
+                <span class="hint">"客服中心"和"售后中心"含义相同</span>
+            </div>
+            <div class="form-group">
+                <label>制费分摊部门归集 (O列)</label>
+                <select id="fExpCenter">
+                    <option value="">-- 无 --</option>
+                    <option value="客服中心">客服中心/售后中心</option>
+                    <option value="售后中心">客服中心/售后中心</option>
+                    <option value="生产中心">生产中心</option>
+                    <option value="研发中心">研发中心</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>生产中心细分 (P列)</label>
+            <select id="fProductionDetail">
+                <option value="">-- 无 --</option>
+                <option value="生产中心-直接">生产中心-直接</option>
+                <option value="生产中心-间接">生产中心-间接</option>
+                <option value="生产中心-其他">生产中心-其他</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>备注</label>
+            <textarea id="fRemark" placeholder="备注信息（可选）"></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-custom outline" id="btnCancelEdit">取消</button>
+            <button class="btn-custom green" id="btnSave"><i class="bi bi-check-lg"></i> 保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal-box" style="max-width: 440px; text-align: center;">
+        <h3 style="border: none; justify-content: center; color: var(--red);"><i class="bi bi-exclamation-triangle-fill"></i> 确认删除</h3>
+        <p style="margin: 16px 0; line-height: 1.6; font-size: 14px;">
+            确定要删除部门<br><strong id="confirmName" style="color: var(--red); font-size: 15px;"></strong><br>的记录吗？
+        </p>
+        <p style="color: var(--text-dim); font-size: 12px;">此操作不可恢复，数据将从数据库中永久移除</p>
+        <div class="modal-actions" style="border: none; justify-content: center; margin-top: 20px; gap: 12px;">
+            <button class="btn-custom outline" id="btnCancelDel">取消</button>
+            <button class="btn-custom red" id="btnConfirmDel"><i class="bi bi-trash"></i> 确认删除</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    var currentPage = 1, totalPages = 1, pageSize = 50;
+    var allData = [], editingId = null, searchTimer = null, pendingDelete = null;
+
+    // ======== Data Loading ========
+    async function loadAllData() {
+        var resp = await fetch('/api/dept-mappings');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        allData = await resp.json();
+    }
+
+    function getFiltered() {
+        var search = document.getElementById('searchInput').value.trim().toLowerCase();
+        var oob = document.getElementById('oobFilter').value;
+        var exp = document.getElementById('expFilter').value;
+        var prod = document.getElementById('prodFilter').value;
+        var result = allData;
+        if (search) {
+            result = result.filter(function(d) {
+                return (d.dept_code || '').toLowerCase().indexOf(search) >= 0 ||
+                       (d.dept_name || '').toLowerCase().indexOf(search) >= 0 ||
+                       (d.parent_dept_name || '').toLowerCase().indexOf(search) >= 0;
+            });
+        }
+        // Filter: 其他出库部门归集中心
+        if (oob === '_CS_') {
+            result = result.filter(function(d) { return d.other_outbound_center === '客服中心' || d.other_outbound_center === '售后中心'; });
+        } else if (oob) {
+            result = result.filter(function(d) { return d.other_outbound_center === oob; });
+        }
+        // Filter: 制费分摊部门归集
+        if (exp === '_CS_') {
+            result = result.filter(function(d) { return d.expense_center === '客服中心' || d.expense_center === '售后中心'; });
+        } else if (exp) {
+            result = result.filter(function(d) { return d.expense_center === exp; });
+        }
+        // Filter: 生产中心细分
+        if (prod === '_NONE_') {
+            result = result.filter(function(d) { return !d.production_detail; });
+        } else if (prod) {
+            result = result.filter(function(d) { return d.production_detail === prod; });
+        }
+        return result;
+    }
+
+    async function refresh() {
+        try {
+            await loadAllData();
+            currentPage = 1;
+            var filtered = getFiltered();
+            totalPages = Math.ceil(filtered.length / pageSize) || 1;
+            renderTable(filtered);
+            renderPagination(filtered.length);
+            renderStats(allData);
+            document.getElementById('lastRefresh').textContent = '刷新于 ' + new Date().toLocaleTimeString();
+        } catch (e) {
+            showToast('加载失败: ' + e.message, 'error');
+            document.getElementById('tableBody').innerHTML =
+                '<tr class="loading-row"><td colspan="8"><i class="bi bi-exclamation-circle" style="color:var(--red)"></i> 加载失败，请刷新页面重试</td></tr>';
+        }
+    }
+
+    function debounceSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function() { currentPage = 1; refresh(); }, 400);
+    }
+
+    function handleFilterChange() {
+        currentPage = 1;
+        refresh();
+    }
+
+    // ======== Rendering ========
+    function renderStats(data) {
+        document.getElementById('statTotal').textContent = data.length;
+        var mapped = data.filter(function(d) { return d.other_outbound_center; }).length;
+        document.getElementById('statMapped').textContent = mapped;
+        document.getElementById('statUnmapped').textContent = data.length - mapped;
+        // 客服中心 + 售后中心 = 客服/售后中心 (combined)
+        var cs = data.filter(function(d) {
+            return d.other_outbound_center === '客服中心' || d.other_outbound_center === '售后中心';
+        }).length;
+        document.getElementById('statCS').textContent = cs;
+        document.getElementById('statMfg').textContent = data.filter(function(d) { return d.other_outbound_center === '生产中心'; }).length;
+        document.getElementById('statRD').textContent = data.filter(function(d) { return d.other_outbound_center === '研发中心'; }).length;
+    }
+
+    function centerLabel(v) {
+        if (!v) return '<span class="center-badge none">--</span>';
+        // Unify display: 客服中心 or 售后中心 → 客服中心/售后中心
+        if (v === '客服中心' || v === '售后中心') {
+            return '<span class="center-badge cs">客服中心/售后中心</span>';
+        }
+        var cls = '';
+        if (v.indexOf('生产') >= 0) cls = 'mfg';
+        else if (v.indexOf('研发') >= 0) cls = 'rd';
+        else if (v.indexOf('客服') >= 0 || v.indexOf('售后') >= 0) cls = 'cs';
+        return '<span class="center-badge ' + cls + '">' + v + '</span>';
+    }
+
+    function renderTable(data) {
+        var tbody = document.getElementById('tableBody');
+        var start = (currentPage - 1) * pageSize;
+        var pageData = data.slice(start, start + pageSize);
+
+        if (!pageData.length) {
+            tbody.innerHTML = '<tr class="loading-row"><td colspan="8">没有匹配的记录</td></tr>';
+            return;
+        }
+
+        var html = '';
+        pageData.forEach(function(d) {
+            var path = d.dept_level_path
+                ? '<span class="path-cell">' + d.dept_level_path + '</span>'
+                : '<span style="color:var(--text-dim)">--</span>';
+            var escName = (d.dept_name || d.dept_code || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            html += '<tr>' +
+                '<td><span class="code-cell" data-id="' + d.id + '">' + (d.dept_code || '--') + '</span></td>' +
+                '<td>' + (d.dept_name || '--') + '</td>' +
+                '<td>' + (d.parent_dept_name || '--') + '</td>' +
+                '<td>' + path + '</td>' +
+                '<td>' + centerLabel(d.other_outbound_center) + '</td>' +
+                '<td>' + centerLabel(d.expense_center) + '</td>' +
+                '<td>' + centerLabel(d.production_detail) + '</td>' +
+                '<td><button class="act-btn edit" data-id="' + d.id + '" title="编辑">编辑</button></td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+
+        // Attach event listeners for clickable cells
+        tbody.querySelectorAll('.code-cell').forEach(function(el) {
+            el.addEventListener('click', function() { openEditModal(parseInt(this.dataset.id)); });
+        });
+        tbody.querySelectorAll('.act-btn.edit').forEach(function(el) {
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                openEditModal(parseInt(this.dataset.id));
+            });
+        });
+    }
+
+    function renderPagination(total) {
+        var pg = document.getElementById('pagination');
+        if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+        var html = '<button' + (currentPage <= 1 ? ' disabled' : '') + ' data-page="prev">上一页</button>';
+
+        var start = Math.max(1, currentPage - 2);
+        var end = Math.min(totalPages, currentPage + 2);
+        if (end - start < 4) {
+            if (start === 1) { end = Math.min(totalPages, start + 4); }
+            else { start = Math.max(1, end - 4); }
+        }
+        for (var i = start; i <= end; i++) {
+            html += '<button data-page="' + i + '"' + (i === currentPage ? ' class="current"' : '') + '>' + i + '</button>';
+        }
+
+        html += '<button' + (currentPage >= totalPages ? ' disabled' : '') + ' data-page="next">下一页</button>';
+        html += '<span class="page-info">共 ' + total + ' 条</span>';
+        html += '<select id="pageSizeSelect"><option value="25"' + (pageSize===25?' selected':'') + '>25条/页</option><option value="50"' + (pageSize===50?' selected':'') + '>50条/页</option><option value="100"' + (pageSize===100?' selected':'') + '>100条/页</option><option value="200"' + (pageSize===200?' selected':'') + '>200条/页</option></select>';
+
+        pg.innerHTML = html;
+
+        // Event delegation for pagination
+        pg.querySelectorAll('button[data-page]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var p = this.dataset.page;
+                if (p === 'prev') goPage(currentPage - 1);
+                else if (p === 'next') goPage(currentPage + 1);
+                else goPage(parseInt(p));
+            });
+        });
+
+        // Page size selector
+        var ps = document.getElementById('pageSizeSelect');
+        if (ps) {
+            ps.addEventListener('change', function() {
+                pageSize = parseInt(this.value);
+                currentPage = 1;
+                refresh();
+            });
+        }
+    }
+
+    function goPage(p) {
+        if (p < 1 || p > totalPages || p === currentPage) return;
+        currentPage = p;
+        var filtered = getFiltered();
+        totalPages = Math.ceil(filtered.length / pageSize) || 1;
+        renderTable(filtered);
+        renderPagination(filtered.length);
+        var tw = document.querySelector('.table-wrap');
+        if (tw) tw.scrollTop = 0;
+    }
+
+    // ======== Modal: Add / Edit ========
+    function openAddModal() {
+        editingId = null;
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-plus-circle" style="color:var(--green)"></i> 新增记录';
+        ['fDeptCode','fDeptName','fParentDeptName','fDeptLevelPath','fRemark'].forEach(function(id) {
+            document.getElementById(id).value = '';
+        });
+        ['fOobCenter','fExpCenter','fProductionDetail'].forEach(function(id) {
+            document.getElementById(id).value = '';
+        });
+        showModal('editModal');
+    }
+
+    async function openEditModal(id) {
+        var d = allData.find(function(r) { return r.id === id; });
+        if (!d) { showToast('记录不存在', 'error'); return; }
+        editingId = id;
+        document.getElementById('modalTitle').innerHTML =
+            '<i class="bi bi-pencil-square" style="color:var(--blue)"></i> 编辑 <span class="code-preview">' + (d.dept_name || d.dept_code) + '</span>';
+        document.getElementById('fDeptCode').value = d.dept_code || '';
+        document.getElementById('fDeptName').value = d.dept_name || '';
+        document.getElementById('fParentDeptName').value = d.parent_dept_name || '';
+        document.getElementById('fDeptLevelPath').value = d.dept_level_path || '';
+        document.getElementById('fOobCenter').value = d.other_outbound_center || '';
+        document.getElementById('fExpCenter').value = d.expense_center || '';
+        document.getElementById('fProductionDetail').value = d.production_detail || '';
+        document.getElementById('fRemark').value = d.remark || '';
+        showModal('editModal');
+    }
+
+    function closeEditModal() { hideModal('editModal'); }
+
+    async function saveRecord() {
+        var btn = document.getElementById('btnSave');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span> 保存中...';
+
+        var data = {
+            dept_code: document.getElementById('fDeptCode').value.trim(),
+            dept_name: document.getElementById('fDeptName').value.trim(),
+            parent_dept_name: document.getElementById('fParentDeptName').value.trim(),
+            dept_level_path: document.getElementById('fDeptLevelPath').value.trim(),
+            other_outbound_center: document.getElementById('fOobCenter').value,
+            expense_center: document.getElementById('fExpCenter').value,
+            production_detail: document.getElementById('fProductionDetail').value,
+            remark: document.getElementById('fRemark').value.trim()
+        };
+
+        if (!data.dept_code) {
+            showToast('行政单元编码必填', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-lg"></i> 保存';
+            return;
+        }
+
+        try {
+            var url = editingId ? '/api/dept-mappings/' + editingId : '/api/dept-mappings';
+            var method = editingId ? 'PUT' : 'POST';
+            var resp = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            var result = await resp.json();
+            if (!resp.ok) throw new Error(result.error || '请求失败');
+            showToast(editingId ? '已更新' : '已创建', 'success');
+            hideModal('editModal');
+            refresh();
+        } catch (e) {
+            showToast(e.message, 'error');
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> 保存';
+    }
+
+    // ======== Modal: Delete ========
+    function confirmDelete(id, name) {
+        pendingDelete = id;
+        document.getElementById('confirmName').textContent = name;
+        showModal('confirmModal');
+    }
+    function closeConfirmModal() { hideModal('confirmModal'); pendingDelete = null; }
+
+    async function doDelete() {
+        if (!pendingDelete) return;
+        var btn = document.querySelector('#confirmModal .btn-custom.red');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> 删除中...';
+        try {
+            var resp = await fetch('/api/dept-mappings/' + pendingDelete, { method: 'DELETE' });
+            var result = await resp.json();
+            if (resp.ok) { showToast('已删除', 'success'); hideModal('confirmModal'); refresh(); }
+            else { showToast('删除失败: ' + (result.error || ''), 'error'); }
+        } catch (e) { showToast('网络错误: ' + e.message, 'error'); }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-trash"></i> 确认删除';
+        pendingDelete = null;
+    }
+
+    // ======== Modal Helpers ========
+    function showModal(id) { document.getElementById(id).classList.add('show'); }
+    function hideModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    // ======== Template / Export / Import ========
+    function downloadTemplate() {
+        var a = document.createElement('a');
+        a.href = '/api/dept-mappings/template';
+        a.download = '部门中心对应表模板.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('模板下载中...', 'success');
+    }
+
+    function exportData() {
+        var a = document.createElement('a');
+        a.href = '/api/dept-mappings/export';
+        a.download = '部门中心对应表导出.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('导出中...', 'success');
+    }
+
+    function importData(input) {
+        if (!input.files.length) return;
+        var file = input.files[0];
+        if (!file.name.match(/\.xlsx$/i)) {
+            showToast('请选择 .xlsx 文件', 'error');
+            return;
+        }
+        if (!confirm('确定导入文件 ' + file.name + ' 吗？\n已存在的记录将被更新,新记录将被新增。')) return;
+
+        var reader = new FileReader();
+        reader.onload = async function(e) {
+            var base64 = e.target.result.split(',')[1];
+            try {
+                var resp = await fetch('/api/dept-mappings/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ file_data: base64 })
+                });
+                var result = await resp.json();
+                if (!resp.ok && !result.taskId) throw new Error(result.error || '请求失败');
+                if (result.taskId) {
+                    showImportProgress(result.total || 0);
+                    pollImportProgress(result.taskId);
+                } else if (result.success) {
+                    var msg = '导入完成！新增 ' + result.inserted + ' 条, 更新 ' + result.updated + ' 条';
+                    if (result.errors) msg += ', 警告: ' + result.errors.length + ' 行失败';
+                    showToast(msg, 'success');
+                    refresh();
+                } else {
+                    showToast('导入失败: ' + (result.error || '未知错误'), 'error');
+                }
+            } catch (err) {
+                showToast('导入错误: ' + err.message, 'error');
+            }
+        };
+        reader.readAsDataURL(file);
+        input.value = '';
+    }
+
+    // V0.159: Import progress UI
+    var pollTimer = null;
+
+    function showImportProgress(total) {
+        document.getElementById('progressPercent').textContent = '0%';
+        document.getElementById('progressBarFill').style.width = '0%';
+        document.getElementById('progressLabel').textContent = '正在处理 0 / ' + total + ' ...';
+        document.getElementById('progressProcessed').textContent = '0';
+        document.getElementById('progressInserted').textContent = '0';
+        document.getElementById('progressUpdated').textContent = '0';
+        document.getElementById('progressErrors').textContent = '0';
+        document.getElementById('importProgressModal').classList.add('show');
+    }
+
+    function closeImportProgress() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        document.getElementById('importProgressModal').classList.remove('show');
+    }
+
+    async function pollImportProgress(taskId) {
+        pollTimer = setInterval(async () => {
+            try {
+                const resp = await fetch('/api/import/progress/' + taskId);
+                const p = await resp.json();
+                if (p.status === 'not_found') {
+                    clearInterval(pollTimer); closeImportProgress();
+                    showToast('导入任务未找到', 'error');
+                    return;
+                }
+                const pct = p.total > 0 ? Math.round(p.processed * 100 / p.total) : 0;
+                document.getElementById('progressPercent').textContent = pct + '%';
+                document.getElementById('progressBarFill').style.width = pct + '%';
+                document.getElementById('progressLabel').textContent = '正在处理 ' + p.processed + ' / ' + p.total + ' ...';
+                document.getElementById('progressProcessed').textContent = p.processed;
+                document.getElementById('progressInserted').textContent = p.inserted;
+                document.getElementById('progressUpdated').textContent = p.updated;
+                document.getElementById('progressErrors').textContent = p.errors;
+                if (p.status === 'done' || p.status === 'error') {
+                    clearInterval(pollTimer); closeImportProgress();
+                    if (p.status === 'done') {
+                        showToast('导入完成！新增 ' + p.inserted + ' 条，更新 ' + p.updated + ' 条', 'success');
+                        refresh();
+                    } else {
+                        showToast('导入失败: ' + (p.error || '未知错误'), 'error');
+                    }
+                }
+            } catch (e) {
+                clearInterval(pollTimer); closeImportProgress();
+                showToast('进度查询失败: ' + e.message, 'error');
+            }
+        }, 500);
+    }
+
+
+    // ======== Reimport ========
+    async function reimportFromExcel() {
+        if (!confirm('将从 Excel 重新导入全部部门数据。\n当前修改将被覆盖。\n确认继续？')) return;
+        var btn = document.querySelector('.btn-custom.warn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> 导入中...';
+        try {
+            var resp = await fetch('/api/dept-mappings/reimport', { method: 'POST' });
+            var result = await resp.json();
+            if (resp.ok) {
+                showToast('已重新导入: ' + result.message, 'success');
+                refresh();
+            } else {
+                showToast('导入失败: ' + (result.error || ''), 'error');
+            }
+        } catch (e) {
+            showToast('导入错误: ' + e.message, 'error');
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> 刷新导入';
+    }
+
+    // ======== Toast ========
+    function showToast(msg, type) {
+        var toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = 'toast ' + (type || 'success') + ' show';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function() { toast.classList.remove('show'); }, 2500);
+    }
+
+    // ======== Init ========
+    function bindEvents() {
+        // Search input
+        var si = document.getElementById('searchInput');
+        if (si) si.addEventListener('input', debounceSearch);
+
+        // Filter dropdowns
+        ['oobFilter','expFilter','prodFilter'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('change', handleFilterChange);
+        });
+
+        // Toolbar buttons
+        var ba = document.getElementById('btnAdd');       if (ba) ba.addEventListener('click', openAddModal);
+        var br = document.getElementById('btnReimport');  if (br) br.addEventListener('click', reimportFromExcel);
+        var bt = document.getElementById('btnTemplate');  if (bt) bt.addEventListener('click', downloadTemplate);
+        var be = document.getElementById('btnExport');    if (be) be.addEventListener('click', exportData);
+
+        // Import file input
+        var fi = document.getElementById('fImport');
+        if (fi) fi.addEventListener('change', function() { importData(this); });
+
+        // Modal buttons
+        var bce = document.getElementById('btnCancelEdit');   if (bce) bce.addEventListener('click', closeEditModal);
+        var bs  = document.getElementById('btnSave');          if (bs) bs.addEventListener('click', saveRecord);
+        var bcd = document.getElementById('btnCancelDel');     if (bcd) bcd.addEventListener('click', closeConfirmModal);
+        var bdl = document.getElementById('btnConfirmDel');    if (bdl) bdl.addEventListener('click', doDelete);
+
+        // Modal backdrop click
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditModal();
+        });
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) closeConfirmModal();
+        });
+
+        // ESC to close modals
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                hideModal('editModal');
+                hideModal('confirmModal');
+                pendingDelete = null;
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        bindEvents();
+        refresh();
+    });
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- V0.159: Import progress modal -->
+<div class="modal-overlay" id="importProgressModal">
+    <div class="modal-box">
+        <h3><span class="progress-spinner"></span> 正在导入...</h3>
+        <div class="progress-info">
+            <span id="progressLabel">正在处理...</span>
+            <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-stats">
+            <span>已处理: <b id="progressProcessed">0</b></span>
+            <span>新增: <b id="progressInserted">0</b></span>
+            <span>更新: <b id="progressUpdated">0</b></span>
+            <span>错误: <b id="progressErrors" style="color:var(--red)">0</b></span>
+        </div>
+    </div>
+</div>
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+{
+  "mfg": {
+    "mat": [
+      "mat_prod_issue",
+      "mat_prod_residual_issue",
+      "mat_prod_supply_issue",
+      "mat_prod_other_residual",
+      "mat_prod_return",
+      "mat_prod_residual_return",
+      "mat_prod_supply_return"
+    ],
+    "lab": [
+      "lab_prod_hours",
+      "lab_prod_direct",
+      "lab_prod_indirect",
+      "lab_prod_other_indirect",
+      "lab_prod_outsource_direct",
+      "lab_prod_outsource_alloc"
+    ],
+    "oh": [
+      "oh_prod_packaging",
+      "oh_prod_packaging_alloc",
+      "oh_prod_depreciation",
+      "oh_prod_power",
+      "oh_prod_welfare",
+      "oh_prod_travel_direct",
+      "oh_prod_travel_alloc",
+      "oh_prod_repair_direct",
+      "oh_prod_repair",
+      "oh_prod_material_consumption",
+      "oh_prod_rental",
+      "oh_prod_office",
+      "oh_prod_labor_protection",
+      "oh_prod_other",
+      "oh_prod_transport_direct",
+      "oh_prod_transport_alloc"
+    ]
+  },
+  "sales": {
+    "mat": [
+      "mat_cs_task",
+      "mat_cs_supply",
+      "mat_as_issue",
+      "mat_as_dept_issue",
+      "mat_cs_task_return",
+      "mat_cs_supply_return",
+      "mat_cs_dept_return"
+    ],
+    "lab": [
+      "lab_as_hours",
+      "lab_as_labor",
+      "lab_as_outsource_direct",
+      "lab_as_outsource_alloc"
+    ],
+    "oh": [
+      "oh_as_welfare",
+      "oh_as_travel_direct",
+      "oh_as_travel_alloc",
+      "oh_as_repair_direct",
+      "oh_as_repair_alloc",
+      "oh_as_rental",
+      "oh_as_office",
+      "oh_as_express",
+      "oh_as_labor_protection",
+      "oh_as_tech_service",
+      "oh_as_other"
+    ]
+  },
+  "rd": {
+    "mat": [
+      "mat_rd_issue",
+      "mat_rd_return",
+      "mat_rd_dept_issue"
+    ],
+    "lab": [
+      "lab_rd_mech_hours",
+      "lab_rd_elec_hours",
+      "lab_rd_mech_labor",
+      "lab_rd_elec_labor",
+      "lab_rd_mech_outsource",
+      "lab_rd_mech_outsource_alloc",
+      "lab_rd_elec_outsource",
+      "lab_rd_elec_outsource_alloc"
+    ],
+    "oh": [
+      "oh_rd_mech_welfare",
+      "oh_rd_elec_welfare",
+      "oh_rd_mech_travel_direct",
+      "oh_rd_elec_travel_direct",
+      "oh_rd_mech_travel_alloc",
+      "oh_rd_elec_travel_alloc",
+      "oh_rd_mech_rental",
+      "oh_rd_elec_rental",
+      "oh_rd_mech_tech_service_direct",
+      "oh_rd_mech_tech_service",
+      "oh_rd_elec_tech_service_direct",
+      "oh_rd_elec_tech_service"
+    ]
+  }
+}

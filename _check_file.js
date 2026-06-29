@@ -1,0 +1,10 @@
+﻿const XLSX = require('xlsx');
+const wb = XLSX.readFile(process.env.USERPROFILE + '/m07.xlsx');
+const sheet = wb.Sheets[wb.SheetNames[0]];
+const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:''});
+console.log('Sheet:', wb.SheetNames[0]);
+console.log('Total rows:', rows.length);
+console.log('Row 0:', JSON.stringify(rows[0]));
+console.log('Row 1:', JSON.stringify(rows[1]));
+console.log('Row 2:', JSON.stringify(rows[2]));
+console.log('Row 3:', JSON.stringify(rows[3]));

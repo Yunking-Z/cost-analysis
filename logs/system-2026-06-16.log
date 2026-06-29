@@ -1,0 +1,60 @@
+{"time":"2026-06-16T11:33:06.982","level":"INFO","type":"system","message":"成本分析系统 V0.193 启动成功"}
+{"time":"2026-06-16T11:33:06.983","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-16T11:33:06.983","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-16T11:33:06.983","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-16T11:33:06.983","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-16T11:34:02.535","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T11:34:02.593","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T11:34:02.676","level":"INFO","type":"system","message":"engine:reset 202605 → RELATED"}
+{"time":"2026-06-16T11:34:36.963","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-16T11:42:46.621","level":"INFO","type":"system","message":"engine:clear-period 202605 → 已清除 65696 条记录 (import_data:12, import_rows:64894, rd:0, mfg:217, sales:0, summary:566, exec_log:6, period_status:1, open_log:0)"}
+{"time":"2026-06-16T11:44:51.570","level":"INFO","type":"system","message":"engine:execute-step 202605 Step1 → PREPARED"}
+{"time":"2026-06-16T11:44:53.632","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-16T11:45:32.818","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T11:45:34.260","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T11:45:34.270","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T11:45:41.430","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T11:45:42.948","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T11:45:42.953","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T12:44:11.154","level":"INFO","type":"system","message":"engine:clear-period 202605 → 已清除 76452 条记录 (import_data:11, import_rows:75194, rd:59, mfg:245, sales:375, summary:563, exec_log:4, period_status:1, open_log:0)"}
+{"time":"2026-06-16T12:47:29.555","level":"INFO","type":"system","message":"engine:execute-step 202605 Step1 → PREPARED"}
+{"time":"2026-06-16T12:47:31.897","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-16T12:48:10.342","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T12:48:11.315","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T12:48:11.322","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T12:48:32.652","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T12:48:34.236","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T12:48:34.317","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T12:58:28.042","level":"INFO","type":"system","message":"engine:clear-period 202605 → 已清除 75021 条记录 (import_data:10, import_rows:73820, rd:8, mfg:245, sales:375, summary:558, exec_log:4, period_status:1, open_log:0)"}
+{"time":"2026-06-16T13:02:22.371","level":"INFO","type":"system","message":"engine:execute-step 202605 Step1 → PREPARED"}
+{"time":"2026-06-16T13:02:24.912","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-16T13:03:10.829","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T13:03:12.182","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T13:03:12.190","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T13:03:19.133","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T13:03:20.037","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T13:03:20.042","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T13:42:42.339","level":"INFO","type":"system","message":"engine:clear-period 202605 → 已清除 77225 条记录 (import_data:12, import_rows:75912, rd:110, mfg:245, sales:375, summary:566, exec_log:4, period_status:1, open_log:0)"}
+{"time":"2026-06-16T13:44:40.965","level":"INFO","type":"system","message":"engine:execute-step 202605 Step1 → PREPARED"}
+{"time":"2026-06-16T13:44:42.314","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-16T13:45:24.250","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T13:45:25.476","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T13:45:25.483","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T13:45:31.485","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T13:45:33.076","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T13:45:33.082","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T17:58:06.816","level":"INFO","type":"system","message":"成本分析系统 V0.194 启动成功"}
+{"time":"2026-06-16T17:58:06.816","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-16T17:58:06.816","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-16T17:58:06.816","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-16T17:58:06.816","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-16T17:58:28.441","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T17:58:28.458","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T17:59:06.891","level":"INFO","type":"system","message":"engine:execute-step 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T18:01:12.394","level":"INFO","type":"system","message":"engine:execute-step 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T18:12:08.207","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step3 → INTERMED"}
+{"time":"2026-06-16T18:12:10.082","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T18:12:10.094","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-16T18:13:05.195","level":"INFO","type":"system","message":"engine:execute-step-async 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-16T18:13:06.221","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-16T18:13:06.229","level":"INFO","type":"system","message":"SQL Server 连接成功"}

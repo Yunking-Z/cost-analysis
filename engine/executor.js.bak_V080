@@ -1,0 +1,483 @@
+/**
+ * engine/executor.js — 成本分析引擎执行器（V0.78 修复版）
+ *
+ * Step 3: 中间表生成
+ *   - 读 relationship_rules（enabled=1）
+ *   - 逐条规则：从 standard_import_rows 取源数据 → 筛选/聚合 → 写 intermediate_* 表
+ *   - custom_sql / weighted_average 规则：跳过并打 warning（后续版本实现）
+ *
+ * Step 4: 汇总表生成
+ *   - intermediate_* → JOIN → cost_summary_v2
+ *
+ * 修复记录（2026-05-30）：
+ *   - year_month → period（中间表列名修正）
+ *   - project_code → material_code（中间表列名修正）
+ *   - 新增 target_column 中文标签→英文键名映射（加载 data/column_label_map.json）
+ */
+
+const sql = require('mssql');
+const fs = require('fs');
+const path = require('path');
+
+// ===== 加载中间表列名映射 =====
+const MAP_PATH = path.join(__dirname, '..', 'data', 'column_label_map.json');
+let COLUMN_MAP = {};
+try {
+    COLUMN_MAP = JSON.parse(fs.readFileSync(MAP_PATH, 'utf-8'));
+    console.log(`[executor] 加载列名映射: ${Object.keys(COLUMN_MAP).length} 条`);
+} catch (e) {
+    console.warn('[executor] 无法加载列名映射文件:', MAP_PATH, e.message);
+}
+
+// ===== 加载中间表列分组（用于动态计算 subtotal） =====
+const GROUPS_PATH = path.join(__dirname, '..', 'data', 'intermediate_column_groups.json');
+let COLUMN_GROUPS = {};
+try {
+    COLUMN_GROUPS = JSON.parse(fs.readFileSync(GROUPS_PATH, 'utf-8'));
+    console.log(`[executor] 加载列分组: ${Object.keys(COLUMN_GROUPS).length} 个中心`);
+} catch (e) {
+    console.warn('[executor] 无法加载列分组文件:', GROUPS_PATH, e.message);
+}
+
+/**
+ * 动态计算某行数据的 subtotal（mat/lab/oh）
+ */
+function computeSubtotals(row, center) {
+    const groups = COLUMN_GROUPS[center] || {};
+    let mat = 0, lab = 0, oh = 0;
+    for (const col of (groups.mat || [])) {
+        mat += parseFloat(row[col]) || 0;
+    }
+    for (const col of (groups.lab || [])) {
+        lab += parseFloat(row[col]) || 0;
+    }
+    for (const col of (groups.oh || [])) {
+        oh += parseFloat(row[col]) || 0;
+    }
+    return { mat, lab, oh };
+}
+
+/**
+ * 将中文标签转换为英文列键名
+ */
+function labelToKey(label) {
+    if (!label) return null;
+    // 先精确匹配
+    if (COLUMN_MAP[label]) return COLUMN_MAP[label];
+    // 模糊匹配（截断标签场景）
+    const keys = Object.keys(COLUMN_MAP);
+    for (const k of keys) {
+        if (k.startsWith(label) || label.startsWith(k.replace('…', ''))) {
+            return COLUMN_MAP[k];
+        }
+    }
+    return null;
+}
+
+/**
+ * 执行指定步骤
+ */
+
+/**
+ * Step 3 收尾：计算各中间表的 mat_subtotal / lab_subtotal / oh_subtotal
+ * 在规则执行完成后调用，根据 COLUMN_GROUPS 动态构建 SUM
+ */
+async function computeIntermediateSubtotals(pool, period) {
+    const tables = {
+        'intermediate_mfg': 'mfg',
+        'intermediate_sales': 'sales',
+        'intermediate_rd': 'rd'
+    };
+
+    const results = {};
+    for (const [tableName, centerKey] of Object.entries(tables)) {
+        const groups = COLUMN_GROUPS[centerKey];
+        if (!groups) continue;
+
+        // Build SET clause: ISNULL(col,0) + ISNULL(col,0) + ...
+        const setClauses = [];
+        for (const [prefix, cols] of Object.entries(groups)) {
+            const targetCol = prefix + '_subtotal';
+            if (cols.length > 0) {
+                const sumExpr = cols.map(c => 'ISNULL(' + c + ',0)').join(' + ');
+                setClauses.push(targetCol + ' = ' + sumExpr);
+            } else {
+                setClauses.push(targetCol + ' = 0');
+            }
+        }
+
+        if (setClauses.length === 0) continue;
+
+        const updateSql = 'UPDATE ' + tableName + ' SET ' + setClauses.join(', ') +
+                    ' WHERE period = @p';
+
+        try {
+            const r = await pool.request()
+                .input('p', sql.VarChar(6), period)
+                .query(updateSql);
+            results[tableName] = r.rowsAffected[0] || 0;
+        } catch (err) {
+            results[tableName] = { error: err.message };
+        }
+    }
+    return results;
+}
+
+async function executeStep(step, period, pool, operator) {
+    if (step === 3) return await executeStep3_GenerateIntermediate(pool, period, operator);
+    if (step === 4) return await executeStep4_GenerateSummary(pool, period, operator);
+    throw new Error('executeStep: 不支持的 step=' + step);
+}
+
+/**
+ * Step 3：中间表生成（核心）
+ */
+async function executeStep3_GenerateIntermediate(pool, period, operator) {
+    const t0 = Date.now();
+
+    // 1. 读规则
+    const rulesRes = await pool.request().query(
+        'SELECT * FROM relationship_rules WHERE enabled = 1 ORDER BY rule_order, id'
+    );
+    const rules = rulesRes.recordset;
+    if (rules.length === 0) {
+        throw new Error('没有启用的勾稽关系规则，请先在规则浏览器中启用规则');
+    }
+
+    // 2. 清空本期中间表
+    for (const t of ['intermediate_mfg', 'intermediate_sales', 'intermediate_rd']) {
+        await pool.request()
+            .input('p', sql.VarChar(6), period)
+            .query('DELETE FROM ' + t + ' WHERE period = @p');
+    }
+
+    // 3. 逐规则执行
+    const summary = {
+        period,
+        step: 'intermediate_generation',
+        total_rules: rules.length,
+        skipped_custom_sql: 0,
+        skipped_allocation: 0,
+        skipped_no_column: 0,
+        errors: [],
+        warnings: [],
+        rows_written: { intermediate_mfg: 0, intermediate_sales: 0, intermediate_rd: 0 }
+    };
+
+    for (const rule of rules) {
+        try {
+            // 跳过 custom_sql 规则（后续版本实现）
+            if (rule.custom_sql && rule.custom_sql.trim()) {
+                summary.skipped_custom_sql++;
+                summary.warnings.push({
+                    rule_id: rule.id,
+                    rule_name: rule.name,
+                    reason: 'custom_sql 规则暂未实现，已跳过'
+                });
+                continue;
+            }
+
+            // 跳过 weighted_average 分摊规则（后续版本实现）
+            if (rule.allocation_method === 'weighted_average') {
+                summary.skipped_allocation++;
+                summary.warnings.push({
+                    rule_id: rule.id,
+                    rule_name: rule.name,
+                    reason: 'weighted_average 分摊暂未实现，已跳过'
+                });
+                continue;
+            }
+
+            // 检查目标列映射
+            const colKey = labelToKey(rule.target_column);
+            if (!colKey) {
+                summary.skipped_no_column++;
+                summary.warnings.push({
+                    rule_id: rule.id,
+                    rule_name: rule.name,
+                    reason: '目标列『' + rule.target_column + '』在中间表中无对应列，已跳过'
+                });
+                continue;
+            }
+
+            const result = await executeSingleRule(pool, rule, period, colKey);
+            const center = rule.target_center;
+            summary.rows_written[center] = (summary.rows_written[center] || 0) + result.rows_written;
+        } catch (err) {
+            summary.errors.push({
+                rule_id: rule.id,
+                rule_name: rule.name,
+                error: err.message
+            });
+        }
+    }
+
+    // 4. 计算中间表 subtotal 列
+    try {
+        const subtotalResults = await computeIntermediateSubtotals(pool, period);
+        summary.subtotals = subtotalResults;
+    } catch (subErr) {
+        summary.warnings.push({
+            rule_id: 0,
+            rule_name: 'subtotal计算',
+            reason: 'subtotal 列计算失败: ' + subErr.message
+        });
+    }
+
+    summary.execution_time_ms = Date.now() - t0;
+    return summary;
+}
+
+/**
+ * 执行单条规则（无 custom_sql、无分摊的简化版）
+ */
+async function executeSingleRule(pool, rule, period, colKey) {
+    // a. 找源表名称
+    const tableRes = await pool.request()
+        .input('tid', sql.Int, rule.source_table_id)
+        .query('SELECT table_name FROM standard_tables WHERE id = @tid');
+    if (tableRes.recordset.length === 0) {
+        throw new Error('源表 ID=' + rule.source_table_id + ' 在 standard_tables 中不存在');
+    }
+    const srcTableName = tableRes.recordset[0].table_name;
+
+    // b. 读源表数据行
+    const rowsRes = await pool.request()
+        .input('p2', sql.VarChar(6), period)
+        .input('tn', sql.VarChar(50), srcTableName)
+        .query(`SELECT r.row_data
+                 FROM standard_import_rows r
+                 INNER JOIN standard_import_data i ON r.import_id = i.id
+                 WHERE i.period = @p2 AND i.table_name = @tn
+                 ORDER BY r.row_index`);
+    const rawRows = rowsRes.recordset;
+
+    if (rawRows.length === 0) {
+        return { rows_written: 0, message: '源表 ' + srcTableName + ' 在期间 ' + period + ' 无数据' };
+    }
+
+    // c. 解析 + 筛选 + 聚合
+    const groups = {}; // key=groupByValue, value={total:number}
+    const groupByCol = rule.group_by;
+    const srcCol = rule.source_column;
+    const agg = (rule.aggregation || 'SUM').toUpperCase();
+
+    let rowCount = 0, matchedCount = 0;
+
+    for (const rawRow of rawRows) {
+        let rowObj;
+        try {
+            rowObj = typeof rawRow.row_data === 'string'
+                ? JSON.parse(rawRow.row_data)
+                : rawRow.row_data;
+        } catch (_) { continue; }
+
+        rowCount++;
+
+        // 应用 filters_json
+        if (rule.filters_json) {
+            let fj;
+            try {
+                fj = typeof rule.filters_json === 'string'
+                    ? JSON.parse(rule.filters_json) : rule.filters_json;
+            } catch (_) { fj = null; }
+            if (fj && !matchCondition(rowObj, fj)) continue;
+        }
+
+        // 应用 exclude_json（命中则跳过）
+        if (rule.exclude_json) {
+            let ej;
+            try {
+                ej = typeof rule.exclude_json === 'string'
+                    ? JSON.parse(rule.exclude_json) : rule.exclude_json;
+            } catch (_) { ej = null; }
+            if (ej && matchCondition(rowObj, ej)) continue;
+        }
+
+        matchedCount++;
+
+        const gk = rowObj[groupByCol];
+        if (gk === undefined || gk === null) continue;
+
+        if (!groups[gk]) groups[gk] = { total: 0 };
+
+        let val = parseFloat(rowObj[srcCol]) || 0;
+        // SUM_NEG：取反（退款/退料场景）
+        if (agg === 'SUM_NEG') val = -val;
+
+        groups[gk].total += val;
+    }
+
+    // d. 写中间表（UPSERT）— 使用 colKey（英文列键名）
+    const centerTable = rule.target_center;
+
+    // 检查目标列是否存在
+    const colCheck = await pool.request().query(
+        `SELECT 1 AS ok FROM INFORMATION_SCHEMA.COLUMNS ` +
+        `WHERE TABLE_NAME = '${centerTable}' AND COLUMN_NAME = '${colKey}'`
+    );
+    if (colCheck.recordset.length === 0) {
+        throw new Error('目标列『' + colKey + '』不存在于表『' + centerTable + '』');
+    }
+
+    let written = 0;
+    for (const [gk, gdata] of Object.entries(groups)) {
+        const val = gdata.total;
+
+        // UPSERT: 使用 period + material_code 作为唯一键
+        const uptRes = await pool.request()
+            .input('p', sql.VarChar(6), period)
+            .input('mc', sql.VarChar(50), String(gk))
+            .input('v', sql.Float, val)
+            .query(
+                `UPDATE ${centerTable} SET ${colKey} = @v, updated_at = GETDATE() ` +
+                `WHERE period = @p AND material_code = @mc`
+            );
+
+        if (uptRes.rowsAffected[0] === 0) {
+            await pool.request()
+                .input('p', sql.VarChar(6), period)
+                .input('mc', sql.VarChar(50), String(gk))
+                .input('v', sql.Float, val)
+                .query(
+                    `INSERT INTO ${centerTable} (period, material_code, ${colKey}, created_at, updated_at) ` +
+                    `VALUES (@p, @mc, @v, GETDATE(), GETDATE())`
+                );
+            written++;
+        }
+    }
+
+    return {
+        rows_written: written,
+        message: `规则『${rule.name}』→ ${centerTable}.${colKey}：${matchedCount}/${rowCount} 行匹配，写入 ${written} 项目`
+    };
+}
+
+/**
+ * 匹配筛选/排除条件
+ * condition: [{column, op, value}] 或 {col: val}（兼容旧格式）
+ */
+function matchCondition(rowObj, condition) {
+    if (Array.isArray(condition)) {
+        return condition.every(c => {
+            const rv = rowObj[c.column];
+            const fv = c.value;
+            switch (c.op) {
+                case '=': case 'eq': return String(rv) === String(fv);
+                case '!=': case 'ne': return String(rv) !== String(fv);
+                case 'in': return Array.isArray(fv) && fv.map(String).includes(String(rv));
+                case 'not_in': case 'nin':
+                    return !Array.isArray(fv) || !fv.map(String).includes(String(rv));
+                case 'contains': return String(rv || '').includes(String(fv));
+                case 'contains_any':
+                    return Array.isArray(fv) && fv.some(v => String(rv || '').includes(String(v)));
+                case '>': return parseFloat(rv) > parseFloat(fv);
+                case '>=': return parseFloat(rv) >= parseFloat(fv);
+                case '<': return parseFloat(rv) < parseFloat(fv);
+                case '<=': return parseFloat(rv) <= parseFloat(fv);
+                default: return true;
+            }
+        });
+    }
+    // 旧格式：{col: val} 表示 col == val
+    return Object.keys(condition).every(k => {
+        const cv = condition[k];
+        return Array.isArray(cv)
+            ? cv.map(String).includes(String(rowObj[k]))
+            : String(rowObj[k]) === String(cv);
+    });
+}
+
+/**
+ * Step 4：汇总表生成（intermediate_* → cost_summary_v2）
+ * 注意：cost_summary_v2 使用 year_month + material_code 作为键
+ */
+async function executeStep4_GenerateSummary(pool, period, operator) {
+    const t0 = Date.now();
+
+    // 1. 读三张中间表（使用 period 列）
+    const [mfgRes, salesRes, rdRes] = await Promise.all([
+        pool.request().input('p', sql.VarChar(6), period)
+            .query('SELECT * FROM intermediate_mfg WHERE period = @p'),
+        pool.request().input('p', sql.VarChar(6), period)
+            .query('SELECT * FROM intermediate_sales WHERE period = @p'),
+        pool.request().input('p', sql.VarChar(6), period)
+            .query('SELECT * FROM intermediate_rd WHERE period = @p')
+    ]);
+
+    // 2. 收集所有 material_code
+    const allCodes = new Set();
+    mfgRes.recordset.forEach(r => allCodes.add(r.material_code));
+    salesRes.recordset.forEach(r => allCodes.add(r.material_code));
+    rdRes.recordset.forEach(r => allCodes.add(r.material_code));
+
+    let inserted = 0, updated = 0;
+
+    for (const code of allCodes) {
+        const m = mfgRes.recordset.find(r => r.material_code === code);
+        const s = salesRes.recordset.find(r => r.material_code === code);
+        const r = rdRes.recordset.find(r => r.material_code === code);
+
+        // 动态计算各中心的 subtotal（mat/lab/oh）
+        const mSub = m ? computeSubtotals(m, 'mfg') : { mat: 0, lab: 0, oh: 0 };
+        const sSub = s ? computeSubtotals(s, 'sales') : { mat: 0, lab: 0, oh: 0 };
+        const rSub = r ? computeSubtotals(r, 'rd') : { mat: 0, lab: 0, oh: 0 };
+
+        // 三大汇总
+        const mat_gt = mSub.mat + sSub.mat + rSub.mat;
+        const lab_gt = mSub.lab + sSub.lab + rSub.lab;
+        const oh_gt  = mSub.oh  + sSub.oh  + rSub.oh;
+        // 厂内 = 生产 + 研发
+        const int_t  = mSub.mat + mSub.lab + mSub.oh + rSub.mat + rSub.lab + rSub.oh;
+        // 售后
+        const sale_t = sSub.mat + sSub.lab + sSub.oh;
+        const cost_t = int_t + sale_t;
+
+        // UPSERT cost_summary_v2（使用 year_month + material_code 作为键）
+        const existRes = await pool.request()
+            .input('p', sql.VarChar(6), period)
+            .input('mc', sql.VarChar(50), code)
+            .query('SELECT id FROM cost_summary_v2 WHERE year_month = @p AND material_code = @mc');
+
+        if (existRes.recordset.length > 0) {
+            await pool.request()
+                .input('p', sql.VarChar(6), period)
+                .input('mc', sql.VarChar(50), code)
+                .input('mat', sql.Float, mat_gt)
+                .input('lab', sql.Float, lab_gt)
+                .input('oh', sql.Float, oh_gt)
+                .input('int', sql.Float, int_t)
+                .input('sale', sql.Float, sale_t)
+                .input('cost', sql.Float, cost_t)
+                .query(`UPDATE cost_summary_v2 SET
+                    material_grand_total=@mat, labor_grand_total=@lab,
+                    oh_grand_total=@oh, internal_total=@int,
+                    sale_total=@sale, cost_total=@cost
+                    WHERE year_month=@p AND material_code=@mc`);
+            updated++;
+        } else {
+            await pool.request()
+                .input('p', sql.VarChar(6), period)
+                .input('mc', sql.VarChar(50), code)
+                .input('mat', sql.Float, mat_gt)
+                .input('lab', sql.Float, lab_gt)
+                .input('oh', sql.Float, oh_gt)
+                .input('int', sql.Float, int_t)
+                .input('sale', sql.Float, sale_t)
+                .input('cost', sql.Float, cost_t)
+                .query(`INSERT INTO cost_summary_v2
+                    (year_month,material_code,period_type,material_grand_total,labor_grand_total,
+                     oh_grand_total,internal_total,sale_total,cost_total)
+                    VALUES (@p,@mc,N'本期',@mat,@lab,@oh,@int,@sale,@cost)`);
+            inserted++;
+        }
+    }
+
+    return {
+        period, step: 'summary_generation',
+        projects: allCodes.size, inserted, updated,
+        execution_time_ms: Date.now() - t0
+    };
+}
+
+module.exports = { executeStep, executeStep3_GenerateIntermediate, executeStep4_GenerateSummary };

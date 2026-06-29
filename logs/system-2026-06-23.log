@@ -1,0 +1,19 @@
+{"time":"2026-06-23T11:55:26.281","level":"INFO","type":"system","message":"成本分析系统 V0.196 启动成功"}
+{"time":"2026-06-23T11:55:26.282","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-23T11:55:26.282","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-23T11:55:26.282","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-23T11:55:26.282","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-23T11:56:36.532","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-23T11:56:36.550","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-23T11:57:02.655","level":"INFO","type":"system","message":"engine:reset 202605 → IDLE"}
+{"time":"2026-06-23T11:59:16.944","level":"INFO","type":"system","message":"engine:execute-step 202605 Step1 → PREPARED"}
+{"time":"2026-06-23T11:59:29.657","level":"INFO","type":"system","message":"engine:execute-step 202605 Step2 → RELATED"}
+{"time":"2026-06-23T12:00:25.068","level":"INFO","type":"system","message":"engine:execute-step 202605 Step3 → INTERMED"}
+{"time":"2026-06-23T12:01:41.316","level":"INFO","type":"system","message":"engine:execute-step 202605 Step4 → SUMMARIZED"}
+{"time":"2026-06-23T12:25:00.946","level":"INFO","type":"system","message":"成本分析系统 V0.196 启动成功"}
+{"time":"2026-06-23T12:25:00.946","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-23T12:25:00.946","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-23T12:25:00.946","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-23T12:25:00.946","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-23T12:25:30.153","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-23T12:25:30.169","level":"INFO","type":"system","message":"SQL Server 连接成功"}

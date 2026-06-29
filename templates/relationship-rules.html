@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勾稽关系规则浏览器 - 成本分析系统 V0.91</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root, [data-theme="dark"] {
+    --bg: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #21262d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --orange: #d2991d;
+    --red: #da3633;
+    --border: #30363d;
+    --radius: 6px;
+    --surface: #161b22;
+    --entry-hover: rgba(255,255,255,0.06);
+    --text-secondary: #8b949e;
+}
+/* V0.188: 暗色模式下覆盖 Bootstrap text-muted 的透明度，提升中文备注可读性 */
+[data-theme="dark"] .text-muted { color: #9da5b0 !important; }
+[data-theme="dark"] .display-name-hint { color: #9da5b0; font-size: 12px; }
+[data-theme="light"] .display-name-hint { color: #6c757d; font-size: 12px; }
+[data-theme="light"] {
+    --bg: #f5f7fa;
+    --bg-secondary: #fff;
+    --bg-tertiary: #e9ecef;
+    --text: #212529;
+    --text-dim: #6c757d;
+    --border: #dee2e6;
+    --surface: #fff;
+    --entry-hover: rgba(0,0,0,0.04);
+    --text-secondary: #6c757d;
+}
+.count-badge { background: var(--blue); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+.stat-item { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.stat-item span { color: var(--text); font-weight: 600; }
+.center-tabs { display: flex; gap: 4px; margin-right: 8px; }
+.center-tab {
+    padding: 4px 12px; border-radius: var(--radius); font-size: 12px;
+    cursor: pointer; border: 1px solid var(--border); color: var(--text-dim);
+    background: transparent; transition: all .2s; white-space: nowrap;
+}
+.center-tab:hover { border-color: var(--blue); color: var(--text); }
+.center-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+.search-box {
+    background: var(--bg-tertiary); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 10px; border-radius: var(--radius);
+    font-size: 12px; width: 200px; outline: none;
+}
+.search-box:focus { border-color: var(--blue); }
+.search-box::placeholder { color: var(--text-dim); }
+.table-container { flex: 1; overflow: auto; padding: 0 8px 8px 8px; }
+.rules-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rules-table thead { position: sticky; top: 0; z-index: 10; }
+.rules-table th {
+    text-align: left; padding: 8px 10px; background: var(--bg-tertiary);
+    color: var(--text-dim); font-weight: 600; font-size: 11.5px;
+    border-bottom: 2px solid var(--border); white-space: nowrap;
+}
+.rules-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.rules-table tbody tr { cursor: pointer; transition: background .15s; }
+.rules-table tbody tr:hover { background: rgba(88,166,255,0.05); }
+.rules-table tbody tr.disabled { opacity: 0.4; }
+.col-name { font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; color: var(--blue); }
+.badge-center { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.badge-mfg { background: #1a3a5c; color: #58a6ff; }
+.badge-sales { background: #1a4a2a; color: #3fb950; }
+.badge-rd { background: #4a2a1a; color: #d2991d; }
+.badge-system { padding: 1px 6px; border-radius: 8px; font-size: 10px; font-weight: 600; background: #2a2a4a; color: #8b949e; }
+.phase-badge { padding: 1px 6px; border-radius: 8px; font-size: 10px; font-weight: 600; margin-left: 4px; }
+.phase-1 { background: #1a2a4a; color: #58a6ff; }
+.phase-2 { background: #2a1a4a; color: #bc8cff; }
+.phase-3 { background: #3a1a4a; color: #f0883e; }
+.rule-id { font-family: 'Consolas', monospace; color: var(--text-dim); font-size: 12px; }
+.badge-alloc { padding: 2px 6px; border-radius: 4px; font-size: 10px; background: #2a1a4a; color: #bc8cff; }
+.badge-custom { padding: 2px 6px; border-radius: 4px; font-size: 10px; background: #4a1a1a; color: #ff8c8c; }
+.badge-filters { padding: 2px 6px; border-radius: 4px; font-size: 10px; background: #1a3a2a; color: #7ee787; }
+.toggle-switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+    background: #484f58; border-radius: 10px; transition: .3s;
+}
+.toggle-slider:before {
+    position: absolute; content: ""; height: 16px; width: 16px;
+    left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: .3s;
+}
+input:checked + .toggle-slider { background: var(--green); }
+input:checked + .toggle-slider:before { transform: translateX(16px); }
+.modal-content { background: var(--bg-secondary); border: 1px solid var(--border); }
+.modal-header { border-bottom: 1px solid var(--border); padding: 12px 16px; }
+.modal-title { font-size: 15px; color: var(--text); }
+.modal-body { padding: 16px; max-height: 70vh; overflow-y: auto; }
+.modal-footer { border-top: 1px solid var(--border); padding: 10px 16px; }
+.btn-close { filter: invert(1); }
+[data-theme="light"] .btn-close { filter: none; }
+.detail-section { margin-bottom: 14px; }
+.detail-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600; }
+.detail-value { font-size: 13px; color: var(--text); word-break: break-all; }
+.detail-value.code {
+    font-family: 'Consolas', monospace; font-size: 12px;
+    background: var(--bg-tertiary); padding: 6px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); max-height: 120px; overflow-y: auto;
+    white-space: pre-wrap;
+}
+.edit-field {
+    width: 100%; background: var(--bg-tertiary); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 10px; border-radius: var(--radius);
+    font-size: 13px; outline: none; font-family: inherit; margin-top: 4px;
+}
+.edit-field:focus { border-color: var(--blue); }
+.edit-field.code-field { font-family: 'Consolas', monospace; font-size: 12px; min-height: 60px; }
+.edit-select {
+    background: var(--bg-tertiary); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: var(--radius); font-size: 13px; outline: none;
+}
+.btn-sm {
+    padding: 4px 12px; font-size: 12px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text);
+    cursor: pointer; transition: all .15s;
+}
+    /* 导航下拉菜单 - 新增 */
+    .dropdown-menu-dark { background: var(--surface); border: 1px solid var(--border); padding: 4px 0; min-width: 180px; }
+    .dropdown-menu-dark .dropdown-item { color: var(--text-secondary); font-size: 13px; padding: 6px 16px; display: flex; align-items: center; gap: 6px; }
+    .dropdown-menu-dark .dropdown-item:hover { background: var(--entry-hover); color: var(--text); }
+    .dropdown-menu-dark .dropdown-item.active { color: var(--blue); background: rgba(88,166,255,0.1); }
+    .navbar .dropdown-toggle::after { display: inline-block; margin-top: 0; vertical-align: middle; font-size: 10px; }
+
+.btn-sm:hover { background: var(--border); }
+.btn-sm.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-sm.btn-success { background: var(--green); border-color: var(--green); color: #fff; }
+.empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; color: var(--text-dim);
+}
+.empty-state i { font-size: 40px; margin-bottom: 10px; opacity: 0.3; }
+.row-actions { display: flex; gap: 4px; }
+.row-actions button { padding: 2px 8px; font-size: 11px; }
+/* V0.168: 模板类型标签样式 */
+.badge-template { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.badge-template.direct-aggregate { background: #1a3a2a; color: #4CAF50; }
+.badge-template.weighted-average { background: #1a2a4a; color: #2196F3; }
+.badge-template.weighted-average-subtract { background: #3a2a1a; color: #FF9800; }
+.badge-template.weighted-average-add { background: #2a1a3a; color: #9C27B0; }
+.badge-template.custom-sql { background: #3a1a1a; color: #F44336; }
+.badge-template.unknown { background: #3a3a1a; color: #8b949e; }
+/* Wizard styles */
+#wizardModal .modal-dialog { max-width: 900px; }
+#wizardModal .modal-body { padding: 24px; }
+.template-card:hover { border-color: var(--blue) !important; transform: translateY(-2px); }
+.template-card.selected { border-color: var(--blue) !important; background: rgba(88,166,255,0.1) !important; }
+.wizard-step { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+#wizardStepIndicator { font-size: 12px; color: var(--text-dim); margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom active"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <strong style="font-size:13px;">勾稽关系规则</strong>
+        <span class="count-badge" id="totalCount">73</span>
+        <span class="stat-item">生产 <span id="mfgCount">-</span></span>
+        <span class="stat-item">售后 <span id="salesCount">-</span></span>
+        <span class="stat-item">研发 <span id="rdCount">-</span></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+        <div class="center-tabs">
+            <button class="center-tab active" onclick="filterByCenter('all')">全部</button>
+            <button class="center-tab" onclick="filterByCenter('intermediate_mfg')">生产</button>
+            <button class="center-tab" onclick="filterByCenter('intermediate_sales')">售后</button>
+            <button class="center-tab" onclick="filterByCenter('intermediate_rd')">研发</button>
+        </div>
+        <input type="text" class="search-box" placeholder="搜索规则..." id="searchInput" oninput="renderTable()">
+        <button class="btn-sm btn-primary" onclick="showAddWizard()" style="white-space:nowrap;">
+            <i class="bi bi-plus-circle"></i> 新增规则
+        </button>
+    </div>
+</div>
+
+<div class="table-container" id="tableContainer">
+    <table class="rules-table">
+    <thead>
+    <tr>
+        <th style="width:40px;">#</th>
+        <th style="width:150px;">规则名称</th>
+        <th style="width:90px;">模板类型</th>
+        <th style="width:80px;">成本中心</th>
+        <th style="width:130px;">目标列</th>
+        <th style="width:60px;">源表</th>
+        <th style="width:80px;">聚合方式</th>
+        <th style="width:80px;">分摊</th>
+        <th style="width:50px;">启/禁</th>
+        <th style="width:60px;">操作</th>
+    </tr>
+    </thead>
+    <tbody id="rulesBody">
+    <tr><td colspan="9" class="empty-state"><i class="bi bi-hourglass-split"></i><p>加载中...</p></td></tr>
+    </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="ruleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">规则详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 新增规则向导模态框 ===== -->
+<div class="modal fade" id="wizardModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> 新增规则向导
+                    <span id="wizardStepIndicator" style="font-size:12px; color:var(--text-dim); margin-left:8px;">- 步骤 1/4</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="wizardBody">
+                <!-- Step 1: 选择模板 -->
+                <div id="wizardStep1" style="display:block;">
+                    <h6 style="color:var(--blue);">📋 步骤 1/4：选择规则模板</h6>
+                    <p style="color:var(--text-dim); font-size:13px;">选择一个规则模板作为起点。模板决定了规则的计算模式和配置方式。</p>
+                    <div id="templateCards" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; margin-top:16px;">
+                        <!-- Template cards will be loaded by JS -->
+                    </div>
+                </div>
+                <!-- Step 2: 基本信息 -->
+                <div id="wizardStep2" style="display:none;">
+                    <h6 style="color:var(--blue);">📝 步骤 2/4：填写基本信息</h6>
+                    <div style="margin-top:16px;">
+                        <div class="mb-3">
+                            <label style="color:var(--text-dim); font-size:12px;">规则名称 *</label>
+                            <input type="text" class="edit-field" id="wizName" style="width:100%;" placeholder="例如：生产材料成本-直接归集">
+                        </div>
+                        <div class="mb-3">
+                            <label style="color:var(--text-dim); font-size:12px;">规则描述</label>
+                            <textarea class="edit-field" id="wizDescription" style="width:100%; min-height:60px;"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label style="color:var(--text-dim); font-size:12px;">成本中心 *</label>
+                            <select class="edit-select" id="wizCenter" style="width:100%;">
+                                <option value="">-- 选择成本中心 --</option>
+                                <option value="intermediate_mfg">生产中心</option>
+                                <option value="intermediate_sales">售后中心</option>
+                                <option value="intermediate_rd">研发中心</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" id="wizEnabled" checked style="width:16px; height:16px;">
+                                <span style="color:var(--text-dim); font-size:12px;">启用规则</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <!-- Step 3: 配置规则 -->
+                <div id="wizardStep3" style="display:none;">
+                    <h6 style="color:var(--blue);">⚙️ 步骤 3/4：配置规则参数</h6>
+                    <div id="wizConfigForm" style="margin-top:16px;">
+                        <!-- Dynamic form will be loaded here -->
+                    </div>
+                </div>
+                <!-- Step 4: 确认保存 -->
+                <div id="wizardStep4" style="display:none;">
+                    <h6 style="color:var(--blue);">✅ 步骤 4/4：确认并保存</h6>
+                    <div id="confirmSummary" style="margin-top:16px;">
+                        <!-- Confirmation summary will be shown here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-sm" onclick="cancelWizard()" style="color:var(--text-dim);">取消</button>
+                <button class="btn-sm" id="wizardBtnPrev" onclick="wizardPrev()" style="display:none;">← 上一步</button>
+                <button class="btn-sm btn-primary" id="wizardBtnNext" onclick="wizardNext()">下一步 →</button>
+                <button class="btn-sm btn-success" id="wizardBtnSave" onclick="saveWizard()" style="display:none;">
+                    <i class="bi bi-check-circle"></i> 保存规则
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+var allRules = [];
+var currentFilter = 'all';
+var srcTables = {
+    1: '01-材料入库明细', 2: '02-生产领退料', 3: '03-材料退货单', 4: '04-生产工时面板',
+    5: '05-生产工时光伏', 6: '06-售后工时光伏', 7: '07-机械工时', 8: '08-电气工时',
+    9: '09-外协费用', 10: '10-制造费用明细', 11: '11-外协明细', 12: '12-售后费用'
+};
+var modal = null;
+var editingId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    modal = new bootstrap.Modal(document.getElementById('ruleModal'));
+    loadRules();
+});
+
+function loadRules() {
+    fetch('/api/relationship-rules')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            allRules = data;
+            updateStats();
+            renderTable();
+        })
+        .catch(function(e) {
+            document.getElementById('rulesBody').innerHTML =
+                '<tr><td colspan="9" class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>���载失败: ' + e.message + '</p></td></tr>';
+        });
+}
+
+function updateStats() {
+    var mfg = allRules.filter(function(r) { return r.target_center === 'intermediate_mfg'; }).length;
+    var sales = allRules.filter(function(r) { return r.target_center === 'intermediate_sales'; }).length;
+    var rd = allRules.filter(function(r) { return r.target_center === 'intermediate_rd'; }).length;
+    document.getElementById('totalCount').textContent = allRules.length;
+    document.getElementById('mfgCount').textContent = mfg;
+    document.getElementById('salesCount').textContent = sales;
+    document.getElementById('rdCount').textContent = rd;
+    var tabs = document.querySelectorAll('.center-tab');
+    if (tabs[1]) tabs[1].textContent = '生产(' + mfg + ')';
+    if (tabs[2]) tabs[2].textContent = '售后(' + sales + ')';
+    if (tabs[3]) tabs[3].textContent = '研发(' + rd + ')';
+}
+
+function filterByCenter(center) {
+    currentFilter = center;
+    document.querySelectorAll('.center-tab').forEach(function(t) { t.classList.remove('active'); });
+    var idx = {all:0, intermediate_mfg:1, intermediate_sales:2, intermediate_rd:3};
+    var tabs = document.querySelectorAll('.center-tab');
+    if (tabs[idx[center] || 0]) tabs[idx[center] || 0].classList.add('active');
+    renderTable();
+}
+
+function renderTable() {
+    var search = (document.getElementById('searchInput').value || '').toLowerCase();
+    var filtered = allRules.filter(function(r) {
+        if (currentFilter !== 'all' && r.target_center !== currentFilter) return false;
+        if (!search) return true;
+        return (r.name || '').toLowerCase().indexOf(search) >= 0
+            || (r.target_column || '').toLowerCase().indexOf(search) >= 0
+            || (r.description || '').toLowerCase().indexOf(search) >= 0
+            || (r.source_column || '').toLowerCase().indexOf(search) >= 0;
+    });
+    var centerLabels = {intermediate_mfg: '生产', intermediate_sales: '售后', intermediate_rd: '研发'};
+    var centerBadges = {intermediate_mfg: 'badge-mfg', intermediate_sales: 'badge-sales', intermediate_rd: 'badge-rd'};
+    var html = '';
+    if (filtered.length === 0) {
+        html = '<tr><td colspan="10" class="empty-state"><i class="bi bi-search"></i><p>没有匹配的规则</p></td></tr>';
+    } else {
+        filtered.forEach(function(r, i) {
+            var cc = centerLabels[r.target_center] || r.target_center;
+            var cb = centerBadges[r.target_center] || 'badge-mfg';
+            var disabled = r.enabled === 0 || r.enabled === false;
+            var rowClass = disabled ? ' class="disabled"' : '';
+            var allocHtml = '';
+            if (r.allocation_method) allocHtml += '<span class="badge-alloc">' + esc(r.allocation_method) + '</span>';
+            if (r.custom_sql) allocHtml += ' <span class="badge-custom">SQL</span>';
+            if (r.filters_json) allocHtml += ' <span class="badge-filters">FILTER</span>';
+            html += '<tr' + rowClass + ' data-id="' + r.id + '" onclick="viewRule(' + r.id + ')">';
+            html += '<td><span class="rule-id">#' + r.id + '</span></td>';
+            html += '<td><strong>' + esc(r.name) + (r.is_system ? ' <span class="badge-system" title="系统默认规则，不可删除">🔒 系统</span>' : '') + '</strong></td>';
+            // V0.168: 添加模板类型列
+            var templateType = getTemplateType(r);
+            var templateBadgeClass = 'badge-template ' + templateType.replace('_', '-');
+            html += '<td><span class="' + templateBadgeClass + '">' + templateType + '</span></td>';
+            var phaseLabels = {1: '材料', 2: '工时', 3: '制费'};
+            var phaseBadge = r.phase ? ' <span class="phase-badge phase-' + r.phase + '">' + (phaseLabels[r.phase] || '阶段' + r.phase) + '</span>' : '';
+            html += '<td><span class="badge-center ' + cb + '">' + cc + '</span>' + phaseBadge + '</td>';
+            html += '<td><span class="col-name" title="' + esc(r.target_column || '') + '">' + esc(r.display_name || r.target_column) + '</span></td>';
+            html += '<td>' + (srcTables[r.source_table_id] ? '表' + r.source_table_id + ' ' + srcTables[r.source_table_id] : (r.source_table_id || '-')) + '</td>';
+            html += '<td>' + (r.aggregation || '-') + '</td>';
+            html += '<td>' + (allocHtml || '-') + '</td>';
+            html += '<td onclick="event.stopPropagation()"><label class="toggle-switch"><input type="checkbox" ' + (disabled ? '' : 'checked') + ' onchange="toggleRule(' + r.id + ', this.checked)"><span class="toggle-slider"></span></label></td>';
+            html += '<td onclick="event.stopPropagation()"><div class="row-actions"><button class="btn-sm btn-primary" onclick="editRule(' + r.id + ')"><i class="bi bi-pencil"></i></button> ' + (r.is_system ? '<button class="btn-sm btn-danger" onclick="deleteRule(' + r.id + ', true)" title="删除系统规则需确认"><i class="bi bi-trash" style="opacity:0.4"></i></button>' : '<button class="btn-sm btn-danger" onclick="deleteRule(' + r.id + ', false)"><i class="bi bi-trash"></i></button>') + '</div></td>';
+            html += '</tr>';
+        });
+    }
+    document.getElementById('rulesBody').innerHTML = html;
+}
+
+function getTemplateType(rule) {
+    // 根据规则配置判断模板类型
+    if (rule.custom_sql) {
+        try {
+            var sql = JSON.parse(rule.custom_sql);
+            if (sql.subtract_column && sql.add_column) return 'weighted_average_add';
+            if (sql.subtract_column) return 'weighted_average_subtract';
+            if (sql.sql) return 'custom_sql';
+        } catch(e) {
+            // custom_sql 不是 JSON，可能是 SQL 字符串
+            return 'custom_sql';
+        }
+    }
+    if (rule.allocation_method === 'direct_aggregate') return 'direct_aggregate';
+    if (rule.allocation_method === 'weighted_average') return 'weighted_average';
+    return 'unknown';
+}
+
+function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function toggleRule(id, enabled) {
+    fetch('/api/relationship-rules/' + id, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({enabled: enabled})
+    }).then(function(r) { return r.json(); }).then(function() {
+        var rule = allRules.find(function(r) { return r.id === id; });
+        if (rule) rule.enabled = enabled;
+        renderTable();
+    });
+}
+
+function deleteRule(id, isSystem) {
+    var confirmMsg = isSystem 
+        ? '⚠️ 这是系统默认规则！删除可能影响成本计算。\n\n确认删除？' 
+        : '确认删除此规则？';
+    if (!confirm(confirmMsg)) return;
+    
+    var url = '/api/relationship-rules/' + id;
+    if (isSystem) url += '?force=true';
+    
+    fetch(url, { method: 'DELETE', headers: {'Content-Type': 'application/json'} })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.error) {
+            alert('删除失败: ' + data.error);
+        } else {
+            allRules = allRules.filter(function(r) { return r.id !== id; });
+            renderTable();
+        }
+    })
+    .catch(function(e) { alert('删除失败: ' + e.message); });
+}
+
+function viewRule(id) {
+    var rule = allRules.find(function(r) { return r.id === id; });
+    if (!rule) return;
+    editingId = null;
+    document.getElementById('modalTitle').textContent = '规则详情: ' + rule.name;
+    document.getElementById('modalBody').innerHTML = buildDetailHTML(rule);
+    document.getElementById('modalFooter').innerHTML =
+        '<button class="btn-sm" data-bs-dismiss="modal">关闭</button>' +
+        '<button class="btn-sm btn-primary" onclick="editRule(' + id + ')"><i class="bi bi-pencil"></i> 编辑</button>';
+    modal.show();
+}
+
+function buildDetailHTML(rule) {
+    var centerLabels = {intermediate_mfg: '生产中心', intermediate_sales: '售后中心', intermediate_rd: '研发中心'};
+    var h = '';
+    h += '<div class="row">';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">规则ID</div><div class="detail-value">' + rule.id + '</div></div></div>';
+    h += '<div class="col-3"><div class="detail-section"><div class="detail-label">执行顺序</div><div class="detail-value">' + (rule.rule_order || '-') + '</div></div></div>';
+    var phaseLabel = rule.phase == 1 ? '阶段1-材料' : rule.phase == 2 ? '阶段2-工时' : rule.phase == 3 ? '阶段3-制费' : '-';
+    h += '<div class="col-3"><div class="detail-section"><div class="detail-label">阶段</div><div class="detail-value">' + phaseLabel + '</div></div></div>';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">状态</div><div class="detail-value">' + (rule.enabled ? '已启用' : '已禁用') + '</div></div></div>';
+    h += '</div>';
+    h += '<div class="row">';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">成本中心</div><div class="detail-value">' + (centerLabels[rule.target_center] || rule.target_center) + '</div></div></div>';
+    h += '<div class="col-8"><div class="detail-section"><div class="detail-label">目标列</div><div class="detail-value col-name">' + esc(rule.target_column) + (rule.display_name ? ' <small class="display-name-hint">(' + esc(rule.display_name) + ')</small>' : '') + '</div></div></div>';
+    h += '</div>';
+    h += '<div class="row">';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">源表</div><div class="detail-value">表' + (rule.source_table_id || '-') + ' ' + (srcTables[rule.source_table_id] || '') + '</div></div></div>';
+    h += '<div class="col-8"><div class="detail-section"><div class="detail-label">源列</div><div class="detail-value col-name">' + esc(rule.source_column) + '</div></div></div>';
+    h += '</div>';
+    h += '<div class="row">';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">聚合方式</div><div class="detail-value">' + (rule.aggregation || '-') + '</div></div></div>';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">分组</div><div class="detail-value col-name">' + (rule.group_by || '-') + '</div></div></div>';
+    h += '<div class="col-4"><div class="detail-section"><div class="detail-label">分摊方式</div><div class="detail-value">' + (rule.allocation_method || '-') + '</div></div></div>';
+    h += '</div>';
+    if (rule.allocation_basis) {
+        h += '<div class="row"><div class="col-12"><div class="detail-section"><div class="detail-label">分摊基准</div><div class="detail-value col-name">' + esc(rule.allocation_basis) + '</div></div></div></div>';
+    }
+    if (rule.filters_json) {
+        var fj;
+        try { fj = JSON.stringify(JSON.parse(rule.filters_json), null, 2); } catch(e) { fj = rule.filters_json; }
+        h += '<div class="detail-section"><div class="detail-label">筛选条件</div><div class="detail-value code">' + esc(fj) + '</div></div>';
+    }
+    if (rule.exclude_json) {
+        var ej;
+        try { ej = JSON.stringify(JSON.parse(rule.exclude_json), null, 2); } catch(e) { ej = rule.exclude_json; }
+        h += '<div class="detail-section"><div class="detail-label">排除条件</div><div class="detail-value code">' + esc(ej) + '</div></div>';
+    }
+    if (rule.custom_sql) {
+        h += '<div class="detail-section"><div class="detail-label">自定义SQL</div><div class="detail-value code">' + esc(rule.custom_sql) + '</div></div>';
+    }
+    if (rule.description) {
+        h += '<div class="detail-section"><div class="detail-label">备注</div><div class="detail-value">' + esc(rule.description) + '</div></div>';
+    }
+    return h;
+}
+
+function editRule(id) {
+    var rule = allRules.find(function(r) { return r.id === id; });
+    if (!rule) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = '编辑规则: ' + rule.name;
+    document.getElementById('modalBody').innerHTML = buildEditHTML(rule);
+    document.getElementById('modalFooter').innerHTML =
+        '<button class="btn-sm" data-bs-dismiss="modal">取消</button>' +
+        '<button class="btn-sm btn-success" onclick="saveRule()"><i class="bi bi-check-lg"></i> 保存</button>';
+    modal.show();
+    // 弹窗显示后异步加载列选项（once:true 自动清理监听器）
+    document.getElementById('ruleModal').addEventListener('shown.bs.modal', function() {
+        // 加载目标列（根据当前成本中心）
+        if (rule.target_center) loadEditTargetCols(rule);
+        // 加载源列（根据当前源表）
+        if (rule.source_table_id) loadEditSourceCols(rule);
+    }, { once: true });
+}
+
+function buildEditHTML(rule) {
+    var fields = [
+        {key: 'name', label: '规则名称', type: 'text'},
+        {key: 'rule_order', label: '执行顺序', type: 'number'},
+        // target_column 改为下拉框，source_column 改为下拉框
+        {key: 'target_column', label: '目标列', type: 'target_col'},
+        {key: 'display_name', label: '显示名称', type: 'text'},
+        {key: 'source_column', label: '源列', type: 'source_col'},
+        {key: 'aggregation', label: '聚合方式', type: 'dropdown', options: ['SUM','AVG','COUNT','MAX','MIN']},
+        {key: 'group_by', label: '分组字段', type: 'text'},
+        {key: 'allocation_method', label: '分摊方式', type: 'dropdown', options: ['direct_aggregate','weighted_average','weighted_average_subtract','weighted_average_add','custom_sql']},
+        {key: 'allocation_basis', label: '分摊基准', type: 'text'},
+        {key: 'description', label: '备注', type: 'text'}
+    ];
+    var h = '';
+    h += '<div class="detail-section"><div class="detail-label">成本中心</div>';
+    h += '<select class="edit-select" id="edit_target_center" onchange="onEditCenterChange()">';
+    var centers = [{v:'intermediate_mfg', l:'生产中心'},{v:'intermediate_sales', l:'售后中心'},{v:'intermediate_rd', l:'研发中心'}];
+    centers.forEach(function(c) {
+        h += '<option value="' + c.v + '"' + (rule.target_center === c.v ? ' selected' : '') + '>' + c.l + '</option>';
+    });
+    h += '</select></div>';
+    h += '<div class="detail-section"><div class="detail-label">阶段</div>';
+    h += '<select class="edit-select" id="edit_phase">';
+    h += '<option value="">-</option>';
+    h += '<option value="1"' + (rule.phase == 1 ? ' selected' : '') + '>阶段1-材料领退料</option>';
+    h += '<option value="2"' + (rule.phase == 2 ? ' selected' : '') + '>阶段2-工时统计</option>';
+    h += '<option value="3"' + (rule.phase == 3 ? ' selected' : '') + '>阶段3-制费外协</option>';
+    h += '</select></div>';
+    h += '<div class="detail-section"><div class="detail-label">源表</div>';
+    h += '<select class="edit-select" id="edit_source_table_id" onchange="onEditSourceTableChange()">';
+    h += '<option value="">-</option>';
+    Object.keys(srcTables).sort(function(a,b){ return a-b; }).forEach(function(k) { h += '<option value="' + k + '"' + (rule.source_table_id == k ? ' selected' : '') + '>' + srcTables[k] + '</option>'; });
+    h += '</select></div>';
+    h += '<div class="detail-section" style="display:flex; align-items:center; gap:12px; margin-bottom:14px;"><div class="detail-label" style="margin-bottom:0;">启用</div><label class="toggle-switch"><input type="checkbox" id="edit_enabled" ' + (rule.enabled ? 'checked' : '') + '><span class="toggle-slider"></span></label></div>';
+    // 生成字段输入（target_col 和 source_col 用容器，异步加载下拉框）
+    fields.forEach(function(f) {
+        if (f.type === 'target_col') {
+            // 目标列：容器，异步加载下拉框
+            h += '<div class="detail-section"><div class="detail-label">' + f.label + '</div><div id="edit_tgtColContainer"><div style="color:var(--text-dim);font-size:12px;">加载中...</div></div></div>';
+        } else if (f.type === 'source_col') {
+            // 源列：容器，异步加载下拉框
+            h += '<div class="detail-section"><div class="detail-label">' + f.label + '</div><div id="edit_srcColContainer"><div style="color:var(--text-dim);font-size:12px;">请先选择源表</div></div></div>';
+        } else if (f.type === 'dropdown') {
+            // 下拉选择框
+            h += '<div class="detail-section"><div class="detail-label">' + f.label + '</div><select class="edit-field" id="edit_' + f.key + '">';
+            (f.options || []).forEach(function(opt) {
+                h += '<option value="' + opt + '"' + (rule[f.key] === opt ? ' selected' : '') + '>' + opt + '</option>';
+            });
+            h += '</select></div>';
+        } else {
+            h += '<div class="detail-section"><div class="detail-label">' + f.label + '</div><input type="' + f.type + '" class="edit-field" id="edit_' + f.key + '" value="' + esc(String(rule[f.key] || '')) + '"></div>';
+        }
+    });
+    var fj = '';
+    if (rule.filters_json) { try { fj = JSON.stringify(JSON.parse(rule.filters_json), null, 2); } catch(e) { fj = rule.filters_json; } }
+    h += '<div class="detail-section"><div class="detail-label">筛选条件 (JSON)</div><textarea class="edit-field code-field" id="edit_filters_json">' + esc(fj) + '</textarea></div>';
+    var ej = '';
+    if (rule.exclude_json) { try { ej = JSON.stringify(JSON.parse(rule.exclude_json), null, 2); } catch(e) { ej = rule.exclude_json; } }
+    h += '<div class="detail-section"><div class="detail-label">排除条件 (JSON)</div><textarea class="edit-field code-field" id="edit_exclude_json">' + esc(ej) + '</textarea></div>';
+    h += '<div class="detail-section"><div class="detail-label">自定义SQL</div><textarea class="edit-field code-field" id="edit_custom_sql">' + esc(rule.custom_sql || '') + '</textarea></div>';
+    return h;
+}
+
+// 编辑模式：成本中心变更 → 重新加载目标列
+function onEditCenterChange() {
+    var center = document.getElementById('edit_target_center').value;
+    var container = document.getElementById('edit_tgtColContainer');
+    if (!container || !center) return;
+    container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/intermediate/' + center + '/columns')
+        .then(r => r.json())
+        .then(data => {
+            var opts = '<select class="edit-field" id="edit_target_column">';
+            opts += '<option value="">-- 选择目标列 --</option>';
+            (data.columns || []).forEach(function(c) {
+                var name = typeof c === 'string' ? c : c.name;
+                var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+                opts += '<option value="' + name + '">' + name + label + '</option>';
+            });
+            opts += '</select>';
+            container.innerHTML = opts;
+        })
+        .catch(e => { container.innerHTML = '<span style="color:var(--red);font-size:12px;">加载失败</span>'; });
+}
+
+// 编辑模式：源表变更 → 重新加载源列
+function onEditSourceTableChange() {
+    var tableId = document.getElementById('edit_source_table_id').value;
+    var container = document.getElementById('edit_srcColContainer');
+    if (!container) return;
+    if (!tableId) { container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">请先选择源表</div>'; return; }
+    container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/standard-table/' + tableId + '/columns?calc_only=1')
+        .then(r => r.json())
+        .then(data => {
+            var opts = '<select class="edit-field" id="edit_source_column">';
+            opts += '<option value="">-- 选择列（仅纳入计算） --</option>';
+            (data.columns || []).forEach(function(c) {
+                var name = typeof c === 'string' ? c : c.name;
+                var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+                opts += '<option value="' + name + '">' + name + label + '</option>';
+            });
+            if (data.columns && data.columns.length === 0) opts += '<option value="" disabled>⚠️ 该表无纳入计算列</option>';
+            opts += '</select>';
+            container.innerHTML = opts;
+        })
+        .catch(e => { container.innerHTML = '<span style="color:var(--red);font-size:12px;">加载失败</span>'; });
+}
+
+// 加载编辑模式的目标列选项（根据 rule.target_center）
+function loadEditTargetCols(rule) {
+    var center = rule.target_center;
+    var container = document.getElementById('edit_tgtColContainer');
+    if (!container || !center) return;
+    container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/intermediate/' + center + '/columns')
+        .then(r => r.json())
+        .then(data => {
+            var sel = '<select class="edit-field" id="edit_target_column">';
+            sel += '<option value="">-- 选择目标列 --</option>';
+            (data.columns || []).forEach(function(c) {
+                var name = typeof c === 'string' ? c : c.name;
+                var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+                var selected = (name === rule.target_column) ? ' selected' : '';
+                sel += '<option value="' + name + '"' + selected + '>' + name + label + '</option>';
+            });
+            sel += '</select>';
+            container.innerHTML = sel;
+        })
+        .catch(e => { container.innerHTML = '<span style="color:var(--red);font-size:12px;">加载失败</span>'; });
+}
+
+// 加载编辑模式的源列选项（根据 rule.source_table_id）
+function loadEditSourceCols(rule) {
+    var tableId = rule.source_table_id;
+    var container = document.getElementById('edit_srcColContainer');
+    if (!container || !tableId) { container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">请先选择源表</div>'; return; }
+    container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/standard-table/' + tableId + '/columns?calc_only=1')
+        .then(r => r.json())
+        .then(data => {
+            var sel = '<select class="edit-field" id="edit_source_column">';
+            sel += '<option value="">-- 选择列（仅纳入计算） --</option>';
+            (data.columns || []).forEach(function(c) {
+                var name = typeof c === 'string' ? c : c.name;
+                var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+                var selected = (name === rule.source_column) ? ' selected' : '';
+                sel += '<option value="' + name + '"' + selected + '>' + name + label + '</option>';
+            });
+            if (data.columns && data.columns.length === 0) sel += '<option value="" disabled>⚠️ 该表无纳入计算列</option>';
+            sel += '</select>';
+            container.innerHTML = sel;
+        })
+        .catch(e => { container.innerHTML = '<span style="color:var(--red);font-size:12px;">加载失败</span>'; });
+}
+
+function saveRule() {
+    // 守卫：确保列下拉框已加载（若存在）
+    var tgtSel = document.getElementById('edit_target_column');
+    if (!tgtSel) { alert('目标列选项加载中，请稍候...'); return; }
+    var srcSel = document.getElementById('edit_source_column');
+    var srcVal = '';
+    if (srcSel) { srcVal = srcSel.value; }
+    else {
+        // 源列还没加载完（源表未选 或 加载中），从容器取当前值
+        var srcInp = document.getElementById('edit_srcColContainer').querySelector('input,select');
+        srcVal = srcInp ? srcInp.value || '' : '';
+    }
+    var data = {
+        name: document.getElementById('edit_name').value,
+        rule_order: parseInt(document.getElementById('edit_rule_order').value) || 0,
+        target_center: document.getElementById('edit_target_center').value,
+        target_column: tgtSel.value,
+        display_name: document.getElementById('edit_display_name').value || null,
+        phase: parseInt(document.getElementById('edit_phase').value) || null,
+        source_table_id: parseInt(document.getElementById('edit_source_table_id').value) || null,
+        source_column: srcVal,
+        aggregation: document.getElementById('edit_aggregation').value,
+        group_by: document.getElementById('edit_group_by').value || null,
+        allocation_method: document.getElementById('edit_allocation_method').value || null,
+        allocation_basis: document.getElementById('edit_allocation_basis').value || null,
+        description: document.getElementById('edit_description').value || null,
+        enabled: document.getElementById('edit_enabled').checked,
+        filters_json: document.getElementById('edit_filters_json').value.trim() || null,
+        exclude_json: document.getElementById('edit_exclude_json').value.trim() || null,
+        custom_sql: document.getElementById('edit_custom_sql').value.trim() || null
+    };
+    fetch('/api/relationship-rules/' + editingId, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(function(r) { return r.json(); }).then(function() {
+        loadRules();
+        modal.hide();
+    }).catch(function(e) {
+        alert('保存失败: ' + e.message);
+    });
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && modal) modal.hide();
+});
+</script>
+<script>
+// ===== 新增规则向导 JS =====
+var wizardStep = 1;
+var wizardData = {
+    template: null,
+    name: '',
+    description: '',
+    center: '',
+    enabled: true,
+    config: {}
+};
+
+var wizardModal = null;
+
+function showAddWizard() {
+    wizardStep = 1;
+    wizardData = { template: null, name: '', description: '', center: '', enabled: true, config: {} };
+    
+    if (!wizardModal) {
+        wizardModal = new bootstrap.Modal(document.getElementById('wizardModal'));
+    }
+    
+    // Reset UI
+    document.getElementById('wizardStep1').style.display = 'block';
+    document.getElementById('wizardStep2').style.display = 'none';
+    document.getElementById('wizardStep3').style.display = 'none';
+    document.getElementById('wizardStep4').style.display = 'none';
+    document.getElementById('wizardStepIndicator').textContent = '- 步骤 1/4';
+    document.getElementById('wizardBtnPrev').style.display = 'none';
+    document.getElementById('wizardBtnNext').style.display = 'inline-block';
+    document.getElementById('wizardBtnSave').style.display = 'none';
+    document.getElementById('wizardBtnNext').textContent = '下一步 →';
+    
+    // Load template cards
+    loadTemplateCards();
+    
+    wizardModal.show();
+}
+
+function loadTemplateCards() {
+    fetch('/api/rule-templates')
+        .then(r => r.json())
+        .then(data => {
+            const templates = data.templates || data;
+            const container = document.getElementById('templateCards');
+            container.innerHTML = '';
+            templates.forEach(t => {
+                const card = document.createElement('div');
+                card.style.cssText = 'padding:16px; background:var(--bg-tertiary); border:2px solid var(--border); border-radius:var(--radius); cursor:pointer; transition:all .2s;';
+                card.onmouseover = () => card.style.borderColor = t.color || '#58a6ff';
+                card.onmouseout = () => { if (!wizardData.template || wizardData.template.template_code !== t.template_code) card.style.borderColor = 'var(--border)'; };
+                card.onclick = () => selectTemplate(t, card);
+                card.innerHTML = `
+                    <div style="font-size:24px; margin-bottom:8px;">${t.icon || '📊'}</div>
+                    <div style="font-weight:600; color:${t.color || '#58a6ff'}; margin-bottom:4px;">${t.name}</div>
+                    <div style="font-size:11px; color:var(--text-dim); line-height:1.4;">${t.description || ''}</div>
+                `;
+                container.appendChild(card);
+            });
+        })
+        .catch(e => {
+            document.getElementById('templateCards').innerHTML = '<p style="color:var(--red);">加载模板失败: ' + e.message + '</p>';
+        });
+}
+
+function selectTemplate(template, cardEl) {
+    // Remove previous selection
+    document.querySelectorAll('#templateCards > div').forEach(c => c.style.borderColor = 'var(--border)');
+    // Highlight selected
+    cardEl.style.borderColor = template.color || '#58a6ff';
+    wizardData.template = template;
+}
+
+function wizardNext() {
+    if (wizardStep === 1) {
+        // Validate Step 1
+        if (!wizardData.template) {
+            alert('请先选择一个规则模板！');
+            return;
+        }
+        // Go to Step 2
+        wizardStep = 2;
+        document.getElementById('wizardStep1').style.display = 'none';
+        document.getElementById('wizardStep2').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 2/4';
+        document.getElementById('wizardBtnPrev').style.display = 'inline-block';
+    } else if (wizardStep === 2) {
+        // Validate Step 2
+        wizardData.name = document.getElementById('wizName').value.trim();
+        wizardData.description = document.getElementById('wizDescription').value.trim();
+        wizardData.center = document.getElementById('wizCenter').value;
+        wizardData.enabled = document.getElementById('wizEnabled').checked;
+        
+        if (!wizardData.name) {
+            alert('请填写规则名称！');
+            return;
+        }
+        if (!wizardData.center) {
+            alert('请选择成本中心！');
+            return;
+        }
+        
+        // Go to Step 3
+        wizardStep = 3;
+        document.getElementById('wizardStep2').style.display = 'none';
+        document.getElementById('wizardStep3').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 3/4';
+        
+        // Load config form based on template
+        loadConfigForm();
+    } else if (wizardStep === 3) {
+        // Validate Step 3 (collect config data)
+        collectConfigData();
+        
+        // Go to Step 4
+        wizardStep = 4;
+        document.getElementById('wizardStep3').style.display = 'none';
+        document.getElementById('wizardStep4').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 4/4';
+        document.getElementById('wizardBtnNext').style.display = 'none';
+        document.getElementById('wizardBtnSave').style.display = 'inline-block';
+        
+        // Show confirmation summary
+        showConfirmation();
+    }
+}
+
+function wizardPrev() {
+    if (wizardStep === 2) {
+        wizardStep = 1;
+        document.getElementById('wizardStep2').style.display = 'none';
+        document.getElementById('wizardStep1').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 1/4';
+        document.getElementById('wizardBtnPrev').style.display = 'none';
+    } else if (wizardStep === 3) {
+        wizardStep = 2;
+        document.getElementById('wizardStep3').style.display = 'none';
+        document.getElementById('wizardStep2').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 2/4';
+    } else if (wizardStep === 4) {
+        wizardStep = 3;
+        document.getElementById('wizardStep4').style.display = 'none';
+        document.getElementById('wizardStep3').style.display = 'block';
+        document.getElementById('wizardStepIndicator').textContent = '- 步骤 3/4';
+        document.getElementById('wizardBtnNext').style.display = 'inline-block';
+        document.getElementById('wizardBtnSave').style.display = 'none';
+    }
+}
+
+function cancelWizard() {
+    if (wizardModal) wizardModal.hide();
+}
+
+function loadConfigForm() {
+    const container = document.getElementById('wizConfigForm');
+    const template = wizardData.template;
+    
+    if (!template) {
+        container.innerHTML = '<p style="color:var(--red);">错误：未选择模板</p>';
+        return;
+    }
+    
+    // Common source table dropdown (shared by all templates)
+    var tableOptions = '<select class="edit-select" id="cfgSourceTable" style="width:100%;" onchange="onSourceTableChange()">' +
+        '<option value="">-- 选择源表 --</option>' +
+        '<option value="1">表01-材料入库明细</option>' +
+        '<option value="2">表02-生产领退料</option>' +
+        '<option value="3">表03-材料退货单</option>' +
+        '<option value="4">表04-生产工时面板</option>' +
+        '<option value="5">表05-生产工时光伏</option>' +
+        '<option value="6">表06-售后工时光伏</option>' +
+        '<option value="7">表07-机械工时</option>' +
+        '<option value="8">表08-电气工时</option>' +
+        '<option value="9">表09-外协费用</option>' +
+        '<option value="10">表10-制造费用明细</option>' +
+        '<option value="11">表11-外协明细</option>' +
+        '<option value="12">表12-售后费用</option>' +
+        '</select>';
+    
+    // Source column as select (populated dynamically when source table changes)
+    var srcColSelect = '<select class="edit-select" id="cfgSourceColumn" style="width:100%;">' +
+        '<option value="">-- 先选择源表 --</option>' +
+        '</select>';
+    
+    // Target column as select (populated when center is known)
+    var tgtColSelect = '<select class="edit-select" id="cfgTargetColumn" style="width:100%;">' +
+        '<option value="">-- 从下方列表选择 --</option>' +
+        '</select>';
+    
+    // Filter form (simplified structured form)
+    var filterForm = '<div id="filterRows"><div class="filter-row" style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">' +
+        '<select class="edit-select filter-col" style="flex:1;"><option value="">列名</option></select>' +
+        '<select class="edit-select filter-op" style="width:100px;">' +
+            '<option value="eq">=</option><option value="ne">!=</option><option value="in">in</option>' +
+            '<option value="contains">contains</option><option value="gt">&gt;</option><option value="lt">&lt;</option>' +
+        '</select>' +
+        '<input type="text" class="edit-field filter-val" style="flex:2;" placeholder="值（多个值用逗号分隔）">' +
+        '<button class="btn-sm btn-danger" onclick="removeFilterRow(this)" style="flex-shrink:0;">×</button>' +
+        '</div></div>' +
+        '<button class="btn-sm btn-primary" onclick="addFilterRow()" style="margin-top:4px;">+ 添加条件</button>';
+    
+    let html = '';
+    
+    if (template.template_code === 'direct_aggregate') {
+        html = '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源表 *</label>' + tableOptions + '</div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源列（合计列）*</label><div id="srcColContainer">' + srcColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">目标列 *</label><div id="tgtColContainer">' + tgtColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">过滤条件</label>' + filterForm + '</div>';
+    } else if (template.template_code === 'weighted_average') {
+        html = '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源表 *</label>' + tableOptions + '</div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源列（合计列）*</label><div id="srcColContainer">' + srcColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">目标列 *</label><div id="tgtColContainer">' + tgtColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">分摊依据列 *</label><input type="text" class="edit-field" id="cfgAllocBasis" style="width:100%;" placeholder="例如：production_hours"></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">过滤条件</label>' + filterForm + '</div>';
+    } else if (template.template_code === 'weighted_average_subtract') {
+        html = '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源表 *</label>' + tableOptions + '</div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源列（合计列）*</label><div id="srcColContainer">' + srcColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">目标列 *</label><div id="tgtColContainer">' + tgtColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">分摊依据列 *</label><input type="text" class="edit-field" id="cfgAllocBasis" style="width:100%;" placeholder="例如：production_hours"></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">减项列（subtract_column）*</label><input type="text" class="edit-field" id="cfgSubtractColumn" style="width:100%;" placeholder="例如：mat_rd_dept_issue"><small style="color:var(--text-dim);font-size:11px;">分摊前将从源列减去此列的值</small></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">过滤条件</label>' + filterForm + '</div>';
+    } else if (template.template_code === 'weighted_average_add') {
+        html = '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源表 *</label>' + tableOptions + '</div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源列（合计列）*</label><div id="srcColContainer">' + srcColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">目标列 *</label><div id="tgtColContainer">' + tgtColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">分摊依据列 *</label><input type="text" class="edit-field" id="cfgAllocBasis" style="width:100%;" placeholder="例如：production_hours"></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">减项列（subtract_column）</label><input type="text" class="edit-field" id="cfgSubtractColumn" style="width:100%;" placeholder="例如：mat_rd_dept_issue"></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">加项列（add_column）</label><input type="text" class="edit-field" id="cfgAddColumn" style="width:100%;" placeholder="例如：mat_rd_return"></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">过滤条件</label>' + filterForm + '</div>';
+    } else if (template.template_code === 'custom_sql') {
+        html = '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">源表 *</label>' + tableOptions + '</div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">目标列 *</label><div id="tgtColContainer">' + tgtColSelect + '</div></div>' +
+            '<div class="mb-3"><label style="color:var(--text-dim);font-size:12px;">custom_sql (JSON) *</label><textarea class="edit-field code-field" id="cfgCustomSql" style="width:100%;min-height:100px;" placeholder=\'例如：{\"sql\": \"SUM(CASE WHEN...)\", \"subtract_column\": \"xxx\"}\'></textarea><small style="color:var(--text-dim);font-size:11px;">输入 custom_sql 的 JSON 配置</small></div>';
+    } else {
+        html = '<p style="color:var(--text-dim);">模板 ' + template.template_code + ' 的配置表单正在开发中...</p>';
+    }
+    
+    container.innerHTML = html;
+    
+    // Populate target column dropdown from intermediate center columns
+    loadTargetColumns();
+    // Populate filter column dropdown from source table (or intermediate) columns
+    loadFilterColumns();
+}
+
+function onSourceTableChange() {
+    var tableId = document.getElementById('cfgSourceTable').value;
+    if (!tableId) {
+        document.getElementById('srcColContainer').innerHTML = '<select class="edit-select" id="cfgSourceColumn" style="width:100%;"><option value="">-- 先选择源表 --</option></select>';
+        return;
+    }
+    document.getElementById('srcColContainer').innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/standard-table/' + tableId + '/columns?calc_only=1')
+        .then(r => r.json())
+        .then(data => {
+            var opts = '<option value="">-- 选择列（仅纳入计算） --</option>';
+            if (data.columns) {
+                data.columns.forEach(function(c) {
+                    opts += '<option value="' + c + '">' + c + '</option>';
+                });
+            }
+            if (data.columns && data.columns.length === 0) {
+                opts += '<option value="" disabled>⚠️ 该表无纳入计算列，请在校验规则中勾选</option>';
+            }
+            document.getElementById('srcColContainer').innerHTML = '<select class="edit-select" id="cfgSourceColumn" style="width:100%;">' + opts + '</select>';
+            // Also update filter column options
+            loadFilterColumns();
+        })
+        .catch(e => {
+            document.getElementById('srcColContainer').innerHTML = '<input type="text" class="edit-field" id="cfgSourceColumn" style="width:100%;" placeholder="加载失败，请手动输入"><small style="color:var(--red);">' + e.message + '</small>';
+        });
+}
+
+function loadTargetColumns() {
+    if (!wizardData.center) return;
+    var container = document.getElementById('tgtColContainer');
+    if (!container) return;
+    container.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">加载中...</div>';
+    fetch('/api/intermediate/' + wizardData.center + '/columns')
+        .then(r => r.json())
+        .then(data => {
+            var opts = '<option value="">-- 选择目标列 --</option>';
+            if (data.columns) {
+                data.columns.forEach(function(c) {
+                    var name = typeof c === 'string' ? c : c.name;
+                    var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+                    opts += '<option value="' + name + '">' + name + label + '</option>';
+                });
+            }
+            container.innerHTML = '<select class="edit-select" id="cfgTargetColumn" style="width:100%;">' + opts + '</select>';
+        })
+        .catch(e => {
+            container.innerHTML = '<input type="text" class="edit-field" id="cfgTargetColumn" style="width:100%;" placeholder="加载失败，请手动输入"><small style="color:var(--red);">' + e.message + '</small>';
+        });
+}
+
+function loadFilterColumns() {
+    var tableId = document.getElementById('cfgSourceTable');
+    if (!tableId || !tableId.value) {
+        // Try intermediate columns
+        if (wizardData.center) {
+            fetch('/api/intermediate/' + wizardData.center + '/columns')
+                .then(r => r.json())
+                .then(data => {
+                    populateFilterColOptions(data.columns || []);
+                });
+        }
+        return;
+    }
+    fetch('/api/standard-table/' + tableId.value + '/columns?calc_only=1')
+        .then(r => r.json())
+        .then(data => {
+            populateFilterColOptions(data.columns || []);
+        });
+}
+
+function populateFilterColOptions(columns) {
+    document.querySelectorAll('.filter-col').forEach(function(sel) {
+        var currentVal = sel.value;
+        sel.innerHTML = '<option value="">列名（纳入计算）</option>';
+        columns.forEach(function(c) {
+            var name = typeof c === 'string' ? c : c.name;
+            var label = (typeof c === 'object' && c.label) ? ' (' + c.label + ')' : '';
+            sel.innerHTML += '<option value="' + name + '">' + name + label + '</option>';
+        });
+        if (currentVal) sel.value = currentVal;
+    });
+}
+
+function addFilterRow() {
+    var row = document.createElement('div');
+    row.className = 'filter-row';
+    row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;align-items:center;';
+    row.innerHTML = '<select class="edit-select filter-col" style="flex:1;"><option value="">列名</option></select>' +
+        '<select class="edit-select filter-op" style="width:100px;">' +
+            '<option value="eq">=</option><option value="ne">!=</option><option value="in">in</option>' +
+            '<option value="contains">contains</option><option value="gt">&gt;</option><option value="lt">&lt;</option>' +
+        '</select>' +
+        '<input type="text" class="edit-field filter-val" style="flex:2;" placeholder="值（多个值用逗号分隔）">' +
+        '<button class="btn-sm btn-danger" onclick="removeFilterRow(this)" style="flex-shrink:0;">×</button>';
+    document.getElementById('filterRows').appendChild(row);
+    loadFilterColumns();
+}
+
+function removeFilterRow(btn) {
+    var row = btn.parentElement;
+    if (document.querySelectorAll('.filter-row').length > 1) {
+        row.remove();
+    } else {
+        // Clear the last row instead of removing
+        row.querySelector('.filter-col').value = '';
+        row.querySelector('.filter-val').value = '';
+    }
+}
+
+function collectFilters() {
+    var filters = [];
+    document.querySelectorAll('.filter-row').forEach(function(row) {
+        var col = row.querySelector('.filter-col').value;
+        var op = row.querySelector('.filter-op').value;
+        var val = row.querySelector('.filter-val').value.trim();
+        if (col && val) {
+            var filter = { column: col, op: op };
+            if (op === 'in' || op === 'nin') {
+                filter.value = val.split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+            } else {
+                filter.value = val;
+            }
+            filters.push(filter);
+        }
+    });
+    return filters.length > 0 ? JSON.stringify(filters) : '';
+}
+
+function collectConfigData() {
+    const template = wizardData.template;
+    if (!template) return;
+    
+    wizardData.config = {};
+    
+    if (template.template_code === 'direct_aggregate') {
+        wizardData.config.source_table_id = parseInt(document.getElementById('cfgSourceTable').value);
+        wizardData.config.source_column = document.getElementById('cfgSourceColumn').value.trim();
+        wizardData.config.target_column = document.getElementById('cfgTargetColumn').value.trim();
+        wizardData.config.filters_json = collectFilters();
+    } else if (template.template_code === 'weighted_average') {
+        wizardData.config.source_table_id = parseInt(document.getElementById('cfgSourceTable').value);
+        wizardData.config.source_column = document.getElementById('cfgSourceColumn').value.trim();
+        wizardData.config.target_column = document.getElementById('cfgTargetColumn').value.trim();
+        wizardData.config.allocation_basis = document.getElementById('cfgAllocBasis').value.trim();
+        wizardData.config.filters_json = collectFilters();
+    } else if (template.template_code === 'weighted_average_subtract') {
+        wizardData.config.source_table_id = parseInt(document.getElementById('cfgSourceTable').value);
+        wizardData.config.source_column = document.getElementById('cfgSourceColumn').value.trim();
+        wizardData.config.target_column = document.getElementById('cfgTargetColumn').value.trim();
+        wizardData.config.allocation_basis = document.getElementById('cfgAllocBasis').value.trim();
+        wizardData.config.custom_sql = JSON.stringify({
+            subtract_column: document.getElementById('cfgSubtractColumn').value.trim()
+        });
+        wizardData.config.filters_json = collectFilters();
+    } else if (template.template_code === 'weighted_average_add') {
+        wizardData.config.source_table_id = parseInt(document.getElementById('cfgSourceTable').value);
+        wizardData.config.source_column = document.getElementById('cfgSourceColumn').value.trim();
+        wizardData.config.target_column = document.getElementById('cfgTargetColumn').value.trim();
+        wizardData.config.allocation_basis = document.getElementById('cfgAllocBasis').value.trim();
+        wizardData.config.custom_sql = JSON.stringify({
+            subtract_column: document.getElementById('cfgSubtractColumn').value.trim(),
+            add_column: document.getElementById('cfgAddColumn').value.trim()
+        });
+        wizardData.config.filters_json = collectFilters();
+    } else if (template.template_code === 'custom_sql') {
+        wizardData.config.source_table_id = parseInt(document.getElementById('cfgSourceTable').value);
+        wizardData.config.target_column = document.getElementById('cfgTargetColumn').value.trim();
+        wizardData.config.custom_sql = document.getElementById('cfgCustomSql').value.trim();
+    }
+}
+
+function showConfirmation() {
+    const summary = document.getElementById('confirmSummary');
+    summary.innerHTML = `
+        <div class="detail-section">
+            <div class="detail-label">模板类型</div>
+            <div class="detail-value">${wizardData.template.icon || ''} ${wizardData.template.name}</div>
+        </div>
+        <div class="detail-section">
+            <div class="detail-label">规则名称</div>
+            <div class="detail-value">${esc(wizardData.name)}</div>
+        </div>
+        <div class="detail-section">
+            <div class="detail-label">成本中心</div>
+            <div class="detail-value">${wizardData.center}</div>
+        </div>
+        <div class="detail-section">
+            <div class="detail-label">配置摘要</div>
+            <pre class="detail-value code">${esc(JSON.stringify(wizardData.config, null, 2))}</pre>
+        </div>
+    `;
+}
+
+function previewRule() {
+    alert('预览功能正在开发中...');
+}
+
+function saveWizard() {
+    // Build rule object from wizardData
+    const template = wizardData.template;
+    const config = wizardData.config;
+    
+    const rule = {
+        name: wizardData.name,
+        description: wizardData.description,
+        target_center: wizardData.center,
+        enabled: wizardData.enabled ? 1 : 0,
+        source_table_id: config.source_table_id || null,
+        source_column: config.source_column || null,
+        target_column: config.target_column || null,
+        filters_json: config.filters_json || null
+    };
+    
+    // Set allocation_method and custom_sql based on template type
+    if (template.template_code === 'direct_aggregate') {
+        rule.allocation_method = 'direct_aggregate';
+        rule.custom_sql = null;
+    } else if (template.template_code === 'weighted_average') {
+        rule.allocation_method = 'weighted_average';
+        rule.allocation_basis = config.allocation_basis || null;
+        rule.custom_sql = null;
+    } else if (template.template_code === 'weighted_average_subtract') {
+        rule.allocation_method = 'weighted_average';
+        rule.allocation_basis = config.allocation_basis || null;
+        rule.custom_sql = config.custom_sql || null; // {"subtract_column":"xxx"}
+    } else if (template.template_code === 'weighted_average_add') {
+        rule.allocation_method = 'weighted_average';
+        rule.allocation_basis = config.allocation_basis || null;
+        rule.custom_sql = config.custom_sql || null; // {"subtract_column":"xxx","add_column":"yyy"}
+    } else if (template.template_code === 'custom_sql') {
+        rule.allocation_method = null; // custom_sql template doesn't use standard allocation
+        rule.custom_sql = config.custom_sql || null; // user input JSON
+    }
+    
+    fetch('/api/relationship-rules', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(rule)
+    }).then(r => r.json())
+    .then(data => {
+        if (data.success || data.id) {
+            alert('规则保存成功！ID: ' + data.id);
+            if (wizardModal) wizardModal.hide();
+            loadRules(); // Reload rules list
+        } else {
+            alert('保存失败: ' + (data.error || '未知错误'));
+        }
+    })
+    .catch(e => {
+        alert('保存失败: ' + e.message);
+    });
+}
+</script>
+
+<script src="/static/theme.js"></script>
+
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>

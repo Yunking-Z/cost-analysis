@@ -1,0 +1,7 @@
+{"time":"2026-06-25T12:38:03.146","level":"INFO","type":"system","message":"成本分析系统 V0.197 启动成功"}
+{"time":"2026-06-25T12:38:03.147","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-25T12:38:03.147","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-25T12:38:03.147","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-25T12:38:03.147","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-25T12:38:08.147","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-25T12:38:08.163","level":"INFO","type":"system","message":"SQL Server 连接成功"}

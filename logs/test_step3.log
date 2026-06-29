@@ -1,0 +1,16 @@
+[executor] 加载列分组: 3 个中心
+[executor] 加载分摊基数映射: 8 个
+列标签映射加载完成: 82 条
+[project-code-cleaner] V3.0 缓存加载: 1388 编码, 1388 固定编码
+[Step4] project filter: 568 valid, 0 filtered
+[Step4] detail columns total: 74
+[executor] column alias map loaded: 16 aliases
+Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client
+    at ServerResponse.setHeader (node:_http_outgoing:700:11)
+    at ServerResponse.header (C:\Users\38679\WorkBuddy\2026-05-22-16-12-40\cost-analysis\node_modules\express\lib\response.js:686:10)
+    at ServerResponse.send (C:\Users\38679\WorkBuddy\2026-05-22-16-12-40\cost-analysis\node_modules\express\lib\response.js:163:12)
+    at ServerResponse.json (C:\Users\38679\WorkBuddy\2026-05-22-16-12-40\cost-analysis\node_modules\express\lib\response.js:252:15)
+    at C:\Users\38679\WorkBuddy\2026-05-22-16-12-40\cost-analysis\server.js:5145:25
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+[Step4] project filter: 568 valid, 0 filtered
+[Step4] detail columns total: 74

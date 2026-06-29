@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成本分析监控平台 V0.211</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/static/common-nav.css">
+<style>
+:root {
+  /* Warm-toned palette */
+  --bg-base: #08080C;
+  --bg-surface: #0E0E14;
+  --bg-card: #12121A;
+  --bg-card-hover: #181822;
+  --bg-input: #161620;
+  --border-default: rgba(255,255,255,0.06);
+  --border-hover: rgba(255,255,255,0.12);
+  --border-glow: rgba(255,107,107,0.15);
+  --text-heading: #EDEDF0;
+  --text-body: #C4C4CC;
+  --text-muted: #787882;
+  --glow-card: 0 0 0 1px rgba(255,255,255,0.04), 0 1px 3px rgba(0,0,0,0.4);
+
+  /* Accent — warm dominant + cool contrast */
+  --accent-coral:   #FF6B6B;  /* 珊瑚红 — 主色调 */
+  --accent-amber:   #FF8E53;  /* 琥珀橙 */
+  --accent-honey:   #FFD166;  /* 蜂蜜黄 */
+  --accent-sunset:  #F97316;  /* 日落橙 */
+  --accent-emerald: #2DD4BF;  /* 翡翠绿 — 对比色 */
+  --accent-sky:     #60A5FA;  /* 天空蓝 — 对比色 */
+  --accent-rose:    #FB7185;  /* 玫瑰粉 */
+}
+[data-theme="light"] {
+  --bg-base: #F8F9FB;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F3F4F6;
+  --bg-input: #FFFFFF;
+  --border-default: rgba(0,0,0,0.08);
+  --border-hover: rgba(0,0,0,0.16);
+  --border-glow: rgba(249,115,22,0.12);
+  --text-heading: #1A1A2E;
+  --text-body: #4B5563;
+  --text-muted: #9CA3AF;
+  --glow-card: 0 0 0 1px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.06);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; min-height:100vh; background:var(--bg-base); font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:var(--text-heading); -webkit-font-smoothing:antialiased; }
+body { padding-top:56px; background:linear-gradient(180deg, var(--bg-base) 0%, #0C0C14 100%); }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.16); }
+
+/* ===== Dashboard Grid ===== */
+.dashboard-main { max-width:1600px; margin:0 auto; padding:20px 28px; }
+
+/* ===== Page Header ===== */
+.page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-default); border-radius:16px; box-shadow:var(--glow-card); }
+.page-title { font-size:22px; font-weight:700; color:var(--text-heading); display:flex; align-items:center; gap:12px; }
+.page-title .icon-box { width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, var(--accent-coral), var(--accent-amber)); display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 15px rgba(255,107,107,0.25); }
+.header-controls { display:flex; align-items:center; gap:14px; }
+.header-controls select {
+  background:var(--bg-input); color:var(--text-body); border:1px solid var(--border-default);
+  border-radius:10px; padding:8px 14px; font-size:13px; outline:none; cursor:pointer; transition:all 0.2s;
+}
+.header-controls select:focus { border-color:var(--accent-amber); box-shadow:0 0 0 3px rgba(255,142,83,0.1); }
+.header-controls select option { background:var(--bg-card); color:var(--text-heading); }
+.btn-refresh {
+  background:var(--bg-input); color:var(--accent-amber); border:1px solid var(--border-default);
+  border-radius:10px; padding:8px 16px; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.25s;
+  display:flex; align-items:center; gap:6px;
+}
+.btn-refresh:hover { border-color:var(--accent-amber); background:rgba(255,142,83,0.06); box-shadow:0 0 12px rgba(255,142,83,0.1); }
+.btn-refresh:active { transform:scale(0.97); }
+.update-time { font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:8px; }
+.update-time .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent-emerald); box-shadow:0 0 8px rgba(45,212,191,0.5); animation:pulse 2s infinite; }
+
+/* ===== Section Title ===== */
+.section-label { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); margin-bottom:12px; margin-top:4px; }
+
+/* ===== KPI Row ===== */
+.kpi-row { display:grid; grid-template-columns:repeat(6, 1fr); gap:14px; margin-bottom:20px; }
+@media (max-width: 1400px) { .kpi-row { grid-template-columns:repeat(3, 1fr); } }
+@media (max-width: 768px) { .kpi-row { grid-template-columns:repeat(2, 1fr); } }
+
+.kpi-card {
+  background:var(--bg-card); border:1px solid var(--border-default);
+  border-radius:14px; padding:18px 22px; position:relative; overflow:hidden;
+  box-shadow:var(--glow-card);
+  transition:all 0.3s ease;
+  cursor:default;
+}
+.kpi-card:hover { border-color:var(--border-hover); transform:translateY(-2px); box-shadow:0 0 0 1px rgba(255,255,255,0.06), 0 4px 20px rgba(0,0,0,0.5); }
+.kpi-card .accent-bar { position:absolute; top:0; left:0; width:100%; height:3px; border-radius:14px 14px 0 0; }
+.kpi-card .accent-dot {
+  position:absolute; top:16px; right:18px; width:8px; height:8px; border-radius:50%;
+}
+.kpi-card .accent-dot.glow::after {
+  content:''; position:absolute; inset:-3px; border-radius:50%; opacity:0.4;
+}
+.kpi-label { font-size:12px; font-weight:500; color:var(--text-muted); margin-bottom:8px; display:block; text-transform:uppercase; letter-spacing:0.04em; }
+.kpi-value { font-family:'Inter','Segoe UI',sans-serif; font-size:26px; font-weight:700; color:var(--text-heading); line-height:1.2; }
+.kpi-sub { font-size:11px; margin-top:5px; display:block; font-weight:500; }
+.kpi-sub.up { color:var(--accent-emerald); }
+.kpi-sub.down { color:var(--accent-coral); }
+.kpi-sub.neutral { color:var(--accent-sky); }
+.kpi-sub.warn { color:var(--accent-amber); }
+
+/* ===== Chart Cards ===== */
+.charts-row { display:grid; grid-template-columns:0.35fr 1fr; gap:14px; margin-bottom:20px; }
+@media (max-width: 1000px) { .charts-row { grid-template-columns:1fr; } }
+.chart-card {
+  background:var(--bg-card); border:1px solid var(--border-default);
+  border-radius:14px; padding:18px 22px; box-shadow:var(--glow-card);
+  transition:all 0.3s ease;
+}
+.chart-card:hover { border-color:var(--border-hover); }
+.chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.chart-title { font-size:15px; font-weight:600; color:var(--text-heading); }
+.chart-subtitle { font-size:11px; color:var(--text-muted); }
+.chart-body { width:100%; position:relative; }
+
+/* ===== Center Cards Row ===== */
+.center-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-bottom:20px; }
+@media (max-width: 900px) { .center-row { grid-template-columns:1fr; } }
+.center-card {
+  background:var(--bg-card); border:1px solid var(--border-default);
+  border-radius:14px; padding:18px 22px; box-shadow:var(--glow-card);
+  transition:all 0.3s ease;
+}
+.center-card:hover { border-color:var(--border-hover); transform:translateY(-2px); }
+.center-card .cc-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.cc-title { font-size:15px; font-weight:600; }
+.cc-title.coral { color:var(--accent-coral); }
+.cc-title.amber { color:var(--accent-amber); }
+.cc-title.emerald { color:var(--accent-emerald); }
+.cc-badge { padding:3px 12px; border-radius:20px; font-size:11px; font-weight:600; letter-spacing:0.03em; }
+.cc-badge.coral { background:rgba(255,107,107,0.1); color:var(--accent-coral); }
+.cc-badge.amber { background:rgba(255,142,83,0.1); color:var(--accent-amber); }
+.cc-badge.emerald { background:rgba(45,212,191,0.1); color:var(--accent-emerald); }
+.cc-stats { display:flex; gap:6px; }
+.cc-stat { flex:1; text-align:center; padding:8px 4px; background:var(--bg-input); border-radius:10px; border:1px solid var(--border-default); }
+.cc-stat-value { font-family:'Inter',sans-serif; font-size:18px; font-weight:700; color:var(--text-heading); }
+.cc-stat-label { font-size:10px; color:var(--text-muted); margin-top:3px; text-transform:uppercase; letter-spacing:0.05em; }
+.cc-bar-wrap { margin-top:12px; background:var(--bg-input); border-radius:6px; height:6px; overflow:hidden; display:flex; }
+.cc-bar-seg { height:6px; transition:all 0.3s; }
+
+/* ===== Table ===== */
+.table-section { margin-bottom:20px; }
+.table-card {
+  background:var(--bg-card); border:1px solid var(--border-default);
+  border-radius:14px; overflow:hidden; box-shadow:var(--glow-card);
+}
+.table-card .th-area { display:flex; justify-content:space-between; align-items:center; padding:16px 22px 12px; }
+.table-card .th-area .t-title { font-size:15px; font-weight:600; color:var(--text-heading); }
+.table-card .th-area .t-sub { font-size:12px; color:var(--text-muted); }
+.table-scroll { overflow-x:auto; max-height:340px; overflow-y:auto; }
+.data-table { width:100%; border-collapse:collapse; font-size:13px; }
+.data-table thead { position:sticky; top:0; z-index:2; }
+.data-table th {
+  background:var(--bg-input); color:var(--text-muted); font-weight:500; font-size:11px;
+  text-transform:uppercase; letter-spacing:0.04em;
+  padding:10px 14px; text-align:center; border-bottom:1px solid var(--border-default);
+  white-space:nowrap;
+}
+.data-table th:first-child { text-align:left; }
+.data-table td {
+  padding:10px 14px; text-align:center; border-bottom:1px solid rgba(128,128,128,0.05);
+  color:var(--text-body); font-family:'Inter','Noto Sans SC',sans-serif;
+  white-space:nowrap; font-size:13px;
+}
+.data-table td:first-child { text-align:left; color:var(--text-heading); font-weight:500; }
+.data-table tbody tr { transition:background 0.2s; }
+.data-table tbody tr:hover { background:rgba(255,142,83,0.03); }
+.tag-primary { color:var(--accent-coral); font-weight:600; }
+.tag-secondary { color:var(--accent-amber); font-weight:600; }
+.tag-accent { color:var(--accent-emerald); font-weight:600; }
+.rank-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; font-weight:700; font-size:11px; margin-right:6px; }
+.rank-badge.r1 { background:linear-gradient(135deg, var(--accent-honey), var(--accent-amber)); color:#1a1a1a; }
+.rank-badge.r2 { background:rgba(192,192,202,0.15); color:var(--text-body); }
+.rank-badge.r3 { background:rgba(180,130,100,0.15); color:var(--accent-amber); }
+
+/* ===== Bottom Row ===== */
+.bottom-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width: 1000px) { .bottom-row { grid-template-columns:1fr; } }
+.mini-chart-card {
+  background:var(--bg-card); border:1px solid var(--border-default);
+  border-radius:14px; padding:18px 22px; box-shadow:var(--glow-card);
+  transition:all 0.3s ease;
+}
+.mini-chart-card:hover { border-color:var(--border-hover); }
+
+/* ===== Loading & Empty ===== */
+.loading-overlay { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:400px; color:var(--text-muted); gap:14px; }
+.loading-dots { display:flex; gap:6px; }
+.loading-dots span { width:10px; height:10px; border-radius:50%; background:var(--accent-amber); animation:bounce 1.4s infinite; }
+.loading-dots span:nth-child(2) { animation-delay:0.2s; }
+.loading-dots span:nth-child(3) { animation-delay:0.4s; }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; color:var(--text-muted); gap:12px; }
+.empty-state i { font-size:44px; opacity:0.3; }
+
+@keyframes pulse { 0%,100% { opacity:0.6; } 50% { opacity:1; } }
+@keyframes bounce { 0%,80%,100% { transform:scale(0.6); opacity:0.4; } 40% { transform:scale(1); opacity:1; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.kpi-card { animation:slideUp 0.5s ease forwards; }
+.kpi-card:nth-child(1) { animation-delay:0.02s; }
+.kpi-card:nth-child(2) { animation-delay:0.06s; }
+.kpi-card:nth-child(3) { animation-delay:0.10s; }
+.kpi-card:nth-child(4) { animation-delay:0.14s; }
+.kpi-card:nth-child(5) { animation-delay:0.18s; }
+.kpi-card:nth-child(6) { animation-delay:0.22s; }
+.chart-card, .center-card, .mini-chart-card { animation:fadeIn 0.6s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+        <a href="/dashboard" class="nav-link-custom active"><i class="bi bi-graph-up"></i> 监控平台</a>
+        <div class="dropdown">
+            <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-gear-wide-connected"></i> 信息维护
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark">
+                <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                <li><a class="dropdown-item" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+            </ul>
+        </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+        <div class="dropdown">
+            <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-bar-chart-line"></i> 数据大屏
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark">
+                <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+            </ul>
+        </div>
+        <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-sun-fill"></i>
+    </button>
+</nav>
+
+<!-- Dashboard Content -->
+<div class="dashboard-main">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-title">
+            <div class="icon-box">📈</div>
+            <span>成本分析监控平台</span>
+        </div>
+        <div class="header-controls">
+            <span class="update-time"><span class="dot"></span><span id="updateLabel">加载中...</span></span>
+            <select id="periodSelect" onchange="reloadAll()">
+                <option value="">加载中...</option>
+            </select>
+            <button class="btn-refresh" onclick="reloadAll()" title="刷新数据">
+                ↻ 刷新
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingArea" class="loading-overlay">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        <span>正在加载监控数据...</span>
+    </div>
+
+    <!-- Dashboard Content (hidden until loaded) -->
+    <div id="dashboardContent" style="display:none;">
+
+        <!-- KPI Row -->
+        <div class="kpi-row" id="kpiRow"></div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">成本构成</span>
+                    <span class="chart-subtitle" id="compositionLabel"></span>
+                </div>
+                <div class="chart-body" id="chartComposition" style="height:340px;"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">月度成本趋势</span>
+                    <span class="chart-subtitle" id="trendLabel">单位：万元</span>
+                </div>
+                <div class="chart-body" id="chartTrend" style="height:340px;"></div>
+            </div>
+        </div>
+
+        <!-- Center Cards -->
+        <div class="section-label">成本中心概览</div>
+        <div class="center-row" id="centerRow"></div>
+
+        <!-- Project Table -->
+        <div class="section-label">项目排行</div>
+        <div class="table-section">
+            <div class="table-card">
+                <div class="th-area">
+                    <span class="t-title">TOP 项目成本排行</span>
+                    <span class="t-sub" id="projectCountLabel"></span>
+                </div>
+                <div class="table-scroll" id="projectTableArea"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Charts -->
+        <div class="bottom-row">
+            <div class="mini-chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">三大中心成本对比</span>
+                    <span class="chart-subtitle" id="centerCompareLabel"></span>
+                </div>
+                <div class="chart-body" id="chartCenterCompare" style="height:300px;"></div>
+            </div>
+            <div class="mini-chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">成本环比变化</span>
+                    <span class="chart-subtitle" id="momLabel">较上月</span>
+                </div>
+                <div class="chart-body" id="chartMoM" style="height:300px;"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="/static/js/echarts.min.js?v=211"></script>
+<script src="/static/js/axios.min.js?v=211"></script>
+<script src="/static/js/bootstrap.bundle.min.js?v=211"></script>
+<script src="/static/theme.js?v=211"></script>
+<script>
+// =============================================
+// 成本分析监控平台 — Warm Palette Design
+// =============================================
+
+var currentPeriod = '';
+var allPeriods = [];
+var chartInstances = {};
+
+// ---- Warm palette ----
+var PALETTE = {
+    coral:   '#FF6B6B',
+    amber:   '#FF8E53',
+    honey:   '#FFD166',
+    sunset:  '#F97316',
+    emerald: '#2DD4BF',
+    sky:     '#60A5FA',
+    rose:    '#FB7185',
+    purple:  '#A78BFA',
+    // Gradient stops for area fills
+    coralStops:   ['rgba(255,107,107,0.35)', 'rgba(255,107,107,0.02)'],
+    amberStops:   ['rgba(255,142,83,0.35)',  'rgba(255,142,83,0.02)'],
+    honeyStops:   ['rgba(255,209,102,0.35)', 'rgba(255,209,102,0.02)'],
+    emeraldStops: ['rgba(45,212,191,0.35)',  'rgba(45,212,191,0.02)'],
+    skyStops:     ['rgba(96,165,250,0.35)',  'rgba(96,165,250,0.02)'],
+    roseStops:    ['rgba(251,113,133,0.35)', 'rgba(251,113,133,0.02)']
+};
+
+// ---- Theme-aware helpers ----
+function getDark() { return document.documentElement.getAttribute('data-theme') !== 'light'; }
+function textColor() { return getDark() ? '#C4C4CC' : '#4B5563'; }
+function textMuted()  { return getDark() ? '#787882' : '#9CA3AF'; }
+function headingColor(){ return getDark() ? '#EDEDF0' : '#1A1A2E'; }
+function gridColor() { return getDark() ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; }
+function splitColor() { return getDark() ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)'; }
+
+// ---- Format ----
+function fmtW(v) { return (v/10000).toFixed(2); }
+function fmtPct(v) {
+    if (v === null || v === undefined || isNaN(parseFloat(v))) return '\u2014';
+    var n = parseFloat(v);
+    return (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+}
+
+// ---- Gradient helper for ECharts ----
+function areaGradient(seriesColor, stops) {
+    return new echarts.graphic.LinearGradient(0,0,0,1, [
+        { offset:0, color: stops[0] },
+        { offset:1, color: stops[1] }
+    ]);
+}
+
+// ---- Baseline option ----
+function baseOption() {
+    return {
+        textStyle: { color: textColor() },
+        grid: { left: 12, right: 20, top: 16, bottom: 8, containLabel: true },
+        tooltip: {
+            backgroundColor: getDark() ? 'rgba(18,18,26,0.96)' : 'rgba(255,255,255,0.96)',
+            borderColor: getDark() ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+            textStyle: { color: textColor(), fontSize: 12 },
+            extraCssText: 'border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,0.3); padding:10px 14px;'
+        }
+    };
+}
+
+// =============================================
+// Init
+// =============================================
+document.addEventListener('DOMContentLoaded', function() { loadPeriods(); });
+
+function resizeAll() {
+    Object.values(chartInstances).forEach(function(c) { if(c) c.resize(); });
+}
+window.addEventListener('resize', function() {
+    clearTimeout(window._rtimer);
+    window._rtimer = setTimeout(resizeAll, 200);
+});
+
+// Theme change: redraw everything
+window.onThemeChanged = function() {
+    if (window._lastStatsData) loadDashboard();
+};
+
+// =============================================
+// Period loading
+// =============================================
+async function loadPeriods() {
+    var sel = document.getElementById('periodSelect');
+    try {
+        var timer = setTimeout(function() {
+            if (document.getElementById('loadingArea').style.display !== 'none') {
+                showError('加载超时，请点击刷新重试');
+            }
+        }, 10000);
+
+        var resp = await axios.get('/api/periods', { timeout: 15000 });
+        clearTimeout(timer);
+
+        var periods = [];
+        if (resp.data && resp.data.success && Array.isArray(resp.data.periods)) {
+            periods = resp.data.periods;
+        } else if (Array.isArray(resp.data)) {
+            periods = resp.data;
+        }
+        allPeriods = periods;
+
+        if (periods.length === 0) {
+            sel.innerHTML = '<option value="">无可用期间</option>';
+            showError('暂无可用会计期间');
+            return;
+        }
+
+        sel.innerHTML = periods.map(function(p) {
+            var period = String(p.year_month || p.period || p);
+            var label = p.period_label || (period.length >= 6 ? period.slice(0,4)+'年'+parseInt(period.slice(4))+'月' : period);
+            var marker = (p.status === 'CLOSED') ? ' ✓' : '';
+            return '<option value="' + period + '">' + label + marker + '</option>';
+        }).join('');
+
+        currentPeriod = String(periods[0].year_month || periods[0].period || periods[0]);
+        sel.value = currentPeriod;
+        reloadAll();
+    } catch(e) {
+        console.error('[dashboard] periods error:', e);
+        sel.innerHTML = '<option value="">加载失败</option>';
+        showError('无法加载期间列表: ' + (e.message || String(e)));
+    }
+}
+
+function reloadAll() {
+    currentPeriod = document.getElementById('periodSelect').value;
+    if (!currentPeriod) return;
+    loadDashboard();
+}
+
+// =============================================
+// Main data load
+// =============================================
+async function loadDashboard() {
+    var loading = document.getElementById('loadingArea');
+    var content = document.getElementById('dashboardContent');
+    loading.style.display = 'flex';
+    content.style.display = 'none';
+    Object.values(chartInstances).forEach(function(c) { if(c) c.dispose(); });
+    chartInstances = {};
+
+    try {
+        var [statsRes, centerRes, trendRes] = await Promise.all([
+            axios.get('/api/stats?period=' + currentPeriod),
+            axios.get('/api/center-stats?period=' + currentPeriod),
+            axios.get('/api/multi-period-trend', { params: { period: currentPeriod } })
+        ]);
+
+        var stats = statsRes.data;
+        var center = centerRes.data;
+        var trend = trendRes.data;
+
+        if (!stats || !stats['本期']) {
+            showEmpty();
+            return;
+        }
+
+        window._lastStatsData = { stats: stats, center: center, trend: trend };
+
+        renderKPI(stats, center, trend);
+        renderComposition(stats);
+        renderTrend(trend);
+        renderCenters(center);
+        renderProjectTable(trend);
+        renderCenterCompare(center);
+        renderMoMChart(trend);
+
+        document.getElementById('updateLabel').textContent = '已更新 ' + new Date().toLocaleTimeString('zh-CN');
+        loading.style.display = 'none';
+        content.style.display = 'block';
+        resizeAll();
+    } catch(e) {
+        console.error('loadDashboard:', e);
+        showError('数据加载失败：' + (e.response ? e.response.status : e.message));
+    }
+}
+
+function showEmpty() {
+    document.getElementById('loadingArea').style.display = 'none';
+    document.getElementById('dashboardContent').style.display = 'block';
+    document.getElementById('kpiRow').innerHTML = 
+        '<div style="grid-column:1/-1"><div class="empty-state"><i class="bi bi-inbox"></i><span>当前期间「' + currentPeriod + '」暂无汇总数据</span><small>请先在引擎中执行核算流程</small></div></div>';
+}
+
+function showError(msg) {
+    document.getElementById('loadingArea').innerHTML = 
+        '<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><span>' + msg + '</span><button class="btn-refresh" onclick="reloadAll()" style="margin-top:8px;">重试</button></div>';
+}
+
+// =============================================
+// KPI Cards
+// =============================================
+function renderKPI(stats, center, trend) {
+    var cur = stats['本期'];
+    var total = cur.total || 0;
+    var material = cur.material || 0;
+    var labor = cur.labor || 0;
+    var overhead = cur.overhead || 0;
+    var projectCount = cur.count || 0;
+    var internal = cur.internal || 0;
+    var external = cur.external || 0;
+
+    var qoqTotal = trend && trend.series && trend.series.length >= 2 ? trend.series[trend.series.length-1].qoq_total : null;
+
+    function card(accentClass, accentColor, label, value, unit, subHtml) {
+        var barBg = 'background:linear-gradient(90deg, ' + accentColor + ', transparent);';
+        return '<div class="kpi-card">' +
+            '<div class="accent-bar" style="' + barBg + '"></div>' +
+            '<span class="kpi-label">' + label + '</span>' +
+            '<span class="kpi-value">' + value + '<small style="font-size:14px;font-weight:500;color:var(--text-muted);margin-left:4px;">' + unit + '</small></span>' +
+            '<span class="kpi-sub" style="margin-top:6px;">' + subHtml + '</span>' +
+        '</div>';
+    }
+
+    var qoqHtml = qoqTotal !== null 
+        ? '<span class="' + (parseFloat(qoqTotal) > 0 ? 'up' : 'down') + '">较上月 ' + fmtPct(qoqTotal) + '</span>'
+        : '<span class="neutral">—</span>';
+
+    document.getElementById('kpiRow').innerHTML =
+        card('coral', PALETTE.coral, '当期成本总计', '¥' + fmtW(total), '万', qoqHtml) +
+        card('amber', PALETTE.amber, '材料成本', '¥' + fmtW(material), '万',
+            '<span class="neutral">占比 ' + (total > 0 ? (material/total*100).toFixed(1) : 0) + '%</span>') +
+        card('honey', PALETTE.honey, '人工成本', '¥' + fmtW(labor), '万',
+            '<span class="neutral">占比 ' + (total > 0 ? (labor/total*100).toFixed(1) : 0) + '%</span>') +
+        card('sunset', PALETTE.sunset, '制造费用', '¥' + fmtW(overhead), '万',
+            '<span class="neutral">占比 ' + (total > 0 ? (overhead/total*100).toFixed(1) : 0) + '%</span>') +
+        card('emerald', PALETTE.emerald, '厂内 / 厂外', '¥' + fmtW(internal), '万',
+            '<span class="warn">厂外 ¥' + fmtW(external) + '万</span>') +
+        card('sky', PALETTE.sky, '涉及项目数', projectCount, '个', '<span class="neutral"></span>');
+
+    document.getElementById('compositionLabel').textContent = currentPeriod.slice(0,4) + '年' + parseInt(currentPeriod.slice(4)) + '月';
+    document.getElementById('projectCountLabel').textContent = '共 ' + projectCount + ' 个项目';
+}
+
+// =============================================
+// Composition Donut — warm gradient
+// =============================================
+function renderComposition(stats) {
+    var cur = stats['本期'];
+    var material = cur.material || 0;
+    var labor = cur.labor || 0;
+    var overhead = cur.overhead || 0;
+    var total = cur.total || 1;
+
+    var dom = document.getElementById('chartComposition');
+    dom.style.width = '100%';
+    dom.style.height = '340px';
+
+    var chart = echarts.init(dom);
+
+    // Warm gradient colors for donut segments
+    var gCoral   = new echarts.graphic.LinearGradient(0,0,1,1, [{offset:0,color:'#FF8E53'},{offset:1,color:'#FF6B6B'}]);
+    var gAmber   = new echarts.graphic.LinearGradient(0,0,1,1, [{offset:0,color:'#FFD166'},{offset:1,color:'#F97316'}]);
+    var gEmerald = new echarts.graphic.LinearGradient(0,0,1,1, [{offset:0,color:'#60A5FA'},{offset:1,color:'#2DD4BF'}]);
+
+    var data = [
+        { value: material, name: '材料成本', itemStyle: { color: gCoral, borderRadius: 6, borderColor: 'rgba(0,0,0,0.3)', borderWidth: 2 } },
+        { value: labor,    name: '人工成本', itemStyle: { color: gAmber, borderRadius: 6, borderColor: 'rgba(0,0,0,0.3)', borderWidth: 2 } },
+        { value: overhead, name: '制造费用', itemStyle: { color: gEmerald, borderRadius: 6, borderColor: 'rgba(0,0,0,0.3)', borderWidth: 2 } }
+    ];
+
+    chart.setOption(Object.assign(baseOption(), {
+        series: [{
+            type: 'pie',
+            radius: ['58%', '82%'],
+            center: ['50%', '50%'],
+            avoidLabelOverlap: false,
+            itemStyle: { borderRadius: 6, borderColor: 'rgba(0,0,0,0.5)', borderWidth: 3 },
+            label: {
+                color: textColor(),
+                fontSize: 12,
+                formatter: '{b}\n{d}%',
+                lineHeight: 18
+            },
+            emphasis: {
+                scaleSize: 12,
+                label: { fontSize: 16, fontWeight: 'bold' }
+            },
+            data: data
+        }],
+        graphic: [{
+            type: 'text',
+            left: 'center',
+            top: '44%',
+            style: {
+                text: '¥ ' + fmtW(total) + '万',
+                textAlign: 'center',
+                fill: headingColor(),
+                fontSize: 18,
+                fontWeight: 700,
+                fontFamily: 'Inter, sans-serif'
+            }
+        }, {
+            type: 'text',
+            left: 'center',
+            top: '52%',
+            style: {
+                text: '总成本',
+                textAlign: 'center',
+                fill: textMuted(),
+                fontSize: 12
+            }
+        }]
+    }));
+    chartInstances.composition = chart;
+}
+
+// =============================================
+// Trend — stacked bar with warm palette
+// =============================================
+function renderTrend(trend) {
+    if (!trend || !trend.series || trend.series.length === 0) return;
+
+    var months = trend.months || [];
+    var labels = months.map(function(m) { return m.slice(0,4) + '.' + parseInt(m.slice(4)); });
+    var matData = trend.series.map(function(s) { return (s.material || 0) / 10000; });
+    var labData = trend.series.map(function(s) { return (s.labor || 0) / 10000; });
+    var ohData  = trend.series.map(function(s) { return (s.overhead || 0) / 10000; });
+
+    var dom = document.getElementById('chartTrend');
+    dom.style.width = '100%';
+    dom.style.height = '340px';
+    var chart = echarts.init(dom);
+
+    chart.setOption(Object.assign(baseOption(), {
+        legend: {
+            data: ['材料成本','人工成本','制造费用'],
+            bottom: 0,
+            textStyle: { color: textMuted(), fontSize: 11 }
+        },
+        grid: { left: 60, right: 20, top: 10, bottom: 36 },
+        xAxis: {
+            type: 'category', data: labels,
+            axisLabel: { color: textMuted(), fontSize: 10 },
+            axisLine: { lineStyle: { color: splitColor() } },
+            axisTick: { show: false }
+        },
+        yAxis: {
+            type: 'value', name: '万元',
+            nameTextStyle: { color: textMuted(), fontSize: 10 },
+            axisLabel: { color: textMuted(), fontSize: 10 },
+            splitLine: { lineStyle: { color: splitColor() } }
+        },
+        series: [
+            {
+                name: '材料成本', type: 'bar', stack: 'cost', data: matData,
+                itemStyle: {
+                    borderRadius: [0,0,0,0],
+                    color: new echarts.graphic.LinearGradient(0,0,0,1, [
+                        {offset:0, color: '#FF6B6B'}, {offset:1, color: '#FF4C4C'}
+                    ])
+                },
+                emphasis: { focus: 'series' }
+            },
+            {
+                name: '人工成本', type: 'bar', stack: 'cost', data: labData,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1, [
+                        {offset:0, color: '#FF8E53'}, {offset:1, color: '#F97316'}
+                    ])
+                },
+                emphasis: { focus: 'series' }
+            },
+            {
+                name: '制造费用', type: 'bar', stack: 'cost', data: ohData,
+                itemStyle: {
+                    borderRadius: [6,6,0,0],
+                    color: new echarts.graphic.LinearGradient(0,0,0,1, [
+                        {offset:0, color: '#2DD4BF'}, {offset:1, color: '#14B8A6'}
+                    ])
+                },
+                emphasis: { focus: 'series' }
+            }
+        ]
+    }));
+    chartInstances.trend = chart;
+    document.getElementById('trendLabel').textContent = labels.join(' ~ ') + '  单位：万元';
+}
+
+// =============================================
+// Center Cards
+// =============================================
+function renderCenters(center) {
+    var cur = center['本期'] || {};
+    var prod = { mat: cur.prod_material || 0, lab: cur.prod_labor || 0, oh: cur.prod_oh || 0, total: cur.prod_total || 0 };
+    var rd   = { mat: cur.rd_material   || 0, lab: cur.rd_labor   || 0, oh: cur.rd_oh   || 0, total: cur.rd_total   || 0 };
+    var sale = { mat: cur.sale_material || 0, lab: cur.sale_labor || 0, oh: cur.sale_oh || 0, total: cur.sale_total || 0 };
+    var gt = cur.cost_total || 1;
+
+    function card(title, cls, icon, data, barColors) {
+        return '<div class="center-card">' +
+            '<div class="cc-header">' +
+                '<span class="cc-title ' + cls + '">' + icon + ' ' + title + '</span>' +
+                '<span class="cc-badge ' + cls + '">' + (data.total/gt*100).toFixed(1) + '%</span>' +
+            '</div>' +
+            '<div class="cc-stats">' +
+                '<div class="cc-stat"><div class="cc-stat-value">¥ ' + fmtW(data.total) + '万</div><div class="cc-stat-label">总成本</div></div>' +
+                '<div class="cc-stat"><div class="cc-stat-value">¥ ' + fmtW(data.mat) + '万</div><div class="cc-stat-label">材料</div></div>' +
+                '<div class="cc-stat"><div class="cc-stat-value">¥ ' + fmtW(data.lab) + '万</div><div class="cc-stat-label">人工</div></div>' +
+            '</div>' +
+            '<div class="cc-bar-wrap">' +
+                barColors.map(function(c) {
+                    return '<div class="cc-bar-seg" style="flex:' + Math.max((c.value/gt*100).toFixed(1), 0.5) + ';background:' + c.color + ';"></div>';
+                }).join('') +
+            '</div>' +
+        '</div>';
+    }
+
+    document.getElementById('centerRow').innerHTML =
+        card('生产中心', 'coral', '🏭', prod, [
+            {value: prod.mat, color: PALETTE.coral},
+            {value: prod.lab, color: PALETTE.amber},
+            {value: prod.oh,  color: PALETTE.emerald}
+        ]) +
+        card('研发中心', 'amber', '🔬', rd, [
+            {value: rd.mat, color: PALETTE.rose},
+            {value: rd.lab, color: PALETTE.honey},
+            {value: rd.oh,  color: PALETTE.purple}
+        ]) +
+        card('售后中心', 'emerald', '🔧', sale, [
+            {value: sale.mat, color: PALETTE.emerald},
+            {value: sale.lab, color: PALETTE.sky},
+            {value: sale.oh,  color: PALETTE.sunset}
+        ]);
+}
+
+// =============================================
+// Project Table
+// =============================================
+function renderProjectTable(trend) {
+    var topProjects = [];
+    if (trend && trend.topByMonth && trend.topByMonth[currentPeriod]) {
+        topProjects = trend.topByMonth[currentPeriod];
+    }
+
+    var area = document.getElementById('projectTableArea');
+    if (topProjects.length === 0) {
+        area.innerHTML = '<div class="empty-state" style="padding:36px;"><i class="bi bi-inbox"></i><span>暂无项目数据</span></div>';
+        return;
+    }
+
+    var rows = topProjects.map(function(p, i) {
+        var rankBadge = '';
+        if (i === 0) rankBadge = '<span class="rank-badge r1">1</span>';
+        else if (i === 1) rankBadge = '<span class="rank-badge r2">2</span>';
+        else if (i === 2) rankBadge = '<span class="rank-badge r3">3</span>';
+        else rankBadge = '<span style="display:inline-block;width:22px;text-align:center;color:var(--text-muted);margin-right:6px;">' + (i+1) + '</span>';
+
+        var valueCls = i < 3 ? 'tag-primary' : '';
+        return '<tr>' +
+            '<td>' + rankBadge + (p.name || p.code || '\u2014') + '</td>' +
+            '<td style="color:var(--text-muted);font-size:11px;">' + (p.code || '\u2014') + '</td>' +
+            '<td class="' + valueCls + '">¥ ' + fmtW(p.total || 0) + '万</td>' +
+            '<td>' + (p.material !== undefined ? '¥ ' + fmtW(p.material) + '万' : '\u2014') + '</td>' +
+            '<td>' + (p.labor !== undefined ? '¥ ' + fmtW(p.labor) + '万' : '\u2014') + '</td>' +
+            '<td>' + (p.overhead !== undefined ? '¥ ' + fmtW(p.overhead) + '万' : '\u2014') + '</td>' +
+        '</tr>';
+    }).join('');
+
+    area.innerHTML = '<table class="data-table"><thead><tr>' +
+        '<th>项目名称</th><th>项目编码</th><th>总成本</th><th>材料成本</th><th>人工成本</th><th>制造费用</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+// =============================================
+// Center Comparison — grouped bar
+// =============================================
+function renderCenterCompare(center) {
+    var cur = center['本期'] || {};
+    var dom = document.getElementById('chartCenterCompare');
+    dom.style.width = '100%';
+    dom.style.height = '300px';
+    var chart = echarts.init(dom);
+
+    chart.setOption(Object.assign(baseOption(), {
+        legend: {
+            data: ['材料','人工','制费'],
+            bottom: 0,
+            textStyle: { color: textMuted(), fontSize: 11 }
+        },
+        grid: { left: 70, right: 10, top: 10, bottom: 36 },
+        xAxis: {
+            type: 'category',
+            data: ['生产中心','研发中心','售后中心'],
+            axisLabel: { color: textMuted(), fontSize: 11 },
+            axisLine: { lineStyle: { color: splitColor() } },
+            axisTick: { show: false }
+        },
+        yAxis: {
+            type: 'value', name: '万元',
+            nameTextStyle: { color: textMuted(), fontSize: 10 },
+            axisLabel: { color: textMuted(), fontSize: 10 },
+            splitLine: { lineStyle: { color: splitColor() } }
+        },
+        series: [
+            {
+                name: '材料', type: 'bar',
+                data: [fmtW(cur.prod_material||0)-0, fmtW(cur.rd_material||0)-0, fmtW(cur.sale_material||0)-0],
+                itemStyle: { borderRadius: [4,4,0,0], color: PALETTE.coral },
+                barWidth: '28%',
+                emphasis: { focus: 'series' }
+            },
+            {
+                name: '人工', type: 'bar',
+                data: [fmtW(cur.prod_labor||0)-0, fmtW(cur.rd_labor||0)-0, fmtW(cur.sale_labor||0)-0],
+                itemStyle: { borderRadius: [4,4,0,0], color: PALETTE.amber },
+                barWidth: '28%',
+                emphasis: { focus: 'series' }
+            },
+            {
+                name: '制费', type: 'bar',
+                data: [fmtW(cur.prod_oh||0)-0, fmtW(cur.rd_oh||0)-0, fmtW(cur.sale_oh||0)-0],
+                itemStyle: { borderRadius: [4,4,0,0], color: PALETTE.emerald },
+                barWidth: '28%',
+                emphasis: { focus: 'series' }
+            }
+        ]
+    }));
+    chartInstances.centerCompare = chart;
+    document.getElementById('centerCompareLabel').textContent = currentPeriod.slice(0,4) + '年' + parseInt(currentPeriod.slice(4)) + '月';
+}
+
+// =============================================
+// MoM Line Chart — smooth with gradient fill
+// =============================================
+function renderMoMChart(trend) {
+    if (!trend || !trend.series || trend.series.length < 2) {
+        document.getElementById('chartMoM').innerHTML = '<div class="empty-state" style="padding:40px;"><span>需要至少两个期间的数据</span></div>';
+        return;
+    }
+
+    var dom = document.getElementById('chartMoM');
+    dom.style.width = '100%';
+    dom.style.height = '300px';
+    var chart = echarts.init(dom);
+
+    var labels = [], matVals = [], labVals = [], ohVals = [];
+    for (var i = 1; i < trend.series.length; i++) {
+        var s = trend.series[i];
+        var m = trend.months[i] || s.year_month || '';
+        labels.push(m.slice(0,4) + '.' + parseInt(m.slice(4)));
+        matVals.push(parseFloat(s.qoq_material || 0));
+        labVals.push(parseFloat(s.qoq_labor || 0));
+        ohVals.push(parseFloat(s.qoq_overhead || 0));
+    }
+
+    function smoothLine(name, data, color, stops) {
+        return {
+            name: name, type: 'line', data: data, smooth: true,
+            symbol: 'circle', symbolSize: 7,
+            lineStyle: { width: 2.5, color: color, shadowBlur: 8, shadowColor: color },
+            itemStyle: { color: color, borderColor: 'rgba(0,0,0,0.4)', borderWidth: 2 },
+            areaStyle: { color: areaGradient(color, stops) },
+            emphasis: { focus: 'series' }
+        };
+    }
+
+    chart.setOption(Object.assign(baseOption(), {
+        legend: {
+            data: ['材料环比','人工环比','制费环比'],
+            bottom: 0,
+            textStyle: { color: textMuted(), fontSize: 11 }
+        },
+        grid: { left: 50, right: 16, top: 12, bottom: 36 },
+        xAxis: {
+            type: 'category', data: labels,
+            axisLabel: { color: textMuted(), fontSize: 10 },
+            axisLine: { lineStyle: { color: splitColor() } },
+            axisTick: { show: false },
+            boundaryGap: false
+        },
+        yAxis: {
+            type: 'value', name: '%',
+            nameTextStyle: { color: textMuted(), fontSize: 10 },
+            axisLabel: { color: textMuted(), fontSize: 10, formatter: '{value}%' },
+            splitLine: { lineStyle: { color: splitColor() } }
+        },
+        series: [
+            smoothLine('材料环比', matVals, PALETTE.coral, PALETTE.coralStops),
+            smoothLine('人工环比', labVals, PALETTE.amber, PALETTE.amberStops),
+            smoothLine('制费环比', ohVals, PALETTE.emerald, PALETTE.emeraldStops)
+        ]
+    }));
+    chartInstances.mom = chart;
+    document.getElementById('momLabel').textContent = '较上月环比变化';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统设置 - 成本分析系统</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/static/common-nav.css">
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --card-bg: #ffffff;
+      --text: #1a1a2e;
+      --text-secondary: #6b7280;
+      --border: #e5e7eb;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --tab-active-bg: #ffffff;
+      --tab-inactive-bg: transparent;
+      --tab-border: #e5e7eb;
+      --input-bg: #ffffff;
+      --input-border: #d1d5db;
+      --modal-overlay: rgba(0,0,0,0.45);
+      --badge-admin-bg: #fef2f2;
+      --badge-admin-text: #dc2626;
+      --badge-operator-bg: #eff6ff;
+      --badge-operator-text: #2563eb;
+      --badge-viewer-bg: #f0fdf4;
+      --badge-viewer-text: #16a34a;
+      --badge-active-bg: #f0fdf4;
+      --badge-active-text: #16a34a;
+      --badge-inactive-bg: #fef2f2;
+      --badge-inactive-text: #dc2626;
+      --table-stripe: #f9fafb;
+      --table-hover: #f3f4f6;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    [data-theme="dark"] {
+      --bg: #111827;
+      --card-bg: #1f2937;
+      --text: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border: #374151;
+      --primary: #818cf8;
+      --primary-hover: #6366f1;
+      --danger: #f87171;
+      --danger-hover: #ef4444;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --info: #60a5fa;
+      --tab-active-bg: #1f2937;
+      --tab-inactive-bg: transparent;
+      --tab-border: #374151;
+      --input-bg: #374151;
+      --input-border: #4b5563;
+      --modal-overlay: rgba(0,0,0,0.7);
+      --badge-admin-bg: #7f1d1d33;
+      --badge-admin-text: #fca5a5;
+      --badge-operator-bg: #1e3a5f33;
+      --badge-operator-text: #93c5fd;
+      --badge-viewer-bg: #14532d33;
+      --badge-viewer-text: #86efac;
+      --badge-active-bg: #14532d33;
+      --badge-active-text: #86efac;
+      --badge-inactive-bg: #7f1d1d33;
+      --badge-inactive-text: #fca5a5;
+      --table-stripe: #1a2332;
+      --table-hover: #232d3b;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-lg: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Navbar */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .navbar-brand-icon {
+      width: 28px; height: 28px;
+      background: var(--primary);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .user-details {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .user-role { font-size: 11px; color: var(--text-secondary); }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: var(--table-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.6;
+    }
+    .badge-red { background: var(--badge-admin-bg); color: var(--badge-admin-text); }
+    .badge-blue { background: var(--badge-operator-bg); color: var(--badge-operator-text); }
+    .badge-green { background: var(--badge-viewer-bg); color: var(--badge-viewer-text); }
+    .badge-active { background: var(--badge-active-bg); color: var(--badge-active-text); }
+    .badge-inactive { background: var(--badge-inactive-bg); color: var(--badge-inactive-text); }
+
+    /* Page Layout */
+    .page-container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+    /* Tabs */
+    .tabs-nav {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 24px;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      background: var(--tab-inactive-bg);
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      border-radius: 6px 6px 0 0;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--table-hover); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--tab-active-bg);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .info-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      transition: box-shadow 0.2s;
+    }
+    .info-card:hover { box-shadow: var(--shadow-lg); }
+    .info-card-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .info-card-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .info-card-value.small { font-size: 16px; }
+    .info-card-value.xsmall { font-size: 13px; font-weight: 500; }
+
+    /* Panels & Tables */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--table-stripe);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    tr:hover td { background: var(--table-hover); }
+    tr:last-child td { border-bottom: none; }
+
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Pagination */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .page-info {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      width: 520px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none;
+      font-size: 20px; color: var(--text-secondary);
+      cursor: pointer; padding: 4px 8px; border-radius: 4px;
+    }
+    .modal-close:hover { background: var(--table-hover); color: var(--text); }
+    .modal-body { padding: 24px; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Form */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .form-input, .form-select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--input-bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+    }
+    .form-input:disabled, .form-select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .form-hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Permission Checkbox Grid */
+    .permission-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      padding: 12px;
+      background: var(--table-stripe);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .permission-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .permission-item input[type="checkbox"] { accent-color: var(--primary); }
+
+    /* Refresh indicator */
+    .refresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .refresh-countdown { font-weight: 500; }
+
+    /* Loading / Empty */
+    .loading-text, .empty-text {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 12px 20px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.25s ease;
+      max-width: 380px;
+    }
+    .toast-success { background: #10b981; }
+    .toast-error { background: #ef4444; }
+    .toast-info { background: #3b82f6; }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal" style="width: 400px;">
+      <div class="modal-header">
+        <span class="modal-title">确认删除</span>
+        <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:14px; color: var(--text);">确定要删除用户 <strong id="deleteUserName"></strong> 吗？此操作不可撤销。</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeDeleteModal()">取消</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Add/Edit Modal -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="userModalTitle">添加用户</span>
+        <button class="modal-close" onclick="closeUserModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="userForm" onsubmit="submitUserForm(event)">
+          <input type="hidden" id="userId" value="">
+          <div class="form-group">
+            <label class="form-label">用户名</label>
+            <input type="text" class="form-input" id="formUsername" required autocomplete="off" placeholder="请输入用户名">
+          </div>
+          <div class="form-group" id="passwordGroup">
+            <label class="form-label">密码</label>
+            <input type="text" class="form-input" id="formPassword" placeholder="A+工号，如 A12345">
+            <div class="form-hint">默认格式：A + 员工工号</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">显示名称</label>
+            <input type="text" class="form-input" id="formDisplayName" required placeholder="请输入显示名称">
+          </div>
+          <div class="form-group">
+            <label class="form-label">角色</label>
+            <select class="form-select" id="formRole" onchange="onRoleChange()">
+              <option value="admin">管理员 (admin)</option>
+              <option value="operator">操作员 (operator)</option>
+              <option value="viewer">查看者 (viewer)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">会话超时</label>
+            <select class="form-select" id="formSessionTimeout">
+              <option value="0">永不过期</option>
+              <option value="15">15 分钟</option>
+              <option value="30" selected>30 分钟</option>
+              <option value="60">60 分钟</option>
+              <option value="120">120 分钟</option>
+            </select>
+          </div>
+          <div class="form-group" id="permissionOverrideGroup" style="display:none;">
+            <label class="form-label">页面访问权限 <small style="color:var(--text-secondary);font-weight:normal;font-size:12px;">（勾选=允许访问，取消勾选=禁止。基于角色默认值+自定义覆写）</small></label>
+            <div class="permission-grid" id="permissionGrid" style="grid-template-columns: 1fr 1fr;">
+              <label class="permission-item" title="首页仪表盘"><input type="checkbox" name="perm" value="/"> 首页仪表盘</label>
+              <label class="permission-item" title="汇报大屏"><input type="checkbox" name="perm" value="/report"> 汇报大屏</label>
+              <label class="permission-item" title="中间表数据"><input type="checkbox" name="perm" value="/intermediate"> 中间表查看</label>
+              <label class="permission-item" title="数据工作区"><input type="checkbox" name="perm" value="/workspace"> 数据工作区</label>
+              <label class="permission-item" title="引擎管理"><input type="checkbox" name="perm" value="/engine"> 引擎管理</label>
+              <label class="permission-item" title="数据导入"><input type="checkbox" name="perm" value="/engine/import"> 数据导入</label>
+              <label class="permission-item" title="项目管理"><input type="checkbox" name="perm" value="/projects"> 项目管理</label>
+              <label class="permission-item" title="分摊规则"><input type="checkbox" name="perm" value="/rules"> 分摊规则</label>
+              <label class="permission-item" title="关系规则"><input type="checkbox" name="perm" value="/relationship-rules"> 关系规则</label>
+              <label class="permission-item" title="部门映射"><input type="checkbox" name="perm" value="/dept-mappings"> 部门映射</label>
+              <label class="permission-item" title="科目分类"><input type="checkbox" name="perm" value="/account-categories"> 科目分类</label>
+              <label class="permission-item" title="引擎日志"><input type="checkbox" name="perm" value="/logs"> 引擎日志</label>
+              <label class="permission-item" title="系统设置（仅admin）"><input type="checkbox" name="perm" value="/settings" disabled> 系统设置</label>
+              <label class="permission-item" title="修改密码"><input type="checkbox" name="perm" value="/change-password" checked disabled> 修改密码</label>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeUserModal()">取消</button>
+        <button class="btn btn-primary" id="userFormSubmitBtn" onclick="submitUserForm()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div class="modal-overlay" id="resetPwdModal">
+    <div class="modal" style="width: 400px;">
+      <div class="modal-header">
+        <span class="modal-title">重置密码</span>
+        <button class="modal-close" onclick="closeResetPwdModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:14px; color: var(--text); margin-bottom:12px;">正在重置用户 <strong id="resetPwdUserName"></strong> 的密码</p>
+        <div class="form-group">
+          <label class="form-label">新密码</label>
+          <input type="text" class="form-input" id="newPassword" placeholder="A+工号，如 A12345">
+          <div class="form-hint">留空则使用默认格式：A + 员工工号</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeResetPwdModal()">取消</button>
+        <button class="btn btn-primary" id="confirmResetPwdBtn" onclick="confirmResetPwd()">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="/" class="navbar-brand">
+      <span class="navbar-brand-icon">成</span>
+      成本分析系统
+    </a>
+    <div class="navbar-right">
+      <div class="user-info">
+        <div class="user-avatar" id="navAvatar">U</div>
+        <div class="user-details">
+          <span class="user-name" id="navDisplayName">--</span>
+          <span class="user-role" id="navRole">--</span>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="handleLogout()">退出登录</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="page-container">
+
+    <!-- Tab Navigation -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-overview" onclick="switchTab('tab-overview')">系统概览</button>
+      <button class="tab-btn" data-tab="tab-users" onclick="switchTab('tab-users')">用户管理</button>
+      <button class="tab-btn" data-tab="tab-logs" onclick="switchTab('tab-logs')">操作日志</button>
+    </div>
+
+    <!-- Tab 1: 系统概览 -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="refresh-bar">
+        <span id="systemRefreshTime">上次刷新：--</span>
+        <span class="refresh-countdown" id="systemCountdown">30秒后自动刷新</span>
+      </div>
+      <div class="cards-grid" id="systemCards">
+        <div class="loading-text"><span class="spinner"></span>加载系统信息中...</div>
+      </div>
+      <div class="panel" style="margin-top: 0;">
+        <div class="panel-header">
+          <span class="panel-title">数据库表行数统计</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>表名</th><th>行数</th><th>说明</th>
+              </tr>
+            </thead>
+            <tbody id="tableRowCounts">
+              <tr><td colspan="3" class="loading-text">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 用户管理 -->
+    <div class="tab-content" id="tab-users">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">用户列表</span>
+          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ 添加用户</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>显示名称</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>会话超时</th>
+                <th>最后登录</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="8" class="loading-text"><span class="spinner"></span>加载用户数据中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: 操作日志 -->
+    <div class="tab-content" id="tab-logs">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">操作日志</span>
+          <span style="font-size:12px; color: var(--text-secondary);">每页 50 条</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>操作</th>
+                <th>操作目标</th>
+                <th>IP 地址</th>
+                <th>操作时间</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="6" class="loading-text"><span class="spinner"></span>加载操作日志中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-bar" id="logsPagination">
+          <button class="btn btn-outline btn-sm" id="logsPrevBtn" onclick="loadLogs(currentLogPage - 1)" disabled>上一页</button>
+          <span class="page-info" id="logsPageInfo">第 1 页</span>
+          <button class="btn btn-outline btn-sm" id="logsNextBtn" onclick="loadLogs(currentLogPage + 1)" disabled>下一页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/theme.js"></script>
+  <script>
+  // ========== State ==========
+  let currentUser = null;
+  let currentTab = 'tab-overview';
+  let systemInfoTimer = null;
+  let usersData = [];
+  let currentLogPage = 1;
+  let logTotalPages = 1;
+  let deleteTargetId = null;
+
+  // ========== Init ==========
+  document.addEventListener('DOMContentLoaded', async () => {
+    await checkSession();
+    loadUsers();
+  });
+
+  // ========== Session ==========
+  async function checkSession() {
+    try {
+      const res = await fetch('/api/session');
+      if (!res.ok) { window.location.href = '/login'; return; }
+      const data = await res.json();
+      if (!data || !data.user) { window.location.href = '/login'; return; }
+      currentUser = data.user;
+      document.getElementById('navDisplayName').textContent = currentUser.display_name || currentUser.username;
+      document.getElementById('navRole').textContent = roleLabel(currentUser.role);
+      const avatar = document.getElementById('navAvatar');
+      avatar.textContent = (currentUser.display_name || currentUser.username || 'U').charAt(0).toUpperCase();
+    } catch {
+      window.location.href = '/login';
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch('/api/logout', { method: 'POST' });
+    } finally {
+      window.location.href = '/login';
+    }
+  }
+
+  // ========== Tabs ==========
+  function switchTab(tabId) {
+    currentTab = tabId;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+
+    if (tabId === 'tab-overview') {
+      loadSystemInfo();
+      startSystemInfoTimer();
+    } else {
+      stopSystemInfoTimer();
+    }
+    if (tabId === 'tab-users') loadUsers();
+    if (tabId === 'tab-logs') loadLogs(1);
+  }
+
+  // ========== Tab 1: System Overview ==========
+  async function loadSystemInfo() {
+    try {
+      const res = await fetch('/api/system-info');
+      const info = await res.json();
+
+      const cardsContainer = document.getElementById('systemCards');
+      const cards = [
+        { label: '系统版本', value: info.version || '--', cls: 'small' },
+        { label: 'Node.js 版本', value: info.nodeVersion || '--', cls: 'small' },
+        { label: '运行时长', value: info.uptime || '--' },
+        { label: '数据库服务器', value: info.dbServer || '--', cls: 'xsmall' },
+        { label: '数据库名称', value: info.dbDatabase || '--', cls: 'small' },
+        { label: '内存使用', value: info.memoryUsage || '--', cls: 'small' }
+      ];
+
+      cardsContainer.innerHTML = cards.map(c =>
+        `<div class="info-card">
+          <div class="info-card-label">${c.label}</div>
+          <div class="info-card-value ${c.cls || ''}">${c.value}</div>
+        </div>`
+      ).join('');
+
+      // Table row counts
+      const tables = info.tables || {};
+      const tbody = document.getElementById('tableRowCounts');
+      const tableMeta = {
+        sys_users: '系统用户',
+        materials: '物料数据',
+        projects: '项目数据',
+        cost_records: '成本记录',
+        operation_logs: '操作日志',
+        allocation_rules: '分摊规则',
+        departments: '部门数据',
+        products: '产品数据'
+      };
+      if (Object.keys(tables).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-text">暂无数据</td></tr>';
+      } else {
+        tbody.innerHTML = Object.entries(tables).map(([name, count]) =>
+          `<tr>
+            <td><code style="font-size:12px;">${name}</code></td>
+            <td><strong>${count ?? '--'}</strong></td>
+            <td style="color: var(--text-secondary);">${tableMeta[name] || '--'}</td>
+          </tr>`
+        ).join('');
+      }
+
+      const now = new Date().toLocaleTimeString('zh-CN');
+      document.getElementById('systemRefreshTime').textContent = `上次刷新：${now}`;
+    } catch (err) {
+      document.getElementById('systemCards').innerHTML =
+        '<div class="loading-text" style="color:var(--danger);">加载失败，请重试</div>';
+    }
+  }
+
+  function startSystemInfoTimer() {
+    stopSystemInfoTimer();
+    let seconds = 30;
+    document.getElementById('systemCountdown').textContent = `${seconds}秒后自动刷新`;
+    systemInfoTimer = setInterval(() => {
+      seconds--;
+      if (seconds <= 0) {
+        loadSystemInfo();
+        seconds = 30;
+      }
+      document.getElementById('systemCountdown').textContent = `${seconds}秒后自动刷新`;
+    }, 1000);
+  }
+
+  function stopSystemInfoTimer() {
+    if (systemInfoTimer) { clearInterval(systemInfoTimer); systemInfoTimer = null; }
+  }
+
+  // ========== Tab 2: User Management ==========
+  async function loadUsers() {
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '<tr><td colspan="8" class="loading-text"><span class="spinner"></span>加载中...</td></tr>';
+    try {
+      const res = await fetch('/api/users');
+      usersData = await res.json();
+      const list = Array.isArray(usersData) ? usersData : (usersData.users || usersData.data || []);
+      usersData = list;
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-text">暂无用户数据</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td><strong>${esc(u.username)}</strong></td>
+          <td>${esc(u.display_name || '--')}</td>
+          <td>
+            <select class="form-select" style="width:100px;padding:3px 6px;font-size:12px;"
+                    onchange="changeUserRole(${u.id}, this.value)">
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理员</option>
+              <option value="operator" ${u.role === 'operator' ? 'selected' : ''}>操作员</option>
+              <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>查看者</option>
+            </select>
+          </td>
+          <td>
+            <span class="badge ${u.status === 'active' ? 'badge-active' : 'badge-inactive'}">
+              ${u.status === 'active' ? '正常' : '停用'}
+            </span>
+          </td>
+          <td>${sessionTimeoutLabel(u.session_timeout)}</td>
+          <td style="font-size:12px;color:var(--text-secondary);">${u.last_login ? formatTime(u.last_login) : '--'}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn btn-outline btn-xs" onclick="openEditUserModal(${u.id})">编辑</button>
+              <button class="btn btn-outline btn-xs" onclick="openResetPwdModal(${u.id})">重置密码</button>
+              <button class="btn btn-outline btn-xs" onclick="toggleUserStatus(${u.id})">
+                ${u.status === 'active' ? '停用' : '启用'}
+              </button>
+              <button class="btn btn-danger btn-xs" onclick="openDeleteModal(${u.id})">删除</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="8" class="loading-text" style="color:var(--danger);">加载失败</td></tr>';
+    }
+  }
+
+  function findUser(id) {
+    return usersData.find(u => u.id === id);
+  }
+
+  function openAddUserModal() {
+    document.getElementById('userModalTitle').textContent = '添加用户';
+    document.getElementById('userId').value = '';
+    document.getElementById('formUsername').value = '';
+    document.getElementById('formUsername').disabled = false;
+    document.getElementById('formPassword').value = '';
+    document.getElementById('passwordGroup').style.display = 'block';
+    document.getElementById('formDisplayName').value = '';
+    document.getElementById('formRole').value = 'operator';
+    document.getElementById('formSessionTimeout').value = '30';
+    onRoleChange(); // 根据角色显示/隐藏权限区域
+    document.querySelectorAll('#permissionGrid input[type=checkbox]').forEach(cb => cb.checked = false);
+    document.getElementById('userModal').classList.add('show');
+  }
+
+  function openEditUserModal(id) {
+    const u = findUser(id);
+    if (!u) return showToast('用户不存在', 'error');
+    document.getElementById('userModalTitle').textContent = '编辑用户';
+    document.getElementById('userId').value = u.id;
+    document.getElementById('formUsername').value = u.username;
+    document.getElementById('formUsername').disabled = true;
+    document.getElementById('passwordGroup').style.display = 'none';
+    document.getElementById('formDisplayName').value = u.display_name || '';
+    document.getElementById('formRole').value = u.role || 'operator';
+    document.getElementById('formSessionTimeout').value = String(u.session_timeout ?? 30);
+    document.getElementById('permissionOverrideGroup').style.display = (u.role && u.role !== 'admin') ? 'block' : 'none';
+    // Show EFFECTIVE permissions: role defaults + DB overrides
+    const _roleDefaults = {'admin':[],'operator':['/','/report','/intermediate','/workspace','/engine','/engine/import','/change-password'],'viewer':['/','/report','/change-password']};
+    const _defAllowed = _roleDefaults[u.role] || [];
+    // Step 1: Pre-check all role defaults
+    document.querySelectorAll('#permissionGrid input[type=checkbox]:not([disabled])').forEach(cb => {
+      cb.checked = _defAllowed.includes(cb.value);
+    });
+    // Step 2: Apply DB overrides from server {route: access_bit}
+    const _permObj2 = u.permissions;
+    if (_permObj2 && typeof _permObj2 === 'object' && !Array.isArray(_permObj2)) {
+      Object.entries(_permObj2).forEach(([route, access]) => {
+        const cb = document.querySelector(`#permissionGrid input[value="${route}"]`);
+        if (cb) cb.checked = (access === 1 || access === true);
+      });
+    }
+    document.getElementById('userModal').classList.add('show');
+  }
+
+  function onRoleChange() {
+    const role = document.getElementById('formRole').value;
+    const permGroup = document.getElementById('permissionOverrideGroup');
+    permGroup.style.display = (role !== 'admin') ? 'block' : 'none';
+    if (role === 'admin') return;
+    // Pre-check boxes based on role defaults so admin can see what's allowed
+    const defaults = {'admin':[],'operator':['/','/report','/intermediate','/workspace','/engine','/engine/import','/change-password'],'viewer':['/','/report','/change-password']};
+    const allowed = defaults[role] || [];
+    document.querySelectorAll('#permissionGrid input[type=checkbox]:not([disabled])').forEach(cb => {
+      cb.checked = allowed.includes(cb.value);
+    });
+  }
+
+  function closeUserModal() {
+    document.getElementById('userModal').classList.remove('show');
+  }
+
+  async function submitUserForm(e) {
+    if (e) e.preventDefault();
+    const id = document.getElementById('userId').value;
+    const isEdit = !!id;
+
+    const body = {
+      username: document.getElementById('formUsername').value.trim(),
+      display_name: document.getElementById('formDisplayName').value.trim(),
+      role: document.getElementById('formRole').value,
+      sessionTimeout: parseInt(document.getElementById('formSessionTimeout').value) || 30
+    };
+
+    if (!isEdit) {
+      body.password = document.getElementById('formPassword').value.trim() || undefined;
+    }
+
+    // Send FULL permission state -> backend does DELETE+INSERT (complete replace)
+    const permGroup = document.getElementById('permissionOverrideGroup');
+    if (permGroup.style.display !== 'none') {
+      const _permState = {};
+      document.querySelectorAll('#permissionGrid input[type=checkbox]:not([disabled])').forEach(cb => {
+        _permState[cb.value] = cb.checked;  // true=allowed, false=denied
+      });
+      body.permissions = _permState;  // always send full state
+    }
+
+    try {
+      const url = isEdit ? `/api/users/${id}` : '/api/users';
+      const method = isEdit ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || '操作失败');
+      }
+      closeUserModal();
+      showToast(isEdit ? '用户更新成功' : '用户添加成功', 'success');
+      loadUsers();
+    } catch (err) {
+      showToast(err.message || '操作失败', 'error');
+    }
+  }
+
+  async function changeUserRole(id, newRole) {
+    try {
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole })
+      });
+      if (!res.ok) throw new Error('更新失败');
+      showToast('角色已更新', 'success');
+      loadUsers();
+    } catch {
+      showToast('更新角色失败', 'error');
+      loadUsers();
+    }
+  }
+
+  async function toggleUserStatus(id) {
+    const u = findUser(id);
+    if (!u) return;
+    try {
+      const res = await fetch(`/api/users/${id}/toggle`, { method: 'POST' });
+      if (!res.ok) throw new Error('操作失败');
+      showToast(u.status === 'active' ? '用户已停用' : '用户已启用', 'success');
+      loadUsers();
+    } catch {
+      showToast('状态切换失败', 'error');
+    }
+  }
+
+  function openDeleteModal(id) {
+    const u = findUser(id);
+    if (!u) return;
+    deleteTargetId = id;
+    document.getElementById('deleteUserName').textContent = u.display_name || u.username;
+    document.getElementById('deleteModal').classList.add('show');
+  }
+
+  function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('show');
+    deleteTargetId = null;
+  }
+
+  async function confirmDelete() {
+    if (!deleteTargetId) return;
+    try {
+      const res = await fetch(`/api/users/${deleteTargetId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('删除失败');
+      showToast('用户已删除', 'success');
+      closeDeleteModal();
+      loadUsers();
+    } catch {
+      showToast('删除用户失败', 'error');
+    }
+  }
+
+  function openResetPwdModal(id) {
+    const u = findUser(id);
+    if (!u) return;
+    document.getElementById('resetPwdUserName').textContent = u.display_name || u.username;
+    document.getElementById('newPassword').value = '';
+    document.getElementById('confirmResetPwdBtn').dataset.userId = id;
+    document.getElementById('resetPwdModal').classList.add('show');
+  }
+
+  function closeResetPwdModal() {
+    document.getElementById('resetPwdModal').classList.remove('show');
+  }
+
+  async function confirmResetPwd() {
+    const id = document.getElementById('confirmResetPwdBtn').dataset.userId;
+    const newPwd = document.getElementById('newPassword').value.trim();
+    try {
+      const body = newPwd ? { password: newPwd } : {};
+      const res = await fetch(`/api/users/${id}/reset-pwd`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || '重置失败');
+      }
+      closeResetPwdModal();
+      showToast('密码已重置', 'success');
+    } catch (err) {
+      showToast(err.message || '重置密码失败', 'error');
+    }
+  }
+
+  // ========== Tab 3: Operation Logs ==========
+  async function loadLogs(page) {
+    currentLogPage = page || 1;
+    const tbody = document.getElementById('logsTableBody');
+    tbody.innerHTML = '<tr><td colspan="6" class="loading-text"><span class="spinner"></span>加载中...</td></tr>';
+    try {
+      const res = await fetch(`/api/operation-logs?page=${currentLogPage}&pageSize=50`);
+      const data = await res.json();
+      const logs = Array.isArray(data) ? data : (data.logs || data.data || []);
+      logTotalPages = data.totalPages || data.total_pages || 1;
+
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-text">暂无操作日志</td></tr>';
+      } else {
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td>${l.id}</td>
+            <td><strong>${esc(l.username || '--')}</strong></td>
+            <td>${esc(l.action || '--')}</td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${esc(l.target || '--')}</td>
+            <td><code style="font-size:11px;">${esc(l.ip || '--')}</code></td>
+            <td style="font-size:12px;color:var(--text-secondary);">${l.time ? formatTime(l.time) : '--'}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('logsPageInfo').textContent = `第 ${currentLogPage} 页 / 共 ${logTotalPages} 页`;
+      document.getElementById('logsPrevBtn').disabled = currentLogPage <= 1;
+      document.getElementById('logsNextBtn').disabled = currentLogPage >= logTotalPages;
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="6" class="loading-text" style="color:var(--danger);">加载失败</td></tr>';
+    }
+  }
+
+  // ========== Helpers ==========
+  function roleLabel(role) {
+    const map = { admin: '管理员', operator: '操作员', viewer: '查看者' };
+    return map[role] || role || '--';
+  }
+
+  function sessionTimeoutLabel(val) {
+    if (val === 0 || val === '0' || val == null) return '永不过期';
+    return `${val} 分钟`;
+  }
+
+  function formatTime(str) {
+    if (!str) return '--';
+    try {
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return str;
+      return d.toLocaleString('zh-CN', { hour12: false });
+    } catch { return str; }
+  }
+
+  function esc(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg, type) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type || 'info'}`;
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 3000);
+  }
+
+  // ========== Initial Load ==========
+  loadSystemInfo();
+  startSystemInfoTimer();
+  </script>
+</body>
+</html>

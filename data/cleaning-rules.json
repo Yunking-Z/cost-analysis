@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "updated_at": null,
+  "rules": [
+    {
+      "id": "project_code_cleaner",
+      "name": "项目编码清洗",
+      "target_table": "materials",
+      "target_field": "material_code",
+      "pipeline_version": "V3.0",
+      "description": "从标准表导入数据中清洗项目编码，通过九步降级管道匹配项目信息表中的正式编码。核心：固定编码（fixed_code）机制。",
+      "enabled": true,
+      "steps": [
+        { "step": 0, "name": "固定编码定义", "description": "从 material_code 提取固定编码（剥2-3字母前缀、0-1字母后缀，取核心段3-6字符含数字+字母），全局唯一", "rule": "extractFixedCode(code)", "priority": false },
+        { "step": 1, "name": "空值跳过", "description": "跳过 null、空字符串、-、—、无 等占位符", "rule": "skip if null/empty", "priority": false },
+        { "step": 2, "name": "精确匹配", "description": "完整 material_code 精确匹配", "rule": "byCode.has(code)", "priority": false },
+        { "step": 3, "name": "固定编码优先级匹配", "description": "提取数据中固定编码 → 查唯一映射表 → 统一清洗。最高优先级！", "rule": "extractFixedCode(data) → byFixed.get(fixed)", "priority": true },
+        { "step": 4, "name": "RD-前缀剥离", "description": "去掉 RD- 前缀后递归 Step 2→3", "rule": "strip /^RD\\d+[-_]/", "priority": false },
+        { "step": 5, "name": "-一刀切后缀剥离", "description": "去掉 - 及之后所有内容后递归 Step 2→3", "rule": "split('-')[0]", "priority": false },
+        { "step": 6, "name": "4-6位数字匹配", "description": "提取4-6位连续数字段，查数字索引表", "rule": "match /\\d{4,6}/", "priority": false },
+        { "step": 7, "name": "6位数字LIKE匹配", "description": "提取6位连续数字段，LIKE模糊匹配", "rule": "match /\\d{6}/ → byNumber", "priority": false },
+        { "step": 8, "name": "中文过滤", "description": "含中文字符的编码 → 过滤不导入，不报错", "rule": "filter if contains Chinese", "priority": false },
+        { "step": 9, "name": "最终检查", "description": "所有匹配失败 → 提示用户检查项目信息表或新建项目", "rule": "error + suggest fix", "priority": false }
+      ]
+    },
+    {
+      "id": "dept_code_cleaner",
+      "name": "部门编码清洗",
+      "target_table": "department_center_mapping",
+      "target_field": "dept_code",
+      "pipeline_version": "规划中",
+      "description": "未来：统一部门编码格式，如 KZ030202 ↔ 行政单元编码",
+      "enabled": false,
+      "placeholder": true,
+      "steps": []
+    },
+    {
+      "id": "account_code_cleaner",
+      "name": "科目编码清洗",
+      "target_table": "account_category_mapping",
+      "target_field": "account_code",
+      "pipeline_version": "规划中",
+      "description": "未来：科目编码标准化，如 51010601 ↔ 科目编号",
+      "enabled": false,
+      "placeholder": true,
+      "steps": []
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:45:45.046","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:46:51.570","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:46:56.030","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-26T15:46:56.044","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:47:24.943","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:47:30.429","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-26T15:47:30.445","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:48:43.547","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:48:49.013","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-26T15:48:49.026","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:49:52.930","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:49:58.369","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-26T15:49:58.385","level":"INFO","type":"system","message":"SQL Server 连接成功"}
+{"time":"2026-06-26T15:50:49.149","level":"INFO","type":"system","message":"成本分析系统 V0.204 启动成功"}
+{"time":"2026-06-26T15:50:49.150","level":"INFO","type":"system","message":"数据库: 192.168.1.28/CostAnalysisDB"}
+{"time":"2026-06-26T15:50:49.150","level":"INFO","type":"system","message":"访问: http://localhost:9530"}
+{"time":"2026-06-26T15:50:49.150","level":"INFO","type":"system","message":"日志查看: http://localhost:9530/logs"}
+{"time":"2026-06-26T15:50:49.150","level":"INFO","type":"system","message":"健康检查: http://localhost:9530/api/health"}
+{"time":"2026-06-26T15:50:49.150","level":"INFO","type":"system","message":"架构模式: Modularized (middleware/ + routes/ + shared/)"}
+{"time":"2026-06-26T15:51:01.394","level":"INFO","type":"system","message":"正在连接 SQL Server..."}
+{"time":"2026-06-26T15:51:01.407","level":"INFO","type":"system","message":"SQL Server 连接成功"}

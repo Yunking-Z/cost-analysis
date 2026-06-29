@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>科目大类对应管理 - 成本分析系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/common-nav.css">
+
+<style>
+    :root, [data-theme="dark"] {
+        --bg: #0d1117; --surface: #161b22; --border: #30363d;
+        --text: #c9d1d9; --text-secondary: #8b949e; --text-dim: #6e7681;
+        --green: #3fb950; --red: #f85149; --amber: #d2991d;
+        --blue: #58a6ff; --tab-active: #1f6feb; --entry-hover: #1c2129;
+    }
+
+    [data-theme="light"] {
+        --bg: #f5f7fa; --surface: #ffffff; --border: #dee2e6;
+        --text: #212529; --text-secondary: #495057; --text-dim: #6c757d;
+        --green: #2da44e; --red: #cf222e; --amber: #bf8700;
+        --blue: #0969da; --tab-active: #0969da; --entry-hover: rgba(0,0,0,0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: Segoe UI,Microsoft YaHei,sans-serif; font-size: 13px; line-height: 1.6; min-height: 100vh; }
+    .toolbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 99; }
+    .toolbar input, .toolbar select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 5px; font-size: 12px; font-family: inherit; }
+    .toolbar input:focus, .toolbar select:focus { outline: none; border-color: var(--tab-active); }
+    .toolbar input { width: 200px; } .toolbar select { min-width: 120px; }
+    .btn-sm-custom { background: var(--tab-active); border: none; color: #fff; padding: 5px 14px; border-radius: 5px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .btn-sm-custom:hover { opacity: 0.85; }
+    .btn-sm-custom.outline { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+    .btn-sm-custom.green { background: #238636; } .btn-sm-custom.red { background: #da3633; }
+    .stats-row { display: flex; gap: 16px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+    .stat-chip { display: flex; gap: 4px; align-items: center; } .stat-chip .val { color: var(--text); font-weight: 500; }
+    .table-wrap { padding: 0 20px; overflow-x: auto; max-height: calc(100vh - 170px); overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead { position: sticky; top: 0; z-index: 10; }
+    th { background: var(--surface); color: var(--text-secondary); padding: 8px 10px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; font-weight: 500; }
+    td { padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tr:hover td { background: var(--entry-hover); }
+    .code-cell { color: var(--blue); font-family: Consolas,monospace; cursor: pointer; } .code-cell:hover { text-decoration: underline; }
+    .center-cell { color: var(--green); font-weight: 500; } .center-cell.none { color: var(--text-dim); }
+    .actions-cell { display: flex; gap: 4px; }
+    .act-btn { background: none; border: 1px solid var(--border); color: var(--text-secondary); padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-family: inherit; }
+    .act-btn:hover { color: var(--text); } .act-btn.edit:hover { border-color: var(--blue); color: var(--blue); }
+    .pagination { display: flex; gap: 4px; padding: 10px 20px; justify-content: center; align-items: center; }
+    .pagination button { background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .pagination button:hover:not(:disabled) { color: var(--text); } .pagination button:disabled { opacity: 0.3; }
+    .pagination button.active { background: var(--tab-active); border-color: var(--tab-active); color: #fff; }
+    .pagination .page-info { color: var(--text-dim); font-size: 11px; margin: 0 8px; }
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 600px; max-width: 95vw; max-height: 85vh; overflow-y: auto; padding: 20px; }
+    .modal-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .form-group { margin-bottom: 12px; } .form-group label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; font-size: 12px; font-family: inherit; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--tab-active); }
+    .form-group textarea { resize: vertical; min-height: 60px; } .form-row { display: flex; gap: 10px; } .form-row .form-group { flex: 1; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .toast { position: fixed; bottom: 20px; right: 20px; padding: 8px 16px; border-radius: 6px; font-size: 12px; z-index: 2000; opacity: 0; transition: opacity 0.3s; }
+    .toast.show { opacity: 1; } .toast.success { background: #238636; color: #fff; } .toast.error { background: #da3633; color: #fff; }
+
+    /* V0.159: Import progress modal */
+    #importProgressModal .modal-box { max-width: 440px; text-align: center; }
+    .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-dim); }
+    .progress-bar-track { width: 100%; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 5px; transition: width 0.3s ease; }
+    .progress-stats { display: flex; justify-content: center; gap: 20px; font-size: 11px; color: var(--text-dim); }
+    .progress-stats b { color: var(--text); }
+    .progress-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<nav class="navbar-custom">
+    <a href="/" class="navbar-brand">📊 成本分析系统</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link-custom"><i class="bi bi-speedometer2"></i> 管理看板</a>
+        <a href="/workspace" class="nav-link-custom"><i class="bi bi-grid-3x3-gap"></i> 工作区</a>
+        <a href="/intermediate" class="nav-link-custom"><i class="bi bi-table"></i> 中间表</a>
+        <a href="/adjustments" class="nav-link-custom"><i class="bi bi-pencil-square"></i> 成本调整</a>
+                            <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-gear-wide-connected"></i> 信息维护
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/projects"><i class="bi bi-folder"></i> 项目信息</a></li>
+                    <li><a class="dropdown-item" href="/dept-mappings"><i class="bi bi-building"></i> 部门中心对应</a></li>
+                    <li><a class="dropdown-item active" href="/account-categories"><i class="bi bi-tags"></i> 科目大类对应</a></li>
+                </ul>
+            </div>
+        <a href="/rules" class="nav-link-custom"><i class="bi bi-check-circle"></i> 校验规则</a>
+        <a href="/relationship-rules" class="nav-link-custom"><i class="bi bi-diagram-3"></i> 关系编辑</a>
+        <a href="/engine" class="nav-link-custom"><i class="bi bi-gear"></i> 引擎</a>
+                    <div class="dropdown">
+                <a class="nav-link-custom dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bar-chart-line"></i> 数据大屏
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark">
+                    <li><a class="dropdown-item" href="/report"><i class="bi bi-bar-chart"></i> 汇报大屏</a></li>
+                    <li><a class="dropdown-item" href="/trend-analysis"><i class="bi bi-graph-up-arrow"></i> 趋势联析</a></li>
+                </ul>
+            </div>
+            <a href="/settings" class="nav-link-custom admin-only"><i class="bi bi-sliders"></i> 系统设置</a>
+    </div>
+    <button class="nav-theme-btn" onclick="toggleTheme()" title="切换明暗主题" id="themeBtn">
+        <i class="bi bi-moon-fill"></i>
+    </button>
+</nav>
+
+<div class="toolbar">
+    <input type="text" id="searchInput" placeholder="搜索科目编码/名称..." oninput="debounceSearch()">
+    <select id="typeFilter" onchange="loadData()">
+        <option value="">全部科目类型</option>
+    </select>
+    <select id="categoryFilter" onchange="loadData()">
+        <option value="">大类筛选 - 全部</option>
+    </select>
+    <button class="btn-sm-custom green" onclick="openAddModal()">+ 新增记录</button>
+    <button class="btn-sm-custom outline" id="btnReimport" onclick="reimportData()" title="从Excel重新导入并清空旧数据">重新导入</button>
+    <button class="btn-sm-custom outline" onclick="downloadTemplate()" title="下载空白模板"><i class="bi bi-download"></i> 模板</button>
+    <button class="btn-sm-custom outline" onclick="exportData()" title="导出当前数据为Excel"><i class="bi bi-upload"></i> 导出</button>
+    <label class="btn-sm-custom outline" style="cursor:pointer;" title="从Excel导入数据"><input type="file" accept=".xlsx" onchange="importData(this)" style="display:none;"><i class="bi bi-file-earmark-arrow-up"></i> 导入</label>
+    <span style="color: var(--text-dim); font-size: 11px; margin-left: auto;" id="lastRefresh"></span>
+</div>
+
+<div class="stats-row">
+    <div class="stat-chip">总记录 <span class="val" id="statTotal">--</span></div>
+    <div class="stat-chip">已分类 <span class="val" style="color: var(--green)" id="statCategorized">--</span></div>
+    <div class="stat-chip">未分类 <span class="val" style="color: var(--text-dim)" id="statUncategorized">--</span></div>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr>
+            <th>科目编码</th><th>科目全称</th><th style="cursor:pointer;" onclick="quickCategoryFilter()" title="点击按大类筛选">大类 <span id="catFilterIcon">&#9660;</span></th><th>科目类型</th><th>操作</th>
+        </tr></thead>
+        <tbody id="tableBody">
+            <tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 40px;">加载中...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="pagination" id="pagination"></div>
+
+
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <h3 id="modalTitle">新增记录</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>科目编码 *</label>
+                <input type="text" id="fAccountCode" placeholder="如 51010701" maxlength="20">
+            </div>
+            <div class="form-group">
+                <label>科目类型</label>
+                <select id="fAccountType">
+                    <option value="">-- 选择 --</option>
+                    <option value="制造费用">制造费用</option>
+                    <option value="销售费用">销售费用</option>
+                    <option value="管理费用">管理费用</option>
+                    <option value="研发费用">研发费用</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>科目全称</label>
+            <input type="text" id="fAccountFullName" placeholder="科目全称" maxlength="200">
+        </div>
+        <div class="form-group">
+            <label>大类</label>
+            <input type="text" id="fAccountCategory" placeholder="如 办公费" maxlength="50">
+        </div>
+<div class="modal-actions">
+            <button class="btn-sm-custom outline" onclick="closeModal()">取消</button>
+            <button class="btn-sm-custom green" id="btnSave" onclick="saveRecord()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal-box" style="max-width: 420px;">
+        <h3>确认删除</h3>
+        <p style="margin: 20px 0; line-height: 1.6;">
+            确定要删除部门 <strong id="confirmName" style="color: #e74c3c;"></strong> 的记录吗？
+        </p>
+        <p style="color: var(--text-dim); font-size: 13px;">此操作不可恢复</p>
+        <div class="modal-actions" style="margin-top: 20px;">
+            <button class="btn-sm-custom outline" onclick="closeConfirmModal()">取消</button>
+            <button class="btn-sm-custom red" onclick="doDelete()">确认删除</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentPage = 1, totalPages = 1, limit = 50;
+let editingId = null;
+let searchTimer = null;
+
+function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function() { currentPage = 1; loadData(); }, 400);
+}
+
+async function loadData() {
+    var search = document.getElementById("searchInput").value.trim();
+    var typeFilter = document.getElementById("typeFilter").value;
+    var catFilter = document.getElementById("categoryFilter").value;
+    try {
+        var resp = await fetch("/api/account-categories");
+        var data = await resp.json();
+        var filtered = data;
+        if (search) {
+            var s = search.toLowerCase();
+            filtered = data.filter(function(d) {
+                return (d.account_code || "").toLowerCase().indexOf(s) >= 0 ||
+                       (d.account_full_name || "").toLowerCase().indexOf(s) >= 0;
+            });
+        }
+        if (typeFilter) {
+            filtered = filtered.filter(function(d) { return d.account_type === typeFilter; });
+        }
+        if (catFilter) {
+            filtered = filtered.filter(function(d) { return d.account_category === catFilter; });
+        }
+        var total = filtered.length;
+        totalPages = Math.ceil(total / limit);
+        var start = (currentPage - 1) * limit;
+        var pageData = filtered.slice(start, start + limit);
+        renderTable(pageData);
+        renderPagination(total);
+        renderStats(data);
+        document.getElementById("lastRefresh").textContent = new Date().toLocaleTimeString();
+    } catch (e) {
+        showToast("加载失败: " + e.message, "error");
+    }
+}
+
+function renderStats(data) {
+    document.getElementById("statTotal").textContent = data.length;
+    var mapped = data.filter(function(d) { return d.account_type; }).length;
+    document.getElementById("statCategorized").textContent = mapped;
+    document.getElementById("statUncategorized").textContent = data.length - mapped;
+}
+
+function renderTable(data) {
+    var tbody = document.getElementById("tableBody");
+    if (!data.length) {
+        tbody.innerHTML = "<tr><td colspan=5 style=text-align:center;color:var(--text-dim);padding:40px;>没有匹配的记录</td></tr>";
+        return;
+    }
+    var html = "";
+    data.forEach(function(d) {
+        var typeBadge = d.account_type
+            ? "<span class=center-cell>" + d.account_type + "</span>"
+            : "<span class=center-cell none>未分类</span>";
+        var escName = (d.account_full_name || d.account_code || "").replace(/"/g, "&quot;").replace(/'/g, "\'");
+        html += "<tr>" +
+            "<td><span class=code-cell onclick=openEditModal(" + d.id + ")>" + (d.account_code || "--") + "</span></td>" +
+            "<td>" + (d.account_full_name || "--") + "</td>" +
+            "<td>" + (d.account_category || "--") + "</td>" +
+            "<td>" + typeBadge + "</td>" +
+            "<td><div class=actions-cell>" +
+                "<button class=act-btn.edit onclick=openEditModal(" + d.id + ") title=编辑>&#9998;</button>" +
+                "<button class=act-btn style=color:var(--red) onclick=confirmDelete(" + d.id + ",'" + escName + "') title=删除>&#128465;</button>" +
+            "</div></td>" +
+            "</tr>";
+    });
+    tbody.innerHTML = html;
+}
+
+function renderPagination(total) {
+    var pg = document.getElementById("pagination");
+    if (totalPages <= 1) { pg.innerHTML = ""; return; }
+    var html = "<button " + (currentPage <= 1 ? "disabled" : "") + " onclick=goPage(" + (currentPage - 1) + ")>上一页</button>";
+    var start = Math.max(1, currentPage - 2);
+    var end = Math.min(totalPages, currentPage + 2);
+    for (var i = start; i <= end; i++) {
+        html += "<button class=" + (i === currentPage ? "active" : "") + " onclick=goPage(" + i + ")>" + i + "</button>";
+    }
+    html += "<button " + (currentPage >= totalPages ? "disabled" : "") + " onclick=goPage(" + (currentPage + 1) + ")>下一页</button>";
+    html += "<span class=page-info>共 " + total + " 条</span>";
+    pg.innerHTML = html;
+}
+
+function goPage(p) {
+    if (p < 1 || p > totalPages) return;
+    currentPage = p;
+    loadData();
+    document.querySelector(".table-wrap").scrollTop = 0;
+}
+
+
+function openAddModal() {
+    editingId = null;
+    document.getElementById("modalTitle").textContent = "新增记录";
+    var textIds = ["fAccountCode","fAccountFullName","fAccountCategory"];
+    textIds.forEach(function(id) { document.getElementById(id).value = ""; });
+    document.getElementById("fAccountType").value = "";
+    document.getElementById("editModal").classList.add("show");
+}
+
+async function openEditModal(id) {
+    try {
+        var resp = await fetch("/api/account-categories");
+        var data = await resp.json();
+        var d = data.find(function(r) { return r.id === id; });
+        if (!d) throw new Error("记录不存在");
+        editingId = id;
+        document.getElementById("modalTitle").textContent = "编辑记录: " + (d.account_full_name || d.account_code);
+        document.getElementById("fAccountCode").value = d.account_code || "";
+        document.getElementById("fAccountFullName").value = d.account_full_name || "";
+        document.getElementById("fAccountCategory").value = d.account_category || "";
+        document.getElementById("fAccountType").value = d.account_type || "";
+        document.getElementById("editModal").classList.add("show");
+    } catch (e) {
+        showToast("加载失败: " + e.message, "error");
+    }
+}
+
+function closeModal() {
+    document.getElementById("editModal").classList.remove("show");
+}
+
+async function saveRecord() {
+    var btn = document.getElementById("btnSave");
+    btn.disabled = true;
+    btn.textContent = "保存中...";
+    var data = {
+        account_code: document.getElementById("fAccountCode").value.trim(),
+        account_full_name: document.getElementById("fAccountFullName").value.trim(),
+        account_category: document.getElementById("fAccountCategory").value.trim(),
+        account_type: document.getElementById("fAccountType").value
+    };
+    if (!data.account_code) {
+        showToast("科目编码必填", "error");
+        btn.disabled = false;
+        btn.textContent = "保存";
+        return;
+    }
+    try {
+        var resp;
+        if (editingId) {
+            resp = await fetch("/api/account-categories/" + editingId, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+        } else {
+            resp = await fetch("/api/account-categories", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+        }
+        var result = await resp.json();
+        if (!resp.ok) throw new Error(result.error);
+        showToast(editingId ? "记录已更新" : "记录已创建", "success");
+        closeModal();
+        loadData();
+    } catch (e) {
+        showToast(e.message, "error");
+    }
+    btn.disabled = false;
+    btn.textContent = "保存";
+}
+
+function showToast(msg, type) {
+    var toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.className = "toast " + type + " show";
+    setTimeout(function() { toast.classList.remove("show"); }, 2500);
+}
+
+var pendingDelete = null;
+function confirmDelete(id, name) {
+    pendingDelete = id;
+    document.getElementById("confirmName").textContent = name;
+    document.getElementById("confirmModal").style.display = "flex";
+}
+function closeConfirmModal() {
+    document.getElementById("confirmModal").style.display = "none";
+    pendingDelete = null;
+}
+async function doDelete() {
+    if (!pendingDelete) return;
+    try {
+        var resp = await fetch("/api/account-categories/" + pendingDelete, { method: "DELETE" });
+        var result = await resp.json();
+        if (resp.ok) {
+            showToast("已删除", "success");
+            closeConfirmModal();
+            loadData();
+        } else {
+            showToast("删除失败: " + (result.error || "未知错误"), "error");
+        }
+    } catch (e) {
+        showToast("网络错误: " + e.message, "error");
+    }
+}
+
+async function loadFilters() {
+    try {
+        var resp = await fetch("/api/account-categories");
+        var data = await resp.json();
+        var types = [];
+        var seenType = {};
+        var cats = [];
+        var seenCat = {};
+        data.forEach(function(d) {
+            if (d.account_type && !seenType[d.account_type]) {
+                seenType[d.account_type] = true;
+                types.push(d.account_type);
+            }
+            if (d.account_category && !seenCat[d.account_category]) {
+                seenCat[d.account_category] = true;
+                cats.push(d.account_category);
+            }
+        });
+        types.sort();
+        cats.sort();
+        var typeSel = document.getElementById("typeFilter");
+        while (typeSel.options.length > 1) typeSel.remove(1);
+        types.forEach(function(t) {
+            var o = document.createElement("option");
+            o.value = t;
+            o.textContent = t;
+            typeSel.appendChild(o);
+        });
+        var catSel = document.getElementById("categoryFilter");
+        while (catSel.options.length > 1) catSel.remove(1);
+        cats.forEach(function(c) {
+            var o = document.createElement("option");
+            o.value = c;
+            o.textContent = c;
+            catSel.appendChild(o);
+        });
+    } catch (e) {}
+}
+
+// 点击大类列头 → 弹出筛选
+function quickCategoryFilter() {
+    var sel = document.getElementById("categoryFilter");
+    if (sel.options.length <= 1) { showToast("暂无大类数据", "error"); return; }
+    // 弹出选择框
+    var cats = [];
+    for (var i = 1; i < sel.options.length; i++) cats.push(sel.options[i].value);
+    var choice = prompt("输入大类名称筛选（可选：\n" + cats.join("、") + "\n\n留空=显示全部）", sel.value);
+    if (choice === null) return; // 取消
+    if (choice.trim() === "") { sel.value = ""; }
+    else {
+        // 尝试匹配
+        var found = false;
+        for (var i = 1; i < sel.options.length; i++) {
+            if (sel.options[i].value === choice.trim()) { sel.value = choice.trim(); found = true; break; }
+        }
+        if (!found) { showToast("未找到大类: " + choice, "error"); return; }
+    }
+    currentPage = 1;
+    loadData();
+}
+
+// ======== 模板下载 / 数据导出 / 批量导入 ========
+function downloadTemplate() {
+    var a = document.createElement('a');
+    a.href = '/api/account-categories/template';
+    a.download = '科目大类对应表模板.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('模板下载中...', 'success');
+}
+
+function exportData() {
+    var a = document.createElement('a');
+    a.href = '/api/account-categories/export';
+    a.download = '科目大类对应表导出.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('导出中...', 'success');
+}
+
+function importData(input) {
+    if (!input.files.length) return;
+    var file = input.files[0];
+    if (!file.name.match(/\.xlsx$/i)) {
+        showToast('请选择 .xlsx 文件', 'error');
+        return;
+    }
+    if (!confirm('确定导入文件 ' + file.name + ' 吗？\n已存在的记录将被更新,新记录将被新增。')) return;
+
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var base64 = e.target.result.split(',')[1];
+        fetch('/api/account-categories/import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ file_data: base64 })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            if (result.taskId) {
+                showImportProgress(result.total || 0);
+                pollImportProgress(result.taskId);
+            } else if (result.success) {
+                var msg = '导入完成！新增 ' + result.inserted + ' 条, 更新 ' + result.updated + ' 条';
+                if (result.errors) msg += '\n警告: ' + result.errors.length + ' 行失败';
+                alert(msg);
+                showToast('导入完成', 'success');
+                loadFilters();
+                loadData();
+            } else {
+                showToast('导入失败: ' + (result.error || '未知错误'), 'error');
+            }
+        })
+        .catch(function(err) { showToast('导入错误: ' + err.message, 'error'); });
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+}
+
+// V0.159: Import progress UI
+let pollTimer = null;
+
+function showImportProgress(total) {
+    document.getElementById('progressPercent').textContent = '0%';
+    document.getElementById('progressBarFill').style.width = '0%';
+    document.getElementById('progressLabel').textContent = '正在处理 0 / ' + total + ' ...';
+    document.getElementById('progressProcessed').textContent = '0';
+    document.getElementById('progressInserted').textContent = '0';
+    document.getElementById('progressUpdated').textContent = '0';
+    document.getElementById('progressErrors').textContent = '0';
+    document.getElementById('importProgressModal').classList.add('show');
+}
+
+function closeImportProgress() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    document.getElementById('importProgressModal').classList.remove('show');
+}
+
+async function pollImportProgress(taskId) {
+    pollTimer = setInterval(async () => {
+        try {
+            const resp = await fetch('/api/import/progress/' + taskId);
+            const p = await resp.json();
+            if (p.status === 'not_found') {
+                clearInterval(pollTimer); closeImportProgress();
+                showToast('导入任务未找到', 'error');
+                return;
+            }
+            const pct = p.total > 0 ? Math.round(p.processed * 100 / p.total) : 0;
+            document.getElementById('progressPercent').textContent = pct + '%';
+            document.getElementById('progressBarFill').style.width = pct + '%';
+            document.getElementById('progressLabel').textContent = '正在处理 ' + p.processed + ' / ' + p.total + ' ...';
+            document.getElementById('progressProcessed').textContent = p.processed;
+            document.getElementById('progressInserted').textContent = p.inserted;
+            document.getElementById('progressUpdated').textContent = p.updated;
+            document.getElementById('progressErrors').textContent = p.errors;
+            if (p.status === 'done' || p.status === 'error') {
+                clearInterval(pollTimer); closeImportProgress();
+                if (p.status === 'done') {
+                    showToast('导入完成！新增 ' + p.inserted + ' 条，更新 ' + p.updated + ' 条', 'success');
+                    loadData();
+                } else {
+                    showToast('导入失败: ' + (p.error || '未知错误'), 'error');
+                }
+            }
+        } catch (e) {
+            clearInterval(pollTimer); closeImportProgress();
+            showToast('进度查询失败: ' + e.message, 'error');
+        }
+    }, 500);
+}
+
+// 重新导入：清空数据库并从 Excel 重新解析
+async function reimportData() {
+    if (!confirm("确认重新导入？\n这将清空所有现有记录，并从 Excel 重新解析。")) return;
+    var btn = document.getElementById("btnReimport");
+    btn.disabled = true;
+    btn.textContent = "导入中...";
+    try {
+        var resp = await fetch("/api/account-categories/reimport", { method: "POST" });
+        var result = await resp.json();
+        if (!resp.ok) throw new Error(result.error);
+        var msg = "导入完成！共 " + result.count + " 条";
+        if (result.stats) {
+            msg += "\n\n";
+            for (var k in result.stats) msg += k + ": " + result.stats[k] + " 条\n";
+        }
+        if (result.errors && result.errors.length) {
+            msg += "\n警告: " + result.errors.length + " 行解析失败";
+            console.warn("解析错误:", result.errors);
+        }
+        alert(msg);
+        showToast("导入完成: " + result.count + " 条", "success");
+        loadFilters();
+        loadData();
+    } catch (e) {
+        showToast("导入失败: " + e.message, "error");
+    }
+    btn.disabled = false;
+    btn.textContent = "重新导入";
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    loadFilters();
+    loadData();
+});
+
+document.getElementById("editModal").addEventListener("click", function(e) {
+    if (e.target === this) closeModal();
+});
+document.getElementById("confirmModal").addEventListener("click", function(e) {
+    if (e.target === this) closeConfirmModal();
+});
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") { closeModal(); closeConfirmModal(); }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- V0.159: Import progress modal -->
+<div class="modal-overlay" id="importProgressModal">
+    <div class="modal-box">
+        <h3><span class="progress-spinner"></span> 正在导入...</h3>
+        <div class="progress-info">
+            <span id="progressLabel">正在处理...</span>
+            <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-stats">
+            <span>已处理: <b id="progressProcessed">0</b></span>
+            <span>新增: <b id="progressInserted">0</b></span>
+            <span>更新: <b id="progressUpdated">0</b></span>
+            <span>错误: <b id="progressErrors" style="color:var(--red)">0</b></span>
+        </div>
+    </div>
+</div>
+
+<script src="/static/theme.js"></script>
+    <script src="/static/auth-check.js"></script>
+</body>
+</html>
