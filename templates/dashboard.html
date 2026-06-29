@@ -346,6 +346,7 @@ body { padding-top:56px; background:linear-gradient(180deg, var(--bg-base) 0%, #
 </div>
 
 <script src="/static/js/echarts.min.js?v=211"></script>
+<script src="/static/js/format-amount.js?v=211"></script>
 <script src="/static/js/axios.min.js?v=211"></script>
 <script src="/static/js/bootstrap.bundle.min.js?v=211"></script>
 <script src="/static/theme.js?v=211"></script>
@@ -386,7 +387,12 @@ function gridColor() { return getDark() ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0
 function splitColor() { return getDark() ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)'; }
 
 // ---- Format ----
-function fmtW(v) { return (v/10000).toFixed(2); }
+// V0.213: fmtW now uses shared formatAmount for consistency
+function fmtW(v) {
+    if (v === null || v === undefined || isNaN(v)) return '0.00';
+    var val = (Number(v) / 10000);
+    return val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
 function fmtPct(v) {
     if (v === null || v === undefined || isNaN(parseFloat(v))) return '\u2014';
     var n = parseFloat(v);

@@ -41,8 +41,8 @@ module.exports = function(app, shared) {
     // 查询日志
     app.get('/api/logs', (req, res) => {
         try {
-            const { type, date, search, limit } = req.query;
-            const results = logger.query(type || 'all', date, search, parseInt(limit) || 200);
+            const { type, date, search, limit, level } = req.query;
+            const results = logger.query(type || 'all', date, search, parseInt(limit) || 200, level || '');
             res.json(results);
         } catch (e) {
             res.status(500).json({ error: e.message });

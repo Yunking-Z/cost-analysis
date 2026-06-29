@@ -230,6 +230,31 @@ a { color: var(--accent); text-decoration: none; }
 /* badge-ok / badge-dim */
 .badge-ok { font-size: 11px; color: var(--accent2); font-weight: 600; }
 .badge-dim { font-size: 11px; color: var(--text-dim); }
+
+/* V0.213: Engine busy modal */
+.engine-busy-modal {
+  background: var(--bg-card); border: 1px solid var(--warn); border-radius: 12px;
+  padding: 28px 36px; min-width: 340px; max-width: 440px; text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 24px rgba(229,181,103,0.1);
+}
+
+/* V0.213: Step card loading pulse */
+.step-card.executing {
+  border-color: var(--warn) !important;
+  animation: stepPulse 1.2s ease-in-out infinite;
+}
+@keyframes stepPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(229,181,103,0.1); }
+  50% { box-shadow: 0 0 20px rgba(229,181,103,0.3); }
+}
+
+/* V0.213: Exec history section */
+.exec-history { margin-top: 12px; }
+.exec-history th { font-size: 11px; color: var(--text-dim); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.exec-history td { font-size: 12px; padding: 5px 10px; border-bottom: 1px solid var(--border); }
+.exec-history .exec-ok { color: var(--accent2); }
+.exec-history .exec-err { color: var(--danger); }
+.exec-history .exec-time { color: var(--text-dim); font-size: 11px; }
 </style>
 </head>
 <body>
@@ -339,6 +364,22 @@ a { color: var(--accent); text-decoration: none; }
   </div>
 </div>
 
+<!-- V0.213: Engine busy modal -->
+<div class="engine-progress-overlay" id="engineBusyOverlay">
+  <div class="engine-busy-modal">
+    <div style="text-align:center;font-size:48px;margin-bottom:8px;">🔒</div>
+    <h4 style="margin:0 0 6px 0;color:var(--warn);">引擎忙碌</h4>
+    <p id="engineBusyMsg" style="font-size:13px;color:var(--text-dim);margin:0 0 16px 0;"></p>
+    <p style="font-size:11px;color:var(--text-dim);margin:0 0 20px 0;">
+      <i class="bi bi-info-circle"></i> 成本核算引擎一次只能执行一个任务。<br>请在当前任务完成后再试。
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-secondary btn-sm" onclick="closeEngineBusy()">我知道了</button>
+      <button class="btn btn-accent btn-sm" onclick="closeEngineBusy(); refreshAll();">刷新状态</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const state = {
   period: '',
@@ -348,7 +389,8 @@ const state = {
   intermediate_status: { mfg: 0, sales: 0, rd: 0 },
   summary_count: 0,
   step1_summary: null,
-  step2_summary: null
+  step2_summary: null,
+  execHistory: []  // V0.213: execution history
 };
 
 // Step definitions
@@ -362,6 +404,33 @@ const stepDefs = [
 
 // Status order for progress
 const statusOrder = ['IDLE','PREPARED','RELATED','INTERMED','SUMMARIZED','CLOSED'];
+
+// V0.213: Execution history tracker
+function addExecHistory(stepNum, result, msg) {
+  const dt = new Date();
+  const time = dt.getHours().toString().padStart(2,'0') + ':' + 
+               dt.getMinutes().toString().padStart(2,'0') + ':' + 
+               dt.getSeconds().toString().padStart(2,'0');
+  state.execHistory.unshift({ step: stepNum, result, msg, time });
+  if (state.execHistory.length > 10) state.execHistory.pop();
+  renderExecHistory();
+}
+
+function renderExecHistory() {
+  const h = state.execHistory;
+  if (!h.length) return '';
+  const hhtml = h.slice(0, 5).map(function(e) {
+    const icon = e.result === 'success' ? '✅' : e.result === 'blocked' ? '🔒' : '❌';
+    const cls = e.result === 'success' ? 'exec-ok' : e.result === 'blocked' ? '' : 'exec-err';
+    return '<tr><td style="width:60px;"><span class="exec-time">' + e.time + '</span></td>' +
+      '<td style="width:80px;">Step ' + e.step + '</td>' +
+      '<td style="width:30px;">' + icon + '</td>' +
+      '<td class="' + cls + '">' + (e.msg || '').slice(0, 60) + '</td></tr>';
+  }).join('');
+  const container = document.getElementById('execHistoryBody');
+  if (container) container.innerHTML = hhtml || '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;padding:10px;">暂无执行记录</td></tr>';
+  return '';
+}
 
 // ===== Init =====
 // DOMContentLoaded 监听器已移至文件末尾新脚本中
@@ -467,7 +536,13 @@ function renderStepDetail(focusStep) {
   const step = focusStep || (state.status.current_step || 1);
   const def = stepDefs[step - 1];
 
-  el.innerHTML = `<h5>${def.icon} Step ${step}：${def.name}</h5>` + getStepContent(step);
+  el.innerHTML = `<h5>${def.icon} Step ${step}：${def.name}</h5>` + getStepContent(step)
+    + `<div class="exec-history" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+         <h6 style="font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:8px;">📜 执行历史（仅本次会话）</h6>
+         <table class="exec-history" style="width:100%;"><tbody id="execHistoryBody">
+           ${state.execHistory.length ? '' : '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;padding:10px;">暂无执行记录</td></tr>'}
+         </tbody></table>
+       </div>`;
 
   // Scroll highlight
   document.querySelectorAll('.step-card').forEach(el2 => el2.classList.remove('active'));
@@ -717,6 +792,10 @@ async function executeStep(stepNum) {
   btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> 执行中...';
   showToast('正在执行 Step ' + stepNum + '...', 'info');
 
+  // V0.213: Highlight step card
+  const stepCards = document.querySelectorAll('.step-card');
+  if (stepCards[stepNum - 1]) stepCards[stepNum - 1].classList.add('executing');
+
   // V0.194: Pre-check column validation before Step 3
   if (stepNum === 3) {
     try {
@@ -746,6 +825,17 @@ async function executeStep(stepNum) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ period: state.period, step: stepNum, async: useAsync })
     });
+
+    // V0.213: 409 Conflict — engine busy
+    if (r.status === 409) {
+      const edata = await r.json().catch(() => ({}));
+      btn.disabled = false; btn.innerHTML = origText;
+      if (stepCards[stepNum - 1]) stepCards[stepNum - 1].classList.remove('executing');
+      addExecHistory(stepNum, 'blocked', '引擎忙碌，任务冲突');
+      showEngineBusyModal(stepNum, edata.message || '引擎正在执行中，请等待当前任务完成');
+      return;
+    }
+
     const data = await r.json();
 
     if (data.async) {
@@ -755,12 +845,15 @@ async function executeStep(stepNum) {
     }
 
     if (data.success) {
+      addExecHistory(stepNum, 'success', data.message || ('Step ' + stepNum + ' 执行成功'));
       showToast(data.message || ('Step ' + stepNum + ' 执行成功'), 'success');
       await refreshAll();
       selectStep(data.next_step || stepNum);
     } else if (data.blocked && data.reason === 'column_mismatch') {
       // V0.194: Column mismatch from Step 1
       btn.disabled = false; btn.innerHTML = origText;
+      if (stepCards[stepNum - 1]) stepCards[stepNum - 1].classList.remove('executing');
+      addExecHistory(stepNum, 'error', '列名校验失败');
       showToast('❌ ' + (data.error || '列名校验失败'), 'error');
       selectStep(2);
       // Show validation detail
@@ -775,12 +868,17 @@ async function executeStep(stepNum) {
         renderValReport(mockData, container);
       }
     } else {
+      addExecHistory(stepNum, 'error', data.error || '执行失败');
       showToast(data.error || '执行失败', 'error');
     }
   } catch (e) {
+    addExecHistory(stepNum, 'error', e.message);
     showToast('网络错误：' + e.message, 'error');
   } finally {
     if (!useAsync) { btn.disabled = false; btn.innerHTML = origText; }
+    // V0.213: Remove step card executing highlight
+    const scs = document.querySelectorAll('.step-card');
+    if (scs[stepNum - 1]) scs[stepNum - 1].classList.remove('executing');
   }
 }
 
@@ -842,6 +940,18 @@ async function showEngineProgress(taskId, stepNum) {
       // network error during polling - keep trying
     }
   }, 800);
+}
+
+// V0.213: Engine busy modal
+function showEngineBusyModal(stepNum, msg) {
+  const overlay = document.getElementById('engineBusyOverlay');
+  document.getElementById('engineBusyMsg').textContent = 
+    msg || ('Step ' + stepNum + ' 暂时无法执行 — 引擎正在处理其他任务');
+  overlay.classList.add('active');
+}
+
+function closeEngineBusy() {
+  document.getElementById('engineBusyOverlay').classList.remove('active');
 }
 
 // ===== Toast =====
@@ -1476,7 +1586,7 @@ async function doClearPeriod() {
 }
 
 // 页面加载时执行
-document.addEventListener('DOMContentLoaded', async () => { await loadPeriods(); await refreshAll(); });
+document.addEventListener('DOMContentLoaded', async () => { await loadPeriods(); await refreshAll(); renderExecHistory(); });
 </script>
 <script src="/static/theme.js"></script>
 

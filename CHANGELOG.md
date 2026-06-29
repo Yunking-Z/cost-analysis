@@ -1,6 +1,60 @@
 
 
-## V0.212 (2026-06-29)
+## V0.213 (2026-06-26)
+
+### 🧹 项目打磨优化（6项）
+
+**① 修复 column_label_map.json.bak 文件名隐患**
+- `data/column_label_map.json.bak` → 重命名为 `column_label_map.json`
+- `server.js` 第 27 行路径同步修改
+- 双文件同步（workspace + desktop backup）
+
+**② 清理根目录临时文件（~93 个文件）**
+- 删除 82 个 `_` 前缀调试脚本（js/mjs/py）
+- 删除 `_deploy_v193.zip`（13MB）、`_node_modules.zip`
+- 删除 `__pycache__/`、`_offline_npm/`
+- 删除 `engine/` 下 4 个旧版本 `.bak` 文件
+- 删除 5 个 `t11_*.xlsx` 测试文件
+
+**③ 日志页增强（/logs）**
+- 新增级别过滤按钮组（全部级别/ERROR/WARN/INFO/DEBUG）
+- 后端 `logger.js` query() 新增 `level` 参数支持
+- 后端 `routes/intermediate.js` API 透传 `level` 参数
+- 新增自动刷新间隔选择器（5s/15s/30s/60s，默认30s）
+- 新增搜索关键字高亮（`<mark>` 标签，黄色背景）
+- 新增搜索清除按钮 + 结果计数提示
+
+**④ 引擎页 UX 优化（/engine）**
+- 新增 409 冲突友好弹窗（🔒 引擎忙碌），含"刷新状态"按钮
+- 新增前端执行历史追踪（最近 5 条，显示在 Step 详情面板底部）
+- 新增 Step 卡片 loading 脉冲动画（`executing` class）
+- 执行期间 Step 卡片视觉反馈
+
+**⑤ 统一大屏/监控平台金额格式**
+- 新建 `static/js/format-amount.js` 共享格式化工具
+  - `formatAmount(v, decimals, showSymbol)` — 万元格式化
+  - `formatAmountRaw(v)` — 元千分位格式化
+  - `formatDelta(v, decimals)` — 变化量格式化（带 ±）
+  - `formatPct(v, decimals)` — 百分比格式化
+- `report.html` 接入，fmtWan/fmtNum 改为兼容包装
+- `dashboard.html` 接入，fmtW 增加千分位分隔符
+
+**⑥ 无临时文件残留验证**
+- 确认 `_*` 文件、`__pycache__`、engine `.bak` 全部删除
+
+**文件变更：**
+- `logger.js` — query() 新增 level 参数（+6 行）
+- `routes/intermediate.js` — API 透传 level 参数
+- `templates/logs.html` — 完全重构搜索/过滤区域（+80 行）
+- `templates/engine/index.html` — 409 modal + exec history + step loading（+60 行）
+- `static/js/format-amount.js` — 新建（+90 行）
+- `templates/report.html` — 接入 format-amount.js
+- `templates/dashboard.html` — 接入 format-amount.js + fmtW 增强
+- `server.js` — 版本号 + column_label_map 路径修复
+- `data/column_label_map.json` — 从 .bak 重命名
+- 双文件同步：workspace + desktop backup
+
+---
 
 ### 🛡️ 生产加固（3项）
 

@@ -215,6 +215,31 @@
         border-radius: 8px;
         margin-left: 4px;
     }
+    .level-filters {
+        display: flex;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        margin-left: 4px;
+    }
+    .level-filters .lvl {
+        padding: 3px 10px;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 11px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all .15s;
+        font-family: monospace;
+        font-weight: 500;
+    }
+    .level-filters .lvl:hover { color: var(--text); }
+    .level-filters .lvl.active { background: var(--tab-active); color: #fff !important; }
+    .log-entry mark { background: rgba(255,200,0,0.25); color: inherit; padding: 0 1px; border-radius: 2px; }
+    [data-theme="light"] .log-entry mark { background: rgba(255,200,0,0.35); }
     @media (max-width: 768px) {
         .header { padding: 8px 12px; gap: 8px; }
         .toolbar input { width: 100px; }
@@ -278,10 +303,27 @@
         <button class="tab" data-type="system" onclick="switchType('system')">系统</button>
         <button class="tab" data-type="audit" onclick="switchType('audit')">审计</button>
     </div>
+    <div class="level-filters" id="levelFilters">
+        <button class="lvl active" data-level="" onclick="switchLevel('')">全部级别</button>
+        <button class="lvl" data-level="ERROR" onclick="switchLevel('ERROR')" style="color:var(--red); --lvl-hl:var(--red);">ERROR</button>
+        <button class="lvl" data-level="WARN" onclick="switchLevel('WARN')" style="color:var(--amber); --lvl-hl:var(--amber);">WARN</button>
+        <button class="lvl" data-level="INFO" onclick="switchLevel('INFO')" style="color:var(--blue); --lvl-hl:var(--blue);">INFO</button>
+        <button class="lvl" data-level="DEBUG" onclick="switchLevel('DEBUG')" style="color:var(--text-dim); --lvl-hl:var(--text-dim);">DEBUG</button>
+    </div>
     <div class="toolbar">
         <input type="date" id="datePicker" onchange="loadLogs()" title="选择日期">
-        <input type="text" id="searchInput" placeholder="搜索..." oninput="debounceSearch()">
+        <div style="position:relative; display:inline-flex; align-items:center;">
+            <input type="text" id="searchInput" placeholder="搜索..." oninput="debounceSearch()">
+            <button id="clearSearchBtn" onclick="clearSearch()" style="display:none; position:absolute; right:4px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:12px; padding:2px 4px;" title="清除">✕</button>
+        </div>
+        <span id="searchCount" style="font-size:11px; color:var(--text-dim); display:none;"></span>
         <button class="btn-icon" id="autoRefreshBtn" onclick="toggleAutoRefresh()" title="自动刷新">⏱ 刷新</button>
+        <select id="refreshInterval" onchange="changeRefreshInterval()" title="刷新间隔" style="width:85px;">
+            <option value="5">5秒</option>
+            <option value="15">15秒</option>
+            <option value="30" selected>30秒</option>
+            <option value="60">60秒</option>
+        </select>
         <select id="limitSelect" onchange="loadLogs()" title="每页条数">
             <option value="100">100条</option>
             <option value="200" selected>200条</option>
@@ -306,11 +348,13 @@
 
 <script>
 let currentType = 'all';
+let currentLevel = '';
 let currentDate = today();
 let currentSearch = '';
 let autoRefresh = false;
 let refreshTimer = null;
 let searchTimer = null;
+let searchKeywords = [];
 
 function today() {
     const d = new Date();
@@ -326,15 +370,44 @@ function init() {
 
 function switchType(type) {
     currentType = type;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelector(`[data-type="${type}"]`).classList.add('active');
+    document.querySelectorAll('#typeTabs .tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`#typeTabs [data-type="${type}"]`).classList.add('active');
+    loadLogs();
+}
+
+function switchLevel(level) {
+    currentLevel = level;
+    document.querySelectorAll('#levelFilters .lvl').forEach(l => l.classList.remove('active'));
+    const btn = document.querySelector(`#levelFilters [data-level="${level}"]`);
+    if (btn) btn.classList.add('active');
+    loadLogs();
+}
+
+function changeRefreshInterval() {
+    if (autoRefresh) {
+        clearInterval(refreshTimer);
+        const sec = parseInt(document.getElementById('refreshInterval').value) * 1000;
+        refreshTimer = setInterval(loadLogs, sec);
+    }
+}
+
+function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    currentSearch = '';
+    searchKeywords = [];
+    document.getElementById('clearSearchBtn').style.display = 'none';
+    document.getElementById('searchCount').style.display = 'none';
     loadLogs();
 }
 
 function debounceSearch() {
+    const val = document.getElementById('searchInput').value.trim();
+    const clearBtn = document.getElementById('clearSearchBtn');
+    clearBtn.style.display = val ? 'inline-block' : 'none';
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-        currentSearch = document.getElementById('searchInput').value.trim();
+        currentSearch = val;
+        searchKeywords = val ? val.split(/\s+/).filter(Boolean) : [];
         loadLogs();
     }, 300);
 }
@@ -345,7 +418,8 @@ function toggleAutoRefresh() {
     if (autoRefresh) {
         btn.classList.add('active');
         btn.textContent = '⏸ 停止';
-        refreshTimer = setInterval(loadLogs, 5000);
+        const sec = parseInt(document.getElementById('refreshInterval').value) * 1000;
+        refreshTimer = setInterval(loadLogs, sec);
     } else {
         btn.classList.remove('active');
         btn.textContent = '⏱ 刷新';
@@ -389,8 +463,18 @@ async function loadLogs() {
     try {
         const params = new URLSearchParams({ type: currentType, date, limit });
         if (currentSearch) params.set('search', currentSearch);
+        if (currentLevel) params.set('level', currentLevel);
         const resp = await fetch('/api/logs?' + params);
         const logs = await resp.json();
+        
+        // 更新搜索计数
+        const sc = document.getElementById('searchCount');
+        if (currentSearch) {
+            sc.textContent = '找到 ' + logs.length + ' 条';
+            sc.style.display = 'inline';
+        } else {
+            sc.style.display = 'none';
+        }
         
         if (!logs.length) {
             container.innerHTML = '<div class="empty-state"><div class="icon">📭</div>没有匹配的日志记录</div>';
@@ -407,6 +491,17 @@ async function loadLogs() {
     }
 }
 
+function highlightText(text) {
+    if (!text || !searchKeywords.length) return text || '';
+    let result = String(text);
+    for (const kw of searchKeywords) {
+        if (!kw) continue;
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        result = result.replace(new RegExp('(' + escaped + ')', 'gi'), '<mark>$1</mark>');
+    }
+    return result;
+}
+
 function renderEntry(e) {
     const levelCls = e.level || 'INFO';
     const time = (e.time || '').replace('T', ' ').slice(0, 19);
@@ -414,7 +509,7 @@ function renderEntry(e) {
     
     if (e.type === 'access') {
         const method = e.method || 'GET';
-        const url = e.url || '';
+        const url = highlightText(e.url || '');
         const status = e.status || 0;
         const statusCls = status >= 500 ? 'status-5' : status >= 400 ? 'status-4' : status >= 300 ? 'status-3' : 'status-2';
         const dur = e.duration_ms || 0;
@@ -423,16 +518,16 @@ function renderEntry(e) {
         body = `<span class="type-tag">ACCESS</span><span class="method">${method}</span> ${url} <span class="${statusCls}">${status}</span><span class="duration ${durCls}"> ${durStr}</span>`;
     } else if (e.type === 'error') {
         const src = e.source || '';
-        const msg = e.message || '';
+        const msg = highlightText(e.message || '');
         body = `<span class="type-tag">ERROR</span> <span class="msg">[${src}] ${msg}</span>`;
         if (e.stack && e.stack.length) {
-            body += `<span class="stack">${e.stack.join('\n')}</span>`;
+            body += `<span class="stack">${highlightText(e.stack.join('\n'))}</span>`;
         }
     } else if (e.type === 'system') {
-        body = `<span class="type-tag">SYSTEM</span> <span class="msg">${e.message || ''}</span>`;
+        body = `<span class="type-tag">SYSTEM</span> <span class="msg">${highlightText(e.message || '')}</span>`;
         if (e.source) body += ` <span style="color:var(--text-dim)">[${e.source}]</span>`;
     } else if (e.type === 'audit') {
-        const action = e.action || '';
+        const action = highlightText(e.action || '');
         const period = e.period || '';
         const rows = e.rows ? `(${e.rows}条)` : '';
         const format = e.format || '';

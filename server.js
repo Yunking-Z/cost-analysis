@@ -1,7 +1,7 @@
 /**
  * 成本分析系统 - Node.js 服务端
  * 端口 9530，连接 SQL Server CostAnalysisDB
- * V0.204: Modularized architecture (server.js -> middleware/ + routes/ + shared/)
+ * V0.213: 打磨优化 — 清理临时文件、日志页增强、引擎409弹窗、统一金额格式
  */
 const express = require('express');
 const path = require('path');
@@ -24,7 +24,7 @@ const upload = multer({ dest: uploadDir, limits: { fileSize: 50 * 1024 * 1024 } 
 var columnLabelMap = {};
 var columnLabelReverse = {};
 try {
-    columnLabelMap = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'column_label_map.json.bak'), 'utf8'));
+    columnLabelMap = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'column_label_map.json'), 'utf8'));
     Object.keys(columnLabelMap).forEach(function(cn) {
         columnLabelReverse[columnLabelMap[cn]] = cn;
     });

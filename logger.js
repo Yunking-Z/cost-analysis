@@ -137,13 +137,19 @@ class Logger {
         return result;
     }
 
-    query(type, date, search, limit = 200) {
+    query(type, date, search, limit = 200, level = '') {
         const dateStr = date || this._today();
         const results = [];
         if (type === 'all') {
             for (const t of TYPES) this._queryFile(t, dateStr, search, results);
         } else {
             this._queryFile(type, dateStr, search, results);
+        }
+        // level 过滤（ERROR/WARN/INFO/DEBUG）
+        if (level && LEVELS[level] !== undefined) {
+            const filtered = results.filter(r => r.level === level);
+            results.length = 0;
+            results.push(...filtered);
         }
         // 按时间倒序
         results.sort((a, b) => b.time?.localeCompare(a.time) || 0);
